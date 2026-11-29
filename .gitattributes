@@ -1,0 +1,6 @@
+# Epson RC+ files: keep bytes exactly as RC+ writes them (CRLF, headers with checksums)
+*.prg  -text
+*.pts  -text
+*.sprj -text
+*.wsp  -text
+*.dat  -text

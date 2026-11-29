@@ -1,0 +1,19 @@
+# Task 1: Pick and place
+
+Project: [`PickPlace/`](PickPlace/) (open `PickPlace.sprj` in RC+ 5).
+
+## Flow
+For each token (then each block), starting from the top of the infeed stack:
+1. **Pick**: approach `CLEAR_Z` above the current stack level, move down, vacuum on, retract.
+2. **Align**: release the part in the alignment fixture, push it 5 mm against the fixture walls with the nozzle, pick it again at the reference position.
+3. **Place**: place it in the tray slot `n`, offset from `Tray_Token`/`Tray_Block` by the tray pitch.
+
+Infeed level `n` is at `Infeed_* +Z(n × part height)`; level 0 is the taught (bottom) point.
+
+## Changes from the course demo
+- Settings collected as `#define` constants at the top of the file.
+- Stack level passed as a function parameter instead of shared global counters.
+- Number of parts is explicit (`N_TOKENS = 3`). The demo's `Tokens = 2` with `For … To 0` also picked 3 parts, but less clearly.
+
+## Test results
+_(fill in after lab session 1: cycle time, misplacements, corrections)_
