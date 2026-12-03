@@ -5,7 +5,7 @@ Three programs for the Epson robot (Epson RC+ 5.4.7, SPEL+), using a **vacuum no
 | Task | Folder | What it does |
 |------|--------|--------------|
 | 1 | [`task1-pick-and-place`](task1-pick-and-place/) | Infeed stack → alignment fixture → tray slots |
-| 2 | [`task2-stacking`](task2-stacking/) | Builds one alternating stack of blocks and tokens |
+| 2 | [`task2-stacking`](task2-stacking/) | Builds one interleaved stack of 10 blocks and 10 tokens (20 parts) |
 | 3 | [`task3-custom-function`](task3-custom-function/) | Pick and place with vacuum-sensor verification, retry and run report |
 
 ## Repository structure
