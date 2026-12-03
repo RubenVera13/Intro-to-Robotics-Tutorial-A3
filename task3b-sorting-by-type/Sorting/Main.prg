@@ -9,11 +9,15 @@
 '      no vacuum = TOKEN (or empty level).
 '   2. picks the part at its centre (with one retry, as in Task 3),
 '   3. aligns it in the matching fixture (Align_Token / Align_Block),
-'   4. places it in the next free slot of the matching tray column
-'      (Tray_Token / Tray_Block), each column with its own counter.
+'   4. places it in the next VACANT slot of the matching tray column
+'      (Tray_Token / Tray_Block).
+' Tray status (occupied / vacant) is kept in robot memory bits, so it
+' survives between runs. At start the tray can be scanned with the
+' vacuum sensor (SCAN_TRAY). An optional I/O box gives START / RESET /
+' STOP buttons (USE_IO_BOX).
 ' Fallback: PART_SEQ mode, where the operator declares the loading
 ' order instead of probing (see ID_BY_SEQUENCE below).
-' At the end a run report is printed.
+' At the end a run report and a tray map are printed.
 ' Controller software: Epson RC+ 5.4.7 (SPEL+)
 '==============================================================
 
@@ -47,13 +51,15 @@
 #define PART_H 6.0
 
 ' ---- Corner probe (identification)
-' PLACEHOLDER: distance from the part centre to the probe point (mm).
-' Must satisfy  D_TOKEN/2 + R_NOZZLE  <  PROBE_R  <=  sqrt(2)*(S_BLOCK/2 - R_NOZZLE)
-' (see README.md). Measure the parts before the first run.
-#define PROBE_R 18.0
-' PLACEHOLDER: direction of the block corner in WORLD coordinates (deg,
-' 0 = +X, 90 = +Y). Find it by jogging over the corner of a block.
-#define PROBE_ANG 45.0
+' The block is 20 x 24 mm. The probe point lies just inside one block
+' corner, in WORLD coordinates relative to the stack centre (mm).
+' PLACEHOLDERS: jog (Tool 1) from INFEED_MIXED to a point with the
+' nozzle cup fully on the block, about 0.5 mm from both edges of a
+' corner, and enter the X / Y difference here. The point must also be
+' OUTSIDE the token: sqrt(DX^2 + DY^2) > token radius + cup radius.
+' See README.md, "Probe geometry".
+#define PROBE_DX 7.5
+#define PROBE_DY 9.5
 ' Extra Z offset of the probe touch-down (mm, 0 = same height as a pick)
 #define PROBE_DZ 0.0
 ' Seconds to wait for vacuum during the probe
@@ -72,8 +78,28 @@
 #define PART_BLOCK 2
 
 ' ---- Trays
-' Slots per tray column
+' Slots per tray column (the course tray has 3 round + 3 rectangular pockets)
 #define TRAY_SLOTS 3
+' Robot memory bits holding the tray status (1 = occupied):
+' token slots MEM_TOKEN .. MEM_TOKEN+2, block slots MEM_BLOCK .. MEM_BLOCK+2.
+' Visible in the I/O Monitor (Memory tab).
+#define MEM_TOKEN 0
+#define MEM_BLOCK 8
+' Scratch point number used for tray probing (not stored in Points.pts)
+#define P_PROBE P50
+' Scan the tray with the vacuum sensor at start and rebuild the status
+' bits (comment out to trust the bits left by the previous run)
+#define SCAN_TRAY
+
+' ---- Operator I/O box (Start green, Reset orange, Stop red)
+' Uncomment when the I/O box is wired. Without it, main runs at once.
+' #define USE_IO_BOX
+' PLACEHOLDERS: input bits of the buttons (check in the I/O Monitor)
+#define BTN_START 0
+#define BTN_RESET 1
+#define BTN_STOP 2
+
+' ---- Tray slot pitch (mm)
 #define TRAY_PITCH_X -0.05
 #define TRAY_PITCH_Y -30.0
 
@@ -84,7 +110,7 @@
 Global Integer NToken, NBlock, NMissing
 
 Function main
-	Integer level, kind
+	Integer level, kind, slot
 
 	Motor On
 	Power High              ' Use Power Low for the first run after re-teaching points
@@ -100,25 +126,42 @@ Function main
 
 	Go Retract_Safe
 
+#ifdef USE_IO_BOX
+	WaitForStart
+#endif
+
+#ifdef SCAN_TRAY
+	ScanTray
+#endif
+	PrintTrayMap
+
 	For level = N_LEVELS - 1 To 0 Step -1
+#ifdef USE_IO_BOX
+		If Sw(BTN_STOP) = 1 Then
+			Print "STOP pressed: cycle stopped before level ", level
+			Exit For
+		EndIf
+#endif
 		kind = IdentifyPart(level)
 
 		If kind = PART_BLOCK Then
 			Print "Level ", level, ": BLOCK"
-			CheckCapacity(NBlock, "block")
+			slot = FreeSlot(MEM_BLOCK, "block")
 			If PickPart(level, PART_BLOCK) Then
 				AlignBlock
 				CheckHeld("after block alignment")
-				PlaceBlock(NBlock)
+				PlaceBlock(slot)
+				MemOn MEM_BLOCK + slot
 				NBlock = NBlock + 1
 			EndIf
 		ElseIf kind = PART_TOKEN Then
 			Print "Level ", level, ": TOKEN"
-			CheckCapacity(NToken, "token")
+			slot = FreeSlot(MEM_TOKEN, "token")
 			If PickPart(level, PART_TOKEN) Then
 				AlignToken
 				CheckHeld("after token alignment")
-				PlaceToken(NToken)
+				PlaceToken(slot)
+				MemOn MEM_TOKEN + slot
 				NToken = NToken + 1
 			EndIf
 		Else
@@ -128,9 +171,10 @@ Function main
 
 	Go Retract_Safe
 	Print "===== Task 3 sorting report ====="
-	Print "Tokens sorted : ", NToken, " / ", TRAY_SLOTS
-	Print "Blocks sorted : ", NBlock, " / ", TRAY_SLOTS
-	Print "Empty levels  : ", NMissing
+	Print "Tokens sorted this run : ", NToken
+	Print "Blocks sorted this run : ", NBlock
+	Print "Empty feeder levels    : ", NMissing
+	PrintTrayMap
 	Print "================================="
 Fend
 
@@ -151,8 +195,8 @@ Fend
 Function ProbeCorner(level As Integer) As Integer
 	Double dx, dy, z
 
-	dx = PROBE_R * Cos(DegToRad(PROBE_ANG))
-	dy = PROBE_R * Sin(DegToRad(PROBE_ANG))
+	dx = PROBE_DX
+	dy = PROBE_DY
 	z = level * PART_H + PROBE_DZ
 
 	Print "Probing level ", level
@@ -183,15 +227,98 @@ Function PartFromSequence(level As Integer) As Integer
 	EndIf
 Fend
 
-' Stops before picking if the tray column for this type is full, so the
-' part stays in the infeed.
-Function CheckCapacity(used As Integer, kind$ As String)
-	If used >= TRAY_SLOTS Then
-		Print "ERROR: ", kind$, " tray full (", TRAY_SLOTS, " slots)"
-		Off VAC_OUT
-		Go Retract_Safe
-		Error 8002
+'---------------- Tray status in robot memory ----------------
+' Returns the first vacant slot of a tray column. Stops before picking
+' if the column is full, so the part stays in the feeder.
+Function FreeSlot(memBase As Integer, kind$ As String) As Integer
+	Integer i
+	For i = 0 To TRAY_SLOTS - 1
+		If MemSw(memBase + i) = 0 Then
+			FreeSlot = i
+			Exit Function
+		EndIf
+	Next i
+	Print "ERROR: ", kind$, " tray full (", TRAY_SLOTS, " slots occupied)"
+	Off VAC_OUT
+	Go Retract_Safe
+	Error 8002
+Fend
+
+' Clears all tray status bits (operator has emptied the tray).
+Function ResetTray
+	Integer i
+	For i = 0 To TRAY_SLOTS - 1
+		MemOff MEM_TOKEN + i
+		MemOff MEM_BLOCK + i
+	Next i
+	Print "Tray status reset: all slots vacant"
+Fend
+
+' Touches every tray slot at part-top height with the vacuum on.
+' Vacuum reached = slot occupied. Rebuilds the status bits.
+Function ScanTray
+	Integer i
+	Print "Scanning tray..."
+	For i = 0 To TRAY_SLOTS - 1
+		P_PROBE = Tray_Token +X(TRAY_PITCH_X * i) +Y(TRAY_PITCH_Y * i)
+		If ProbeAt() Then
+			MemOn MEM_TOKEN + i
+		Else
+			MemOff MEM_TOKEN + i
+		EndIf
+		P_PROBE = Tray_Block +X(TRAY_PITCH_X * i) +Y(TRAY_PITCH_Y * i)
+		If ProbeAt() Then
+			MemOn MEM_BLOCK + i
+		Else
+			MemOff MEM_BLOCK + i
+		EndIf
+	Next i
+Fend
+
+' Vacuum touch at point P_PROBE: True if the sensor reaches vacuum.
+Function ProbeAt() As Boolean
+	Go P_PROBE +Z(ALIGN_Z) CP
+	Move P_PROBE +Z(PROBE_DZ)
+	On VAC_OUT
+	Wait Sw(VAC_IN) = 1, PROBE_TIMEOUT
+	If TW = True Then
+		ProbeAt = False
+	Else
+		ProbeAt = True
 	EndIf
+	Off VAC_OUT
+	Wait VAC_SETTLE
+	Move P_PROBE +Z(ALIGN_Z) CP
+Fend
+
+' Prints the tray as  Token: [X][ ][ ]   Block: [X][X][ ]
+Function PrintTrayMap
+	Integer i
+	String t$, b$
+	t$ = ""
+	b$ = ""
+	For i = 0 To TRAY_SLOTS - 1
+		If MemSw(MEM_TOKEN + i) = 1 Then t$ = t$ + "[X]" Else t$ = t$ + "[ ]"
+		If MemSw(MEM_BLOCK + i) = 1 Then b$ = b$ + "[X]" Else b$ = b$ + "[ ]"
+	Next i
+	Print "Tray  Token: ", t$, "   Block: ", b$
+Fend
+
+'---------------- Operator I/O box ----------------
+' START runs the cycle; RESET clears the tray status (after the operator
+' empties the tray) and waits again.
+Function WaitForStart
+	Do
+		Print "Press START (green) to run, RESET (orange) to clear the tray status"
+		Wait Sw(BTN_START) = 1 Or Sw(BTN_RESET) = 1
+		If Sw(BTN_RESET) = 1 Then
+			ResetTray
+			Wait Sw(BTN_RESET) = 0
+		Else
+			Wait Sw(BTN_START) = 0
+			Exit Do
+		EndIf
+	Loop
 Fend
 
 '---------------- Vacuum sensor (from Task 3) ----------------
