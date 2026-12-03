@@ -16,7 +16,8 @@ Programs for the Epson robot (Epson RC+ 5.4.7, SPEL+), using a **vacuum nozzle**
 ├── README.md                    <- you are here
 ├── docs/
 │   ├── workcell-setup.md        <- cell layout, nozzle TCP offset, points, I/O map
-│   └── process-log.md           <- dated log of every lab session
+│   ├── process-log.md           <- dated log of every lab session
+│   └── simulation-plan.md       <- Task 0 plan: simulator layout, video, schedule to 12/11
 ├── task1-pick-and-place/
 │   ├── README.md
 │   └── PickPlace/               <- complete RC+ 5 project (open PickPlace.sprj)
