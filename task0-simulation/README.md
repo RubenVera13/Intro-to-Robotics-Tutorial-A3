@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Software | Epson RC+ 5.0 v5.4.7 Simulator, virtual controller |
-| Controller / robot | RC180 / _(manipulator model, VERIFY on the arm's model plate; the points indicate a 6-axis arm, probably an Epson C3)_ |
+| Controller / robot | RC180 / **Epson C3-A600S** (6-axis, 600 mm) |
 | Video | _(YouTube link, unlisted, to be added)_ |
 | Status | Layout spec, run scripts and video kit ready. Layout build, recording and upload pending |
 

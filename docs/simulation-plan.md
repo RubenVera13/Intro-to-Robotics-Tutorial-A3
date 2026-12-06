@@ -22,7 +22,7 @@ Target: finish by **Thu 12/10** and keep Fri 12/11 as a buffer.
 ## 2. Building the cell
 
 ### 2.1 Project and virtual controller
-1. **Setup > PC to Controller Communications**: add a *virtual* controller, choose the **same robot model** as the lab robot (fill in `docs/workcell-setup.md`, "Robot: Epson _(model)_"), Apply, and select it in the *Connection* drop-down.
+1. **Setup > PC to Controller Communications**: add a *virtual* controller, choose the **same robot model** as the lab robot, the **Epson C3-A600S** (see `docs/workcell-setup.md`), Apply, and select it in the *Connection* drop-down.
 2. Create one simulation project per task, or reuse the task projects: copy `task1-pick-and-place/PickPlace`, `task2-stacking/Stacking` and the chosen Task 3 project into `simulation/` and open them against the virtual controller.
 3. **Robot Manager > Tools**: define Tool 1 (nozzle TCP) with the same offset as the real nozzle (`TOOL_NOZZLE 1`). Load the shared `Points.pts`.
 

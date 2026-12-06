@@ -3,10 +3,26 @@
 Fill in the values measured in the lab. Items marked **VERIFY** are assumptions taken from the course demo.
 
 ## Robot and software
-- Robot: Epson 6-axis manipulator, probably C3 series (taught points carry V/W wrist angles and Wrist/J6 flags); confirm the exact model on the nameplate at the robot base
+- Robot: **Epson C3-A600S** (ProSix C3, 6-axis, 600 mm arm length to the P point, standard model with brakes on J2, J3 and J5), read from the model plate
 - Controller: Epson **RC180**
 - Controller software: Epson RC+ 5.0 (v5.4.7)
 - End effector: vacuum nozzle
+
+## Reach check (C3-A600S)
+The 600 mm arm length is measured from the Joint #1 axis to the **P point** (intersection of the J4/J5/J6 axes). With the nozzle pointing straight down (W = ±180°) the P point is directly above the TCP, so a target is out of range when its horizontal distance √(X² + Y²) exceeds 600 mm; near the table the usable radius is smaller, because the P point then sits well below the shoulder (J2). The farthest point actually taught on this robot is `Tray_Block` at **556.9 mm**.
+
+| Target | X, Y (mm) | Radius (mm) | Assessment |
+|--------|-----------|------------:|------------|
+| Infeed_Token / Infeed_Block | 468.7, −83.8 / 469.8, −109.2 | 476.1 / 482.4 | OK |
+| Align_Token / Align_Block | 469.6, 219.1 / 470.4, 194.3 | 518.2 / 509.0 | OK |
+| Tray_Token slots 0–2 (Task 1, pitch X −30) | 519.7 → 459.7, 67.2 | 524.0 → 464.6 | OK |
+| Task 2 stack (at Tray_Token, up to Z 120) | 519.7, 67.2 | 524.0 | OK |
+| Tray_Block slot 0 (taught) | 552.6, 69.4 | 556.9 | OK, taught on the robot |
+| Tray_Block slot 1 (Task 1, pitch X +30) | 582.6, 69.4 | 586.7 | **Marginal**: beyond anything taught; check in the simulator and by jogging |
+| Tray_Block slot 2 (Task 1, pitch X +30) | 612.6, 69.4 | **616.5** | **Out of range**: the P point would have to be 16.5 mm beyond the 600 mm arm length |
+| Tray slots, Task 3 / 3B (pitch Y −30) | 552.6 → 552.5, 69.4 → 9.4 | 556.9 → 552.6 | OK |
+
+**Consequence for Task 1:** with the demo points, the block row cannot run 60 mm further in +X. When the tray is placed and re-taught at the exam, keep every pocket within about **560 mm** of the robot axis (the demo's proven radius): place the tray at least 60 mm closer to the robot, or orient it so the slots run along Y (as in Task 3), and re-teach `Tray_Token`/`Tray_Block` (and the pitch signs) accordingly. Confirm by jogging to the farthest pocket before running.
 
 ## Coordinate systems
 | Frame | Definition | Value |
