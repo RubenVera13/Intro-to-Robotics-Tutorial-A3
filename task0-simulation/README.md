@@ -15,5 +15,5 @@ The full plan (simulator choice, layout objects and coordinates, simulation swit
 | Video | _(YouTube link, unlisted)_ | pending |
 
 ## Software used
-- Epson RC+ version: _(fill in)_
-- Virtual controller robot model: _(same as the lab robot, see [`../docs/workcell-setup.md`](../docs/workcell-setup.md))_
+- Epson RC+ version: RC+ 5.0 (v5.4.7)
+- Virtual controller: RC180, with the same manipulator model as the lab robot (see [`../docs/workcell-setup.md`](../docs/workcell-setup.md))

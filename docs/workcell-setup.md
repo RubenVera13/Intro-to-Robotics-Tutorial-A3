@@ -3,8 +3,9 @@
 Fill in the values measured in the lab. Items marked **VERIFY** are assumptions taken from the course demo.
 
 ## Robot and software
-- Robot: Epson _(model)_
-- Controller software: Epson RC+ 5.4.7
+- Robot: Epson SCARA, manipulator model _(read from the robot nameplate, e.g. LS3/G3/G6)_
+- Controller: Epson **RC180**
+- Controller software: Epson RC+ 5.0 (v5.4.7)
 - End effector: vacuum nozzle
 
 ## Coordinate systems

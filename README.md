@@ -1,6 +1,6 @@
 # Intro to Robotics Tutorial A3: Epson robot final exam
 
-Team A3's work for the Epson part of the W13 final exam: three robot programs for an Epson SCARA robot (Epson RC+ 5.4.7, SPEL+) with a **vacuum nozzle** end effector, the simulation layout and video, and the mechanical and electrical design of the customized Task 3.
+Team A3's work for the Epson part of the W13 final exam: three robot programs for an Epson SCARA robot on an **RC180 controller** (Epson RC+ 5.0, v5.4.7, SPEL+) with a **vacuum nozzle** end effector, the simulation layout and video, and the mechanical and electrical design of the customized Task 3.
 
 > **Graders:** the [grading map](#grading-map) below links every scored deliverable to its folder.
 
@@ -80,9 +80,14 @@ Videos are linked, not committed, to keep the repository small (files over ~50 M
 
 ## Team
 
-- Rubén
-- _(add team members)_
+| Member |
+|--------|
+| Ruben Vera |
+| Rafael Pereira |
+| Emmanuel Acosta |
+| Ivan Arce |
+| Mauricio Olmedo |
 
 ## Tools
 
-Epson RC+ 5.4.7 (SPEL+), EPSON RC+ Simulator. Course material: AMR UPTU Robot Lab W4–W7, W05 Challenge, W13 final-exam brief.
+Epson RC180 robot controller, Epson RC+ 5.0 v5.4.7 (SPEL+), EPSON RC+ Simulator. Course material: AMR UPTU Robot Lab W4–W7, W05 Challenge, W13 final-exam brief.
