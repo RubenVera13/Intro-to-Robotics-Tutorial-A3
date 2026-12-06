@@ -1,49 +1,38 @@
-"""Sorting tray for Task 3B: one token column and one block column.
+"""Sorting tray for Task 3B: printed copy of the official "Part Rack".
 
-Frame: origin at the centre of the first token pocket (slot 0) on the
-tray top face, Z up. Slot k of a column is at y = -k * TRAY_PITCH, which
-matches TRAY_PITCH_Y = -30 mm in Sorting/Main.prg; the block column is
-at x = +TRAY_COL_PITCH. Robot points: Tray_Token = token slot 0,
-Tray_Block = block slot 0 (re-teach both after mounting the tray).
+110 x 60 x 10 mm plate with one row of three token pockets (Ø20) and one row
+of three block pockets (24 x 20 mm, R4), slot pitch 30 mm, rows 30 mm apart,
+and two M6 holes on the centre line 100 mm apart, all as in the Part Rack
+drawing. The slot pitch matches TRAY_PITCH_Y = -30 mm in Sorting/Main.prg.
+Use it as the second tray (for example the 30 deg tray of the W05 brief) or
+as a spare.
 
-Pockets are shallow (TRAY_POCKET_DEPTH) with a small lead-in, so the
-vacuum tray scan (SCAN_TRAY) can still seal on a part in a pocket.
+Frame: origin at the plate centre, bottom face at z = 0. Token row at
+y = +TRAY_ROW_PITCH/2, block row at y = -TRAY_ROW_PITCH/2 (block 24 mm side
+along X), slots at x = -30, 0, +30. Slot 0 of each row is at x = -30.
 """
 import cadquery as cq
 
 import params as P
-from common import mounting_slots, rect_pocket, round_pocket
+from common import holes, rect_pocket, round_pocket
 
 
 def build():
     c = P.TRAY_CLEAR
+    t = P.TRAY_THICK
     depth = P.TRAY_POCKET_DEPTH
-    t = P.TRAY_FLOOR + depth
+    w, l = P.RACK_FOOT
     n = P.TRAY_SLOTS
-    xc = P.TRAY_COL_PITCH / 2                     # plate centre in X
-    yc = -(n - 1) * P.TRAY_PITCH / 2              # plate centre in Y
-    width = P.TRAY_COL_PITCH + max(P.BLOCK_W, P.TOKEN_D) + 2 * c + 16
-    length = (n - 1) * P.TRAY_PITCH + max(P.BLOCK_L, P.TOKEN_D) + 2 * c + 16
-    slot_x = 2 * P.GRID
-    assert slot_x - P.SCREW_CLEAR / 2 - P.SLOT_TRAVEL > width / 2, "mounting tabs overlap the pockets"
-    tab_len = 2 * slot_x + P.SCREW_CLEAR + 2 * P.SLOT_TRAVEL + 10
+    xs = [(k - (n - 1) / 2) * P.TRAY_PITCH for k in range(n)]
+    yt, yb = P.TRAY_ROW_PITCH / 2, -P.TRAY_ROW_PITCH / 2
 
-    plate = (cq.Workplane("XY").rect(width, length).extrude(t)
-             .union(cq.Workplane("XY").rect(tab_len, 2 * P.GRID + 16).extrude(P.TRAY_FLOOR + 1))
-             .edges("|Z").fillet(4.0))
-    plate = mounting_slots(plate, [(sx * slot_x, sy * P.GRID) for sx in (-1, 1) for sy in (-1, 1)],
-                           t)
-    plate = plate.translate((xc, yc, 0))
+    plate = (cq.Workplane("XY").rect(w, l).extrude(t)
+             .edges("|Z").fillet(4.0).faces(">Z").edges().chamfer(0.5))
+    plate = holes(plate, [(-P.RACK_HOLE_PITCH / 2, 0), (P.RACK_HOLE_PITCH / 2, 0)], P.MOUNT_HOLE_D, t)
 
-    for k in range(n):
-        y = -k * P.TRAY_PITCH
-        plate = plate.cut(round_pocket(P.TOKEN_D + 2 * c, depth, P.TRAY_LEADIN).translate((0, y, t)))
-        plate = plate.cut(rect_pocket(P.BLOCK_W + 2 * c, P.BLOCK_L + 2 * c, depth, P.TRAY_LEADIN)
-                          .translate((P.TRAY_COL_PITCH, y, t)))
-
-    # Column markers: one dimple beside the token column, two beside the block column
-    y0 = P.TRAY_PITCH * 0 + max(P.BLOCK_L, P.TOKEN_D) / 2 + 4
-    marks = [(0, y0), (P.TRAY_COL_PITCH - 2.5, y0), (P.TRAY_COL_PITCH + 2.5, y0)]
-    plate = plate.cut(cq.Workplane("XY").workplane(offset=t - 0.6).pushPoints(marks)
-                      .circle(1.2).extrude(1))
+    tok = round_pocket(P.TOKEN_D + 2 * c, depth, P.TRAY_LEADIN)
+    blk = rect_pocket(P.BLOCK_L + 2 * c, P.BLOCK_W + 2 * c, P.BLOCK_R + c, depth, P.TRAY_LEADIN)
+    for x in xs:
+        plate = plate.cut(tok.translate((x, yt, t))).cut(blk.translate((x, yb, t)))
+    plate = holes(plate, [(x, y) for x in xs for y in (yt, yb)], P.TRAY_HOLE_D, t)
     return plate

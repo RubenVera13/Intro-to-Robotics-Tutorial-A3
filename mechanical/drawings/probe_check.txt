@@ -1,8 +1,12 @@
 Corner probe check (values from params.py)
-  token D = 18.0 mm, block = 20.0 x 24.0 mm, cup D = 4.0 mm, feeder clearance = 0.4 mm
-  probe point (block frame) : PROBE_DX = 7.1, PROBE_DY = 9.1 mm
-  token centre can float    : +/-1.40 mm (X), +/-3.40 mm (Y)
-  required distance token centre -> probe point : > 11.00 mm
-  one corner, worst case    : 8.06 mm -> FAILS
-  two corners (both must seal for BLOCK): token would need to reach both points, 11.54 mm from its centre -> OK
-  => use the two-corner probe, or the PART_SEQ fallback.
+  token D = 19.6 mm; block = 19.6 x 23.6 mm, corner R4.0, top chamfer C1.0; cup D = 4.0 mm; feeder clearance = 0.4 mm
+  token centre can float in the feeder: +/-0.40 mm (X), +/-2.40 mm (Y)
+  one probe point                       : best point (5.8, 7.9) mm, margin -4.09 mm -> FAILS
+  two opposite points, both must seal   : best point (5.8, 7.8) mm, margin -2.08 mm -> FAILS
+  Sensitivity to the cup diameter (best margin, one / two points):
+    cup D 1 mm: -1.10 / +0.98 mm
+    cup D 2 mm: -2.10 / -0.04 mm
+    cup D 3 mm: -3.10 / -1.02 mm
+    cup D 4 mm: -4.09 / -2.08 mm
+  => the vacuum probe cannot separate tokens and blocks in a shared feeder:
+     use the PART_SEQ fallback (#define ID_BY_SEQUENCE).
