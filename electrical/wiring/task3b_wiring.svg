@@ -1,172 +1,180 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1090" viewBox="0 0 1240 1090" font-family="Segoe UI, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="1152" viewBox="0 0 1260 1152" font-family="Segoe UI, Arial, sans-serif">
 <rect width="100%" height="100%" fill="white"/>
-<text x="30" y="38" font-size="20" text-anchor="start" font-weight="bold" fill="#222">Task 3B sorting cell: operator I/O box wiring (24 V DC)</text>
-<text x="30" y="60" font-size="12" text-anchor="start" font-weight="normal" fill="#555">Bits must match the #define values in task3b-sorting-by-type/Sorting/Main.prg. Bit numbers marked PLACEHOLDER in the code: confirm in the I/O Monitor.</text>
-<rect x="40" y="110" width="150" height="110" rx="6" fill="#fafafa" stroke="#222" stroke-width="2"/>
-<text x="115" y="140" font-size="14" text-anchor="middle" font-weight="bold" fill="#222">24 V DC PSU</text>
-<text x="115" y="160" font-size="11" text-anchor="middle" font-weight="normal" fill="#555">(I/O box, &gt;= 1 A)</text>
-<text x="180" y="190" font-size="12" text-anchor="end" font-weight="normal" fill="#c62828">+24 V</text>
-<text x="180" y="210" font-size="12" text-anchor="end" font-weight="normal" fill="#1565c0">0 V</text>
-<line x1="190" y1="186" x2="250" y2="186" stroke="#c62828" stroke-width="3"/>
-<line x1="190" y1="206" x2="300" y2="206" stroke="#1565c0" stroke-width="3"/>
-<rect x="212" y="179" width="22" height="14" fill="#fff" stroke="#222" stroke-width="1.5"/>
-<text x="223" y="176" font-size="10" text-anchor="middle" font-weight="normal" fill="#222">F1 1 A</text>
-<line x1="250" y1="186" x2="250" y2="870" stroke="#c62828" stroke-width="3"/>
-<line x1="300" y1="206" x2="300" y2="930" stroke="#1565c0" stroke-width="3"/>
-<text x="244" y="950" font-size="12" text-anchor="end" font-weight="bold" fill="#c62828">+24 V</text>
-<text x="306" y="950" font-size="12" text-anchor="start" font-weight="bold" fill="#1565c0">0 V</text>
-<rect x="860" y="95" width="330" height="865" rx="8" fill="#f3f6fa" stroke="#222" stroke-width="2.5"/>
-<text x="1025" y="121" font-size="15" text-anchor="middle" font-weight="bold" fill="#222">Epson robot controller</text>
-<text x="1025" y="139" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">Standard I/O connector (RC+ 5)</text>
-<text x="330" y="152" font-size="13" text-anchor="start" font-weight="bold" fill="#222">INPUTS (switches give +24 V to the input, input common to 0 V)</text>
+<text x="30" y="38" font-size="20" text-anchor="start" font-weight="bold" fill="#222">Task 3B: lab I/O box on the RC180 standard I/O connector</text>
+<text x="30" y="60" font-size="12" text-anchor="start" font-weight="normal" fill="#555">Input numbers and pins from the W6/W7 lab slides (Remote Control inputs, I/O Bus table). Control Device must be "PC" so that the program, not the controller, reads the buttons.</text>
+<rect x="220" y="128" width="490" height="376" rx="10" fill="#fbfbf6" stroke="#8d6e63" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="230" y="146" font-size="12" text-anchor="start" font-weight="bold" fill="#6d4c41">Lab I/O box (5 buttons + buzzer); cable: brown V+, black V-</text>
+<rect x="30" y="100" width="160" height="70" rx="6" fill="#fafafa" stroke="#222" stroke-width="2"/>
+<text x="110" y="125" font-size="14" text-anchor="middle" font-weight="bold" fill="#222">24 V DC</text>
+<text x="110" y="143" font-size="10" text-anchor="middle" font-weight="normal" fill="#555">(I/O supply, VERIFY source)</text>
+<text x="184" y="160" font-size="11" text-anchor="end" font-weight="normal" fill="#555">V+  V-</text>
+<line x1="150" y1="170" x2="150" y2="186" stroke="#c62828" stroke-width="3"/>
+<line x1="150" y1="186" x2="250" y2="186" stroke="#c62828" stroke-width="3"/>
+<line x1="175" y1="170" x2="175" y2="200" stroke="#1565c0" stroke-width="3"/>
+<line x1="175" y1="200" x2="300" y2="200" stroke="#1565c0" stroke-width="3"/>
+<line x1="250" y1="186" x2="250" y2="917" stroke="#c62828" stroke-width="3"/>
+<line x1="300" y1="200" x2="300" y2="972" stroke="#1565c0" stroke-width="3"/>
+<text x="244" y="994" font-size="12" text-anchor="end" font-weight="bold" fill="#c62828">V+ (brown)</text>
+<text x="306" y="994" font-size="12" text-anchor="start" font-weight="bold" fill="#1565c0">V- (black)</text>
+<rect x="880" y="70" width="340" height="932" rx="8" fill="#f3f6fa" stroke="#222" stroke-width="2.5"/>
+<text x="1050" y="96" font-size="15" text-anchor="middle" font-weight="bold" fill="#222">Epson RC180 controller</text>
+<text x="1050" y="114" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">Standard I/O connector (50 pin)</text>
+<text x="896" y="142" font-size="11" text-anchor="start" font-weight="bold" fill="#555">signal</text>
+<text x="1135" y="142" font-size="11" text-anchor="start" font-weight="bold" fill="#555">pin</text>
 <circle cx="250" cy="190" r="4" fill="#c62828"/>
-<line x1="250" y1="190" x2="385" y2="190" stroke="#c62828" stroke-width="2"/>
-<line x1="385" y1="190" x2="408" y2="190" stroke="#222" stroke-width="2"/>
-<line x1="452" y1="190" x2="475" y2="190" stroke="#222" stroke-width="2"/>
-<circle cx="408" cy="190" r="3" fill="white" stroke="#222" stroke-width="2"/>
-<circle cx="452" cy="190" r="3" fill="white" stroke="#222" stroke-width="2"/>
-<line x1="410" y1="188" x2="448" y2="174" stroke="#222" stroke-width="2"/>
-<text x="430" y="168" font-size="11" text-anchor="middle" font-weight="normal" fill="#555">NO</text>
-<line x1="475" y1="190" x2="860" y2="190" stroke="#222" stroke-width="2"/>
-<text x="490" y="182" font-size="12" text-anchor="start" font-weight="normal" fill="#222">START  (green push button)</text>
-<text x="490" y="208" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">BTN_START</text>
-<rect x="853" y="183" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="876" y="195" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 0</text>
-<text x="950" y="195" font-size="11" text-anchor="start" font-weight="normal" fill="#777">pin: see manual</text>
-<circle cx="250" cy="260" r="4" fill="#c62828"/>
-<line x1="250" y1="260" x2="385" y2="260" stroke="#c62828" stroke-width="2"/>
-<line x1="385" y1="260" x2="408" y2="260" stroke="#222" stroke-width="2"/>
-<line x1="452" y1="260" x2="475" y2="260" stroke="#222" stroke-width="2"/>
-<circle cx="408" cy="260" r="3" fill="white" stroke="#222" stroke-width="2"/>
-<circle cx="452" cy="260" r="3" fill="white" stroke="#222" stroke-width="2"/>
-<line x1="410" y1="258" x2="448" y2="244" stroke="#222" stroke-width="2"/>
-<text x="430" y="238" font-size="11" text-anchor="middle" font-weight="normal" fill="#555">NO</text>
-<line x1="475" y1="260" x2="860" y2="260" stroke="#222" stroke-width="2"/>
-<text x="490" y="252" font-size="12" text-anchor="start" font-weight="normal" fill="#222">RESET  (orange push button)</text>
-<text x="490" y="278" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">BTN_RESET</text>
-<rect x="853" y="253" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="876" y="265" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 1</text>
-<text x="950" y="265" font-size="11" text-anchor="start" font-weight="normal" fill="#777">pin: see manual</text>
-<circle cx="250" cy="330" r="4" fill="#c62828"/>
-<line x1="250" y1="330" x2="385" y2="330" stroke="#c62828" stroke-width="2"/>
-<line x1="385" y1="330" x2="408" y2="330" stroke="#222" stroke-width="2"/>
-<line x1="452" y1="330" x2="475" y2="330" stroke="#222" stroke-width="2"/>
-<circle cx="408" cy="330" r="3" fill="white" stroke="#222" stroke-width="2"/>
-<circle cx="452" cy="330" r="3" fill="white" stroke="#222" stroke-width="2"/>
-<line x1="410" y1="328" x2="454" y2="336" stroke="#222" stroke-width="2"/>
-<line x1="452" y1="330" x2="452" y2="339" stroke="#222" stroke-width="2"/>
-<text x="430" y="308" font-size="11" text-anchor="middle" font-weight="normal" fill="#555">NC</text>
-<line x1="475" y1="330" x2="860" y2="330" stroke="#222" stroke-width="2"/>
-<text x="490" y="322" font-size="12" text-anchor="start" font-weight="normal" fill="#222">STOP  (red push button)</text>
-<text x="490" y="348" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">BTN_STOP</text>
-<rect x="853" y="323" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="876" y="335" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 2</text>
-<text x="950" y="335" font-size="11" text-anchor="start" font-weight="normal" fill="#777">pin: see manual</text>
-<circle cx="250" cy="400" r="4" fill="#c62828"/>
-<line x1="250" y1="400" x2="385" y2="400" stroke="#c62828" stroke-width="2"/>
-<line x1="385" y1="400" x2="408" y2="400" stroke="#222" stroke-width="2"/>
-<line x1="452" y1="400" x2="475" y2="400" stroke="#222" stroke-width="2"/>
-<circle cx="408" cy="400" r="3" fill="white" stroke="#222" stroke-width="2"/>
-<circle cx="452" cy="400" r="3" fill="white" stroke="#222" stroke-width="2"/>
-<line x1="410" y1="398" x2="448" y2="384" stroke="#222" stroke-width="2"/>
-<text x="430" y="378" font-size="11" text-anchor="middle" font-weight="normal" fill="#555">NO</text>
-<line x1="475" y1="400" x2="860" y2="400" stroke="#222" stroke-width="2"/>
-<text x="490" y="392" font-size="12" text-anchor="start" font-weight="normal" fill="#222">AUTO / MANUAL  (key selector, closed = AUTO)</text>
-<text x="490" y="418" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">SEL_AUTO</text>
-<rect x="853" y="393" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="876" y="405" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 3</text>
-<text x="950" y="405" font-size="11" text-anchor="start" font-weight="normal" fill="#777">pin: see manual</text>
-<circle cx="250" cy="470" r="4" fill="#c62828"/>
-<line x1="250" y1="470" x2="385" y2="470" stroke="#c62828" stroke-width="2"/>
-<line x1="385" y1="470" x2="408" y2="470" stroke="#222" stroke-width="2"/>
-<line x1="452" y1="470" x2="475" y2="470" stroke="#222" stroke-width="2"/>
-<circle cx="408" cy="470" r="3" fill="white" stroke="#222" stroke-width="2"/>
-<circle cx="452" cy="470" r="3" fill="white" stroke="#222" stroke-width="2"/>
-<line x1="410" y1="468" x2="448" y2="454" stroke="#222" stroke-width="2"/>
-<text x="430" y="448" font-size="11" text-anchor="middle" font-weight="normal" fill="#555">NO</text>
-<line x1="475" y1="470" x2="860" y2="470" stroke="#222" stroke-width="2"/>
-<text x="490" y="462" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Air pressure switch  (closed = air OK, optional)</text>
-<text x="490" y="488" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">AIR_OK_IN</text>
-<rect x="853" y="463" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="876" y="475" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 4</text>
-<text x="950" y="475" font-size="11" text-anchor="start" font-weight="normal" fill="#777">pin: see manual</text>
-<circle cx="250" cy="540" r="4" fill="#c62828"/>
-<line x1="250" y1="540" x2="385" y2="540" stroke="#c62828" stroke-width="2"/>
-<rect x="402" y="523" width="56" height="34" fill="#fff" stroke="#222" stroke-width="2"/>
-<text x="430" y="545" font-size="12" text-anchor="middle" font-weight="bold" fill="#222">PNP</text>
-<line x1="385" y1="540" x2="402" y2="540" stroke="#222" stroke-width="2"/>
-<line x1="458" y1="540" x2="475" y2="540" stroke="#222" stroke-width="2"/>
-<line x1="430" y1="557" x2="430" y2="574" stroke="#1565c0" stroke-width="1.5" stroke-dasharray="4 3"/>
-<text x="436" y="572" font-size="10" text-anchor="start" font-weight="normal" fill="#555">0 V (brown/blue/black)</text>
-<line x1="475" y1="540" x2="860" y2="540" stroke="#222" stroke-width="2"/>
-<text x="490" y="532" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Vacuum pressure sensor  (PNP, existing)</text>
-<text x="490" y="558" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">VAC_IN</text>
-<rect x="853" y="533" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="876" y="545" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 13</text>
-<text x="950" y="545" font-size="11" text-anchor="start" font-weight="normal" fill="#777">pin: see manual</text>
-<rect x="853" y="583" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="876" y="595" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN COM</text>
-<line x1="300" y1="590" x2="853" y2="590" stroke="#1565c0" stroke-width="2"/>
-<circle cx="300" cy="590" r="4" fill="#1565c0"/>
-<text x="330" y="622" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUTPUTS (sink type: load from +24 V to the output, output common to 0 V)</text>
-<circle cx="250" cy="660" r="4" fill="#c62828"/>
-<line x1="250" y1="660" x2="385" y2="660" stroke="#c62828" stroke-width="2"/>
-<rect x="410" y="647" width="40" height="26" fill="#fff" stroke="#222" stroke-width="2"/>
-<line x1="410" y1="673" x2="450" y2="647" stroke="#222" stroke-width="2"/>
-<line x1="385" y1="660" x2="410" y2="660" stroke="#222" stroke-width="2"/>
-<line x1="450" y1="660" x2="475" y2="660" stroke="#222" stroke-width="2"/>
-<text x="430" y="690" font-size="10" text-anchor="middle" font-weight="normal" fill="#555">flyback diode across coil</text>
-<line x1="475" y1="660" x2="860" y2="660" stroke="#222" stroke-width="2"/>
-<text x="490" y="652" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Vacuum solenoid valve  (existing)</text>
-<text x="490" y="678" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">VAC_OUT</text>
-<rect x="853" y="653" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="876" y="665" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUT 8</text>
-<text x="950" y="665" font-size="11" text-anchor="start" font-weight="normal" fill="#777">pin: see manual</text>
-<circle cx="250" cy="730" r="4" fill="#c62828"/>
-<line x1="250" y1="730" x2="385" y2="730" stroke="#c62828" stroke-width="2"/>
-<circle cx="430" cy="730" r="15" fill="#fff" stroke="#222" stroke-width="2"/>
-<line x1="420" y1="720" x2="440" y2="740" stroke="#222" stroke-width="2"/>
-<line x1="420" y1="740" x2="440" y2="720" stroke="#222" stroke-width="2"/>
-<line x1="385" y1="730" x2="415" y2="730" stroke="#222" stroke-width="2"/>
-<line x1="445" y1="730" x2="475" y2="730" stroke="#222" stroke-width="2"/>
-<line x1="475" y1="730" x2="860" y2="730" stroke="#222" stroke-width="2"/>
-<text x="490" y="722" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Stack light GREEN  (24 V LED)</text>
-<text x="490" y="748" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">LAMP_GREEN</text>
-<rect x="853" y="723" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="876" y="735" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUT 9</text>
-<text x="950" y="735" font-size="11" text-anchor="start" font-weight="normal" fill="#777">pin: see manual</text>
-<circle cx="250" cy="800" r="4" fill="#c62828"/>
-<line x1="250" y1="800" x2="385" y2="800" stroke="#c62828" stroke-width="2"/>
-<circle cx="430" cy="800" r="15" fill="#fff" stroke="#222" stroke-width="2"/>
-<line x1="420" y1="790" x2="440" y2="810" stroke="#222" stroke-width="2"/>
-<line x1="420" y1="810" x2="440" y2="790" stroke="#222" stroke-width="2"/>
-<line x1="385" y1="800" x2="415" y2="800" stroke="#222" stroke-width="2"/>
-<line x1="445" y1="800" x2="475" y2="800" stroke="#222" stroke-width="2"/>
-<line x1="475" y1="800" x2="860" y2="800" stroke="#222" stroke-width="2"/>
-<text x="490" y="792" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Stack light YELLOW  (24 V LED)</text>
-<text x="490" y="818" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">LAMP_YELLOW</text>
-<rect x="853" y="793" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="876" y="805" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUT 10</text>
-<text x="950" y="805" font-size="11" text-anchor="start" font-weight="normal" fill="#777">pin: see manual</text>
-<circle cx="250" cy="870" r="4" fill="#c62828"/>
-<line x1="250" y1="870" x2="385" y2="870" stroke="#c62828" stroke-width="2"/>
-<circle cx="430" cy="870" r="15" fill="#fff" stroke="#222" stroke-width="2"/>
-<line x1="420" y1="860" x2="440" y2="880" stroke="#222" stroke-width="2"/>
-<line x1="420" y1="880" x2="440" y2="860" stroke="#222" stroke-width="2"/>
-<line x1="385" y1="870" x2="415" y2="870" stroke="#222" stroke-width="2"/>
-<line x1="445" y1="870" x2="475" y2="870" stroke="#222" stroke-width="2"/>
-<line x1="475" y1="870" x2="860" y2="870" stroke="#222" stroke-width="2"/>
-<text x="490" y="862" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Stack light RED  (24 V LED)</text>
-<text x="490" y="888" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">LAMP_RED</text>
-<rect x="853" y="863" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="876" y="875" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUT 11</text>
-<text x="950" y="875" font-size="11" text-anchor="start" font-weight="normal" fill="#777">pin: see manual</text>
-<rect x="853" y="923" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="876" y="935" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUT COM</text>
-<line x1="300" y1="930" x2="853" y2="930" stroke="#1565c0" stroke-width="2"/>
-<circle cx="300" cy="930" r="4" fill="#1565c0"/>
-<rect x="40" y="1000" width="1150" height="70" rx="6" fill="#fff4f4" stroke="#c62828" stroke-width="2" stroke-dasharray="6 4"/>
-<text x="60" y="1026" font-size="14" text-anchor="start" font-weight="bold" fill="#c62828">EMERGENCY STOP is NOT wired to the standard I/O.</text>
-<text x="60" y="1048" font-size="12" text-anchor="start" font-weight="normal" fill="#333">Use the existing E-stop circuit (teach pendant / EMERGENCY connector, two channels). The program never reads it; after an E-stop the tray status is restored from robot memory.</text>
-<text x="60" y="1064" font-size="12" text-anchor="start" font-weight="normal" fill="#333">If the controller has PNP (source) outputs, connect the loads from the output to 0 V instead. Check the controller label and manual before wiring.</text>
+<line x1="250" y1="190" x2="395" y2="190" stroke="#c62828" stroke-width="2"/>
+<line x1="395" y1="190" x2="418" y2="190" stroke="#222" stroke-width="2"/>
+<line x1="462" y1="190" x2="485" y2="190" stroke="#222" stroke-width="2"/>
+<circle cx="418" cy="190" r="3" fill="white" stroke="#222" stroke-width="2"/>
+<circle cx="462" cy="190" r="3" fill="white" stroke="#222" stroke-width="2"/>
+<line x1="420" y1="188" x2="458" y2="174" stroke="#222" stroke-width="2"/>
+<line x1="439" y1="181" x2="439" y2="168" stroke="#222" stroke-width="2"/>
+<line x1="431" y1="168" x2="447" y2="168" stroke="#222" stroke-width="3"/>
+<circle cx="439" cy="157" r="9" fill="#2e7d32" stroke="#222" stroke-width="1.5"/>
+<line x1="485" y1="190" x2="873" y2="190" stroke="#222" stroke-width="2"/>
+<text x="500" y="182" font-size="12" text-anchor="start" font-weight="normal" fill="#222">START  (green button)</text>
+<text x="500" y="208" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">BTN_START   (green wire)</text>
+<rect x="873" y="183" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="195" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 0</text>
+<text x="1135" y="195" font-size="13" text-anchor="start" font-weight="normal" fill="#222">2</text>
+<circle cx="250" cy="262" r="4" fill="#c62828"/>
+<line x1="250" y1="262" x2="395" y2="262" stroke="#c62828" stroke-width="2"/>
+<line x1="395" y1="262" x2="418" y2="262" stroke="#222" stroke-width="2"/>
+<line x1="462" y1="262" x2="485" y2="262" stroke="#222" stroke-width="2"/>
+<circle cx="418" cy="262" r="3" fill="white" stroke="#222" stroke-width="2"/>
+<circle cx="462" cy="262" r="3" fill="white" stroke="#222" stroke-width="2"/>
+<line x1="420" y1="260" x2="458" y2="246" stroke="#222" stroke-width="2"/>
+<line x1="439" y1="253" x2="439" y2="240" stroke="#222" stroke-width="2"/>
+<line x1="431" y1="240" x2="447" y2="240" stroke="#222" stroke-width="3"/>
+<circle cx="439" cy="229" r="9" fill="#c62828" stroke="#222" stroke-width="1.5"/>
+<line x1="485" y1="262" x2="873" y2="262" stroke="#222" stroke-width="2"/>
+<text x="500" y="254" font-size="12" text-anchor="start" font-weight="normal" fill="#222">STOP  (red button)</text>
+<text x="500" y="280" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">BTN_STOP   (red wire)</text>
+<rect x="873" y="255" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="267" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 4</text>
+<text x="1135" y="267" font-size="13" text-anchor="start" font-weight="normal" fill="#222">6</text>
+<circle cx="250" cy="334" r="4" fill="#c62828"/>
+<line x1="250" y1="334" x2="395" y2="334" stroke="#c62828" stroke-width="2"/>
+<line x1="395" y1="334" x2="418" y2="334" stroke="#222" stroke-width="2"/>
+<line x1="462" y1="334" x2="485" y2="334" stroke="#222" stroke-width="2"/>
+<circle cx="418" cy="334" r="3" fill="white" stroke="#222" stroke-width="2"/>
+<circle cx="462" cy="334" r="3" fill="white" stroke="#222" stroke-width="2"/>
+<line x1="420" y1="332" x2="458" y2="318" stroke="#222" stroke-width="2"/>
+<line x1="439" y1="325" x2="439" y2="312" stroke="#222" stroke-width="2"/>
+<line x1="431" y1="312" x2="447" y2="312" stroke="#222" stroke-width="3"/>
+<circle cx="439" cy="301" r="9" fill="#1565c0" stroke="#222" stroke-width="1.5"/>
+<line x1="485" y1="334" x2="873" y2="334" stroke="#222" stroke-width="2"/>
+<text x="500" y="326" font-size="12" text-anchor="start" font-weight="normal" fill="#222">AUTO  (blue button)</text>
+<text x="500" y="352" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">BTN_AUTO   (blue wire)</text>
+<rect x="873" y="327" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="339" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 5</text>
+<text x="1135" y="339" font-size="13" text-anchor="start" font-weight="normal" fill="#222">7</text>
+<circle cx="250" cy="406" r="4" fill="#c62828"/>
+<line x1="250" y1="406" x2="395" y2="406" stroke="#c62828" stroke-width="2"/>
+<line x1="395" y1="406" x2="418" y2="406" stroke="#222" stroke-width="2"/>
+<line x1="462" y1="406" x2="485" y2="406" stroke="#222" stroke-width="2"/>
+<circle cx="418" cy="406" r="3" fill="white" stroke="#222" stroke-width="2"/>
+<circle cx="462" cy="406" r="3" fill="white" stroke="#222" stroke-width="2"/>
+<line x1="420" y1="404" x2="458" y2="390" stroke="#222" stroke-width="2"/>
+<line x1="439" y1="397" x2="439" y2="384" stroke="#222" stroke-width="2"/>
+<line x1="431" y1="384" x2="447" y2="384" stroke="#222" stroke-width="3"/>
+<circle cx="439" cy="373" r="9" fill="#e0e0e0" stroke="#222" stroke-width="1.5"/>
+<line x1="485" y1="406" x2="873" y2="406" stroke="#222" stroke-width="2"/>
+<text x="500" y="398" font-size="12" text-anchor="start" font-weight="normal" fill="#222">MANUAL  (white button)</text>
+<text x="500" y="424" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">BTN_MANUAL   (white wire)</text>
+<rect x="873" y="399" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="411" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 6</text>
+<text x="1135" y="411" font-size="13" text-anchor="start" font-weight="normal" fill="#222">8</text>
+<circle cx="250" cy="478" r="4" fill="#c62828"/>
+<line x1="250" y1="478" x2="395" y2="478" stroke="#c62828" stroke-width="2"/>
+<line x1="395" y1="478" x2="418" y2="478" stroke="#222" stroke-width="2"/>
+<line x1="462" y1="478" x2="485" y2="478" stroke="#222" stroke-width="2"/>
+<circle cx="418" cy="478" r="3" fill="white" stroke="#222" stroke-width="2"/>
+<circle cx="462" cy="478" r="3" fill="white" stroke="#222" stroke-width="2"/>
+<line x1="420" y1="476" x2="458" y2="462" stroke="#222" stroke-width="2"/>
+<line x1="439" y1="469" x2="439" y2="456" stroke="#222" stroke-width="2"/>
+<line x1="431" y1="456" x2="447" y2="456" stroke="#222" stroke-width="3"/>
+<circle cx="439" cy="445" r="9" fill="#ef6c00" stroke="#222" stroke-width="1.5"/>
+<line x1="485" y1="478" x2="873" y2="478" stroke="#222" stroke-width="2"/>
+<text x="500" y="470" font-size="12" text-anchor="start" font-weight="normal" fill="#222">RESET  (orange button)</text>
+<text x="500" y="496" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">BTN_RESET   (orange wire)</text>
+<rect x="873" y="471" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="483" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 7</text>
+<text x="1135" y="483" font-size="13" text-anchor="start" font-weight="normal" fill="#222">9</text>
+<circle cx="250" cy="550" r="4" fill="#c62828"/>
+<line x1="250" y1="550" x2="395" y2="550" stroke="#c62828" stroke-width="2"/>
+<rect x="412" y="533" width="56" height="34" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="440" y="555" font-size="12" text-anchor="middle" font-weight="bold" fill="#222">PNP</text>
+<line x1="395" y1="550" x2="412" y2="550" stroke="#222" stroke-width="2"/>
+<line x1="468" y1="550" x2="485" y2="550" stroke="#222" stroke-width="2"/>
+<line x1="485" y1="550" x2="873" y2="550" stroke="#222" stroke-width="2"/>
+<text x="500" y="542" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Vacuum pressure sensor (existing cell wiring)</text>
+<text x="500" y="568" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">VAC_IN</text>
+<rect x="873" y="543" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="555" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 13</text>
+<text x="1135" y="555" font-size="13" text-anchor="start" font-weight="normal" fill="#222">24</text>
+<circle cx="250" cy="622" r="4" fill="#c62828"/>
+<line x1="250" y1="622" x2="395" y2="622" stroke="#c62828" stroke-width="2"/>
+<line x1="395" y1="622" x2="418" y2="622" stroke="#222" stroke-width="2"/>
+<line x1="462" y1="622" x2="485" y2="622" stroke="#222" stroke-width="2"/>
+<circle cx="418" cy="622" r="3" fill="white" stroke="#222" stroke-width="2"/>
+<circle cx="462" cy="622" r="3" fill="white" stroke="#222" stroke-width="2"/>
+<line x1="420" y1="620" x2="458" y2="606" stroke="#222" stroke-width="2"/>
+<line x1="439" y1="613" x2="439" y2="600" stroke="#222" stroke-width="2"/>
+<line x1="431" y1="600" x2="447" y2="600" stroke="#222" stroke-width="3"/>
+<line x1="485" y1="622" x2="873" y2="622" stroke="#222" stroke-width="2"/>
+<text x="500" y="614" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Air pressure switch (optional, not on the box)</text>
+<text x="500" y="640" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">AIR_OK_IN</text>
+<rect x="873" y="615" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="627" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 16</text>
+<text x="1135" y="627" font-size="13" text-anchor="start" font-weight="normal" fill="#222">35</text>
+<rect x="873" y="670" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="682" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN COM 0-7</text>
+<text x="1135" y="682" font-size="13" text-anchor="start" font-weight="normal" fill="#222">1</text>
+<line x1="300" y1="677" x2="873" y2="677" stroke="#1565c0" stroke-width="2"/>
+<circle cx="300" cy="677" r="4" fill="#1565c0"/>
+<rect x="873" y="704" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="716" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN COM 8-15</text>
+<text x="1135" y="716" font-size="13" text-anchor="start" font-weight="normal" fill="#222">18</text>
+<line x1="300" y1="711" x2="873" y2="711" stroke="#1565c0" stroke-width="2"/>
+<circle cx="300" cy="711" r="4" fill="#1565c0"/>
+<rect x="873" y="738" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="750" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN COM 16-23</text>
+<text x="1135" y="750" font-size="13" text-anchor="start" font-weight="normal" fill="#222">34</text>
+<line x1="300" y1="745" x2="873" y2="745" stroke="#1565c0" stroke-width="2"/>
+<circle cx="300" cy="745" r="4" fill="#1565c0"/>
+<text x="330" y="803" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUTPUTS (sink type assumed: load from V+ to the output; check the controller label)</text>
+<circle cx="250" cy="845" r="4" fill="#c62828"/>
+<line x1="250" y1="845" x2="395" y2="845" stroke="#c62828" stroke-width="2"/>
+<rect x="420" y="832" width="40" height="26" fill="#fff" stroke="#222" stroke-width="2"/>
+<line x1="420" y1="858" x2="460" y2="832" stroke="#222" stroke-width="2"/>
+<line x1="395" y1="845" x2="420" y2="845" stroke="#222" stroke-width="2"/>
+<line x1="460" y1="845" x2="485" y2="845" stroke="#222" stroke-width="2"/>
+<line x1="485" y1="845" x2="873" y2="845" stroke="#222" stroke-width="2"/>
+<text x="500" y="837" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Vacuum solenoid valve (existing cell wiring)</text>
+<text x="500" y="863" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">VAC_OUT</text>
+<rect x="873" y="838" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="850" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUT 8</text>
+<text x="1135" y="850" font-size="13" text-anchor="start" font-weight="normal" fill="#222">29</text>
+<circle cx="250" cy="917" r="4" fill="#c62828"/>
+<line x1="250" y1="917" x2="395" y2="917" stroke="#c62828" stroke-width="2"/>
+<path d="M 425 923 a 15 15 0 0 1 30 0 z" fill="#fff" stroke="#222" stroke-width="2"/>
+<line x1="395" y1="917" x2="425" y2="917" stroke="#222" stroke-width="2"/>
+<line x1="455" y1="917" x2="485" y2="917" stroke="#222" stroke-width="2"/>
+<line x1="485" y1="917" x2="873" y2="917" stroke="#222" stroke-width="2"/>
+<text x="500" y="909" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Buzzer of the I/O box</text>
+<text x="500" y="935" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">BUZZER_OUT  (PLACEHOLDER)   (yellow wire)</text>
+<rect x="873" y="910" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="922" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUT 9</text>
+<text x="1135" y="922" font-size="13" text-anchor="start" font-weight="normal" fill="#222">30</text>
+<rect x="873" y="965" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="977" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUT COM 8-15</text>
+<text x="1135" y="977" font-size="13" text-anchor="start" font-weight="normal" fill="#222">33</text>
+<line x1="300" y1="972" x2="873" y2="972" stroke="#1565c0" stroke-width="2"/>
+<circle cx="300" cy="972" r="4" fill="#1565c0"/>
+<rect x="30" y="1042" width="1190" height="92" rx="6" fill="#fff4f4" stroke="#c62828" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="50" y="1066" font-size="14" text-anchor="start" font-weight="bold" fill="#c62828">EMERGENCY STOP is NOT on the I/O box and NOT on the standard I/O.</text>
+<text x="50" y="1087" font-size="12" text-anchor="start" font-weight="normal" fill="#333">Use the existing E-stop circuit (teach pendant / EMERGENCY connector). After an E-stop the tray status is restored from robot memory.</text>
+<text x="50" y="1105" font-size="12" text-anchor="start" font-weight="normal" fill="#333">Inputs 0-7 are also the Remote Control inputs (Start, SelProg1-4, Stop, Pause, Continue, Reset): with Control Device = Remote I/O the controller acts on them itself.</text>
+<text x="50" y="1123" font-size="12" text-anchor="start" font-weight="normal" fill="#333">Button polarity (signal wire = V+ when pressed), the box supply and the buzzer output bit: confirm in the I/O Monitor before the first run.</text>
 </svg>

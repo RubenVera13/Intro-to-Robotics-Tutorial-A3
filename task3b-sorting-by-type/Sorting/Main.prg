@@ -22,9 +22,10 @@
 ' At the end a run report and a tray map are printed.
 '
 ' Electrical / HMI layer (electrical/README.md in the repository):
-'   - Operator I/O box: START, STOP (NC), RESET push buttons and an
-'     AUTO/MANUAL selector switch (USE_IO_BOX, USE_MODE_SWITCH)
-'   - Stack light green / yellow / red (USE_LAMPS)
+'   - The lab's operator I/O box (W6/W7 slides): green START, red STOP,
+'     orange RESET, blue AUTO, white MANUAL, and a buzzer (USE_IO_BOX,
+'     USE_BUZZER). Wired to the standard I/O connector as in the course.
+'   - Optional external stack light green / yellow / red (USE_LAMPS)
 '   - Optional compressed-air pressure switch (USE_AIR_SWITCH)
 '   - PC HMI over TCP/IP, port #201 (USE_HMI, electrical/hmi/)
 '   AUTO   = the whole feeder is processed after one START.
@@ -115,29 +116,43 @@
 ' bits (comment out to trust the bits left by the previous run)
 #define SCAN_TRAY
 
-' ---- Operator I/O box (I/O map and wiring: electrical/README.md)
-' Uncomment when the I/O box is wired. Without the I/O box and without
+' ---- Operator I/O box of the lab (I/O map and wiring: electrical/README.md)
+' Five push buttons and a buzzer (W6/W7 slides "I/O Box Introduce").
+' Uncomment when the box is connected. Without the I/O box and without
 ' the HMI, main runs ONE cycle at once, as before.
 ' #define USE_IO_BOX
-' PLACEHOLDERS: input bits of the buttons (check in the I/O Monitor)
+' Input bits = the course wiring to the remote-control inputs of the
+' standard I/O connector (W6/W7 slides "Remote Control" and "I/O Bus").
+' VERIFY in the I/O Monitor that each button changes this bit.
+' IMPORTANT: Setup > Controller > Configuration > Control Device must be
+' "PC" for this program. With "Remote I/O" the controller itself reacts
+' to these inputs (green starts main, red stops ALL tasks, orange resets),
+' see REMOTE_START below.
 #define BTN_START 0
-#define BTN_RESET 1
-#define BTN_STOP 2
-' Input level of STOP while it is pressed. 0 = normally closed contact
-' (recommended: a broken wire also stops the cycle), 1 = normally open.
-#define STOP_PRESSED 0
-' AUTO/MANUAL selector switch on the I/O box (input = 1 means AUTO).
-' Comment out to select the mode from the PC HMI instead.
-#define USE_MODE_SWITCH
-#define SEL_AUTO 3
-' Optional pressure switch on the compressed-air supply (1 = air OK)
+#define BTN_STOP 4
+#define BTN_AUTO 5
+#define BTN_MANUAL 6
+#define BTN_RESET 7
+' Input level of STOP while it is pressed (1 = normally open button)
+#define STOP_PRESSED 1
+' Buzzer of the I/O box (yellow wire). PLACEHOLDER: output bit the yellow
+' wire is connected to (VAC_OUT is 8; outputs 0-7 are the remote status
+' outputs when Control Device = Remote I/O).
+#define USE_BUZZER
+#define BUZZER_OUT 9
+' Uncomment ONLY if the controller stays in "Remote I/O" mode: the green
+' press that started main then also starts the first cycle.
+' #define REMOTE_START
+' Optional pressure switch on the compressed-air supply (1 = air OK).
+' Input 16 (pin 35) is outside the remote-control inputs 0-7.
 ' #define USE_AIR_SWITCH
-#define AIR_OK_IN 4
-' Optional stack light. PLACEHOLDERS: output bits (VAC_OUT is 8)
+#define AIR_OK_IN 16
+' Optional external stack light (not part of the lab I/O box).
+' PLACEHOLDERS: output bits
 ' #define USE_LAMPS
-#define LAMP_GREEN 9
-#define LAMP_YELLOW 10
-#define LAMP_RED 11
+#define LAMP_GREEN 10
+#define LAMP_YELLOW 11
+#define LAMP_RED 12
 
 ' ---- PC HMI over TCP/IP (electrical/hmi/)
 ' Uncomment to start the HMI server task. Configure port #201 first:
@@ -148,9 +163,6 @@
 ' ---- Derived switches (do not change)
 #ifdef USE_IO_BOX
 #define SUPERVISOR
-#ifdef USE_MODE_SWITCH
-#define MODE_LOCKED
-#endif
 #endif
 #ifdef USE_HMI
 #ifndef SUPERVISOR
@@ -188,6 +200,8 @@
 
 Global Integer NToken, NBlock, NMissing
 Global Integer gState, gLevel
+' Number of short buzzer beeps still to play (IoTask)
+Global Integer gBeeps
 ' Loading order in use (PART_SEQ at start, changed by the HMI)
 Global String gSeq$
 ' Kept by the controller across power-off (bClearGlobalPreserves=False):
@@ -208,8 +222,9 @@ Function main
 	MemOff MEM_REQ_RESET
 	MemOff MEM_FAULT
 	MemOff MEM_RUNNING
-	' Default mode AUTO; the selector switch (IoTask) or the HMI changes it
+	' Default mode AUTO; the blue / white buttons or the HMI change it
 	MemOn MEM_MODE_AUTO
+	gBeeps = 0
 	gState = ST_IDLE
 	gLevel = -1
 	gSeq$ = PART_SEQ
@@ -225,6 +240,11 @@ Function main
 #endif
 
 	Go Retract_Safe
+
+#ifdef REMOTE_START
+	' The green button started main through the controller: run at once
+	MemOn MEM_REQ_START
+#endif
 
 Supervisor:
 	Do
@@ -331,6 +351,7 @@ Function RunCycle
 	Print "Empty feeder levels    : ", NMissing
 	PrintTrayMap
 	Print "================================="
+	gBeeps = 1
 	MemOff MEM_RUNNING
 	gState = ST_IDLE
 Fend
@@ -442,18 +463,26 @@ Function CheckRecovery
 	PrintTrayMap
 Fend
 
-'---------------- I/O box and stack light task ----------------
+'---------------- I/O box, buzzer and stack light task ----------------
 ' Runs in parallel with main (Xqt). Latches button presses into memory
-' request bits, reads the AUTO/MANUAL selector and drives the stack light:
-'   yellow steady  = ready, AUTO      yellow blinking = ready, MANUAL
-'   green steady   = running          green blinking  = MANUAL, waiting for START
-'   green + yellow = stop requested   red blinking    = fault, press RESET
+' request bits, sets the mode and drives the buzzer (and the optional
+' stack light). Buzzer: 1 beep = AUTO selected or cycle finished,
+' 2 beeps = MANUAL selected, 3 beeps every 2 s = fault, press RESET.
+' Stack light: yellow = ready (blinking in MANUAL), green = running
+' (blinking: MANUAL, waiting for START), green + yellow = stop requested,
+' red blinking = fault.
 Function IoTask
-	Integer tick, blink, prevStart, prevReset
+	Integer tick, blink, prevStart, prevReset, prevAuto, prevMan
+	Integer bzTimer, bzOn, faultTick
 
 	tick = 0
 	prevStart = 0
 	prevReset = 0
+	prevAuto = 0
+	prevMan = 0
+	bzTimer = 0
+	bzOn = 0
+	faultTick = 0
 #ifdef USE_LAMPS
 	' Lamp test at start-up (self-diagnosis of the outputs)
 	On LAMP_GREEN
@@ -464,13 +493,15 @@ Function IoTask
 	Off LAMP_YELLOW
 	Off LAMP_RED
 #endif
+	' Buzzer test at start-up
+	gBeeps = 1
 	Do
 		tick = tick + 1
 		If tick >= 20 Then tick = 0
 		If tick < 10 Then blink = 1 Else blink = 0
 
 #ifdef USE_IO_BOX
-		' Rising edge of START and RESET
+		' Rising edges of START, RESET, AUTO and MANUAL
 		If Sw(BTN_START) = 1 Then
 			If prevStart = 0 Then MemOn MEM_REQ_START
 			prevStart = 1
@@ -483,15 +514,52 @@ Function IoTask
 		Else
 			prevReset = 0
 		EndIf
-		' STOP is level-triggered (a held or broken NC button keeps stopping)
-		If Sw(BTN_STOP) = STOP_PRESSED Then MemOn MEM_REQ_STOP
-#ifdef USE_MODE_SWITCH
-		If Sw(SEL_AUTO) = 1 Then
-			MemOn MEM_MODE_AUTO
+		If Sw(BTN_AUTO) = 1 Then
+			If prevAuto = 0 Then
+				MemOn MEM_MODE_AUTO
+				gBeeps = 1
+			EndIf
+			prevAuto = 1
 		Else
-			MemOff MEM_MODE_AUTO
+			prevAuto = 0
 		EndIf
+		If Sw(BTN_MANUAL) = 1 Then
+			If prevMan = 0 Then
+				MemOff MEM_MODE_AUTO
+				gBeeps = 2
+			EndIf
+			prevMan = 1
+		Else
+			prevMan = 0
+		EndIf
+		' STOP is level-triggered (a held button keeps stopping)
+		If Sw(BTN_STOP) = STOP_PRESSED Then MemOn MEM_REQ_STOP
 #endif
+
+		' Fault: 3 beeps every 2 s until RESET
+		If gState = ST_FAULT Then
+			faultTick = faultTick + 1
+			If faultTick >= 80 Then
+				faultTick = 0
+				If gBeeps = 0 Then gBeeps = 3
+			EndIf
+		Else
+			faultTick = 79
+		EndIf
+
+		' Buzzer sequencer: 150 ms on, 150 ms off per beep
+		If bzTimer > 0 Then
+			bzTimer = bzTimer - 1
+		ElseIf bzOn = 1 Then
+			bzOn = 0
+			bzTimer = 6
+		ElseIf gBeeps > 0 Then
+			gBeeps = gBeeps - 1
+			bzOn = 1
+			bzTimer = 6
+		EndIf
+#ifdef USE_BUZZER
+		If bzOn = 1 Then On BUZZER_OUT Else Off BUZZER_OUT
 #endif
 
 #ifdef USE_LAMPS
@@ -581,16 +649,14 @@ Function HmiCommand(cmd$ As String)
 			Print #201, "ERR BUSY"
 		EndIf
 	ElseIf c$ = "AUTO" Or c$ = "MANUAL" Then
-#ifdef MODE_LOCKED
-		Print #201, "ERR MODE_LOCKED_BY_SELECTOR"
-#else
 		If c$ = "AUTO" Then
 			MemOn MEM_MODE_AUTO
+			gBeeps = 1
 		Else
 			MemOff MEM_MODE_AUTO
+			gBeeps = 2
 		EndIf
 		Print #201, "OK ", c$
-#endif
 	ElseIf Left$(c$, 4) = "SEQ " Then
 		HmiSetSequence(Mid$(c$, 5, 99))
 	ElseIf c$ = "STATUS" Then

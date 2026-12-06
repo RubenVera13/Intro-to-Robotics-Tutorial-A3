@@ -49,8 +49,8 @@ Values are from the demo (taught 2023). Re-teach and update this table in lab se
 | Cylinder Y out / in | Input | 8 / 9 | IOLabels.dat (not used) |
 | Cylinder X in / out | Input | 10 / 11 | IOLabels.dat (not used) |
 | Gripper open | Input | 12 | IOLabels.dat (not used with the nozzle) |
-| START / RESET / STOP (NC) buttons, AUTO/MANUAL key switch | Input | 0 / 1 / 2 / 3 | **PLACEHOLDER**, Task 3B I/O box |
-| Air pressure switch (optional) | Input | 4 | **PLACEHOLDER**, Task 3B |
-| Stack light green / yellow / red | Output | 9 / 10 / 11 | **PLACEHOLDER**, Task 3B |
+| Lab I/O box: green START / red STOP / blue AUTO / white MANUAL / orange RESET | Input | 0 / 4 / 5 / 6 / 7 (pins 2, 6, 7, 8, 9) | Course remote-input numbers; **VERIFY** cable positions. Control Device = PC |
+| Air pressure switch (optional) | Input | 16 (pin 35) | Task 3B, not fitted yet |
+| I/O box buzzer (yellow wire) | Output | 9 (pin 30) | **PLACEHOLDER**, Task 3B |
 
 Complete Task 3 electrical design (I/O box, memory bits, wiring diagram, HMI): [`electrical/README.md`](../electrical/README.md).

@@ -8,7 +8,7 @@ the tray map (occupied / vacant pockets kept in robot memory), run counters,
 diagnostics (error code, vacuum and air inputs) and an event log that is
 also written to hmi_events.log next to this file.
 
-    python hmi_app.py                          # controller 192.168.0.1:2001
+    python hmi_app.py                          # controller 192.168.50.3:2001 (lab Robot 4)
     python hmi_app.py --host 127.0.0.1         # with mock_controller.py
 
 Requires only the Python 3 standard library (Tkinter is included in the
@@ -307,9 +307,10 @@ class HmiApp:
                 elif kind == "reply":
                     cmd, reply = payload
                     self.log("< " + reply)
-                    if reply == "ERR MODE_LOCKED_BY_SELECTOR":
-                        self.mode_note.configure(
-                            text="Mode is set by the key switch on the I/O box.")
+                    if reply.startswith("ERR"):
+                        self.mode_note.configure(text="Last command refused: " + reply)
+                    else:
+                        self.mode_note.configure(text="")
                 elif kind == "status":
                     self.update_status(payload)
         except queue.Empty:
@@ -381,7 +382,8 @@ class HmiApp:
 
 def main():
     ap = argparse.ArgumentParser(description="Task 3B operator HMI")
-    ap.add_argument("--host", default="192.168.0.1", help="controller IP address")
+    ap.add_argument("--host", default="192.168.50.3",
+                    help="controller IP address (lab Robot 4: 192.168.50.3)")
     ap.add_argument("--port", type=int, default=2001, help="TCP port of #201")
     ap.add_argument("--connect", action="store_true", help="connect at start-up")
     args = ap.parse_args()
