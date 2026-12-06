@@ -1,0 +1,5 @@
+# Video files are linked from YouTube, not committed
+video/*.mp4
+video/*.avi
+video/*.mkv
+video/*.mov

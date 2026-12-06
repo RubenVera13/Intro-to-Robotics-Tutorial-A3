@@ -3,8 +3,9 @@
 Fill in the values measured in the lab. Items marked **VERIFY** are assumptions taken from the course demo.
 
 ## Robot and software
-- Robot: Epson _(model)_
-- Controller software: Epson RC+ 5.4.7
+- Robot: Epson 6-axis manipulator, probably C3 series (taught points carry V/W wrist angles and Wrist/J6 flags); confirm the exact model on the nameplate at the robot base
+- Controller: Epson **RC180**
+- Controller software: Epson RC+ 5.0 (v5.4.7)
 - End effector: vacuum nozzle
 
 ## Coordinate systems
@@ -35,7 +36,8 @@ Values are from the demo (taught 2023). Re-teach and update this table in lab se
 | Token thickness `TOKEN_H` | 6.0 mm | measure |
 | Block thickness `BLOCK_H` | 6.0 mm | measure |
 | Parts per infeed stack | 3 tokens, 3 blocks | |
-| Tray slot pitch | X −0.05 mm, Y −30.0 mm | |
+| Tray slot pitch, Task 1 | tokens X −30.0 mm, blocks X +30.0 mm (`TOKEN_PITCH_X`, `BLOCK_PITCH_X`; slots along X) | |
+| Tray slot pitch, Task 3B | X −0.05 mm, Y −30.0 mm (`TRAY_PITCH_X`, `TRAY_PITCH_Y`) | |
 | Approach height `CLEAR_Z` | 50 mm | |
 
 ## I/O map
@@ -46,3 +48,8 @@ Values are from the demo (taught 2023). Re-teach and update this table in lab se
 | Cylinder Y out / in | Input | 8 / 9 | IOLabels.dat (not used) |
 | Cylinder X in / out | Input | 10 / 11 | IOLabels.dat (not used) |
 | Gripper open | Input | 12 | IOLabels.dat (not used with the nozzle) |
+| START / RESET / STOP (NC) buttons, AUTO/MANUAL key switch | Input | 0 / 1 / 2 / 3 | **PLACEHOLDER**, Task 3B I/O box |
+| Air pressure switch (optional) | Input | 4 | **PLACEHOLDER**, Task 3B |
+| Stack light green / yellow / red | Output | 9 / 10 / 11 | **PLACEHOLDER**, Task 3B |
+
+Complete Task 3 electrical design (I/O box, memory bits, wiring diagram, HMI): [`electrical/README.md`](../electrical/README.md).
