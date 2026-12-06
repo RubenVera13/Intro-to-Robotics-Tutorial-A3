@@ -8,6 +8,7 @@ tray status kept between cycles, full-column error 8002.
 
     python mock_controller.py                    # 127.0.0.1:2001, feeder BTTBTB
     python mock_controller.py --feeder BTB-TT --fault-level 2
+    (the HMI can change the loading order with SEQ, like the real program)
     python mock_controller.py --selector         # AUTO/MANUAL locked (I/O box)
 
 Stdlib only. Press Ctrl+C to quit.
@@ -18,7 +19,7 @@ import socket
 import threading
 import time
 
-from hmi_protocol import build_status
+from hmi_protocol import N_LEVELS, build_status
 
 TRAY_SLOTS = 3
 
@@ -59,6 +60,16 @@ class Cell:
                     return "ERR MODE_LOCKED_BY_SELECTOR"
                 self.auto = cmd == "AUTO"
                 return "OK " + cmd
+            if cmd.startswith("SEQ "):
+                seq = cmd[4:].strip()
+                if self.state != "IDLE":
+                    return "ERR BUSY"
+                if len(seq) != N_LEVELS:
+                    return "ERR SEQ_LENGTH"
+                if any(c not in "BT-" for c in seq):
+                    return "ERR SEQ_CHAR"
+                self.feeder = seq
+                return "OK SEQ " + seq
             if cmd == "STATUS":
                 return self.status()
             if cmd == "":
@@ -71,7 +82,7 @@ class Cell:
         return build_status(self.state, "AUTO" if self.auto else "MANUAL",
                             int(self.req_stop), int(self.state == "FAULT"),
                             self.level, self.tokens, self.blocks, self.empty,
-                            tray_t, tray_b, self.err, self.vac)
+                            tray_t, tray_b, self.err, self.vac, seq=self.feeder)
 
     # ---- program logic (main task)
     def wait_for(self, *names):

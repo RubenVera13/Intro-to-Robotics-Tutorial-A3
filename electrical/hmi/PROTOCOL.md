@@ -13,13 +13,14 @@
 | `STOP` | `MemOn MEM_REQ_STOP` (cycle stop) | `OK STOP` |
 | `RESET` | `MemOn MEM_REQ_RESET`, only in `IDLE` or `FAULT` | `OK RESET` or `ERR BUSY` |
 | `AUTO` / `MANUAL` | Sets `MEM_MODE_AUTO`, unless the key selector is used | `OK AUTO` / `OK MANUAL` or `ERR MODE_LOCKED_BY_SELECTOR` |
+| `SEQ <order>` | New feeder loading order `gSeq$`, bottom first, exactly 6 characters `B`/`T`/`-`; only in `IDLE` | `OK SEQ <order>` or `ERR BUSY` / `ERR SEQ_LENGTH` / `ERR SEQ_CHAR` |
 | `STATUS` | none | status line, see below |
 | anything else | none | `ERR UNKNOWN_COMMAND` |
 
 ## Status line
 
 ```
-STATUS STATE=RUN MODE=AUTO STOPREQ=0 FAULT=0 LEVEL=3 TOKENS=1 BLOCKS=2 EMPTY=0 TRAYT=X-- TRAYB=XX- ERR=0 VAC=1 AIR=NA
+STATUS STATE=RUN MODE=AUTO STOPREQ=0 FAULT=0 LEVEL=3 TOKENS=1 BLOCKS=2 EMPTY=0 TRAYT=X-- TRAYB=XX- ERR=0 VAC=1 AIR=NA SEQ=BTTBTB
 ```
 
 | Key | Values | Source in `Main.prg` |
@@ -34,6 +35,7 @@ STATUS STATE=RUN MODE=AUTO STOPREQ=0 FAULT=0 LEVEL=3 TOKENS=1 BLOCKS=2 EMPTY=0 T
 | `ERR` | last error number (0, 8001–8004, or a controller error) | `gLastErr` (preserved) |
 | `VAC` | vacuum sensor input | `Sw(VAC_IN)` |
 | `AIR` | 1 / 0, or `NA` when no air switch is configured | `Sw(AIR_OK_IN)` |
+| `SEQ` | loading order in use, bottom first | `gSeq$` (starts as `PART_SEQ`) |
 
 Error numbers: 8001 part lost, 8002 tray column full, 8003 compressed air lost, 8004 vacuum sensor ON with vacuum off.
 

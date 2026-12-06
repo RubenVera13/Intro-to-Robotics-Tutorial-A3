@@ -28,7 +28,7 @@ Cycle time is ranked across groups (1st 10, 2nd 8, 3rd 6, 4th–8th 4 points). T
 | 0 | [`task0-simulation`](task0-simulation/) | RC+ Simulator layout of the work cell and recorded video of Tasks 1–3 |
 | 1 | [`task1-pick-and-place`](task1-pick-and-place/) | Infeed stack → alignment fixture → tray slots |
 | 2 | [`task2-stacking`](task2-stacking/) | One interleaved stack of blocks and tokens (10 + 10 for the exam) |
-| 3 (selected) | [`task3b-sorting-by-type`](task3b-sorting-by-type/) | Sorting by type: mixed feeder, part identified with a vacuum corner probe, tokens and blocks sent to separate tray columns, tray status kept in robot memory |
+| 3 (selected) | [`task3b-sorting-by-type`](task3b-sorting-by-type/) | Sorting by type: mixed feeder with a declared loading order (settable from the HMI), tokens and blocks sent to separate tray columns, tray status kept in robot memory |
 | 3 (alternative) | [`task3-custom-function`](task3-custom-function/) | Pick and place with vacuum-sensor verification, retry and run report |
 
 ## Repository structure

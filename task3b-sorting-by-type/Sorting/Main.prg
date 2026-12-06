@@ -3,11 +3,15 @@
 ' Tokens and blocks are loaded together, in any order, in ONE mixed
 ' infeed stack. For every part, from the top of the stack down, the
 ' robot:
-'   1. identifies the part with a vacuum "corner probe": the nozzle is
-'      lowered at an XY offset that lies on a corner of the square
-'      block but outside the round token. Vacuum sensed = BLOCK,
-'      no vacuum = TOKEN (or empty level).
-'   2. picks the part at its centre (with one retry, as in Task 3),
+'   1. identifies the part from the loading order declared by the
+'      operator (PART_SEQ, or the HMI command SEQ). This is the default
+'      (ID_BY_SEQUENCE): with the official part drawings (token D20,
+'      block 20 x 24 mm with R4 corners and a 1 mm chamfer) the token
+'      fits inside the block outline, so no vacuum touch can tell them
+'      apart (mechanical/drawings/probe_check.txt). The vacuum "corner
+'      probe" is kept as an option for parts that differ more.
+'   2. picks the part at its centre (with one retry, as in Task 3); the
+'      vacuum sensor confirms the pick, so an empty level is detected,
 '   3. aligns it in the matching fixture (Align_Token / Align_Block),
 '   4. places it in the next VACANT slot of the matching tray column
 '      (Tray_Token / Tray_Block).
@@ -15,8 +19,6 @@
 ' survives between runs, and is mirrored in Global Preserve variables,
 ' so it also survives a controller power cut. At start the tray can be
 ' scanned with the vacuum sensor (SCAN_TRAY).
-' Fallback: PART_SEQ mode, where the operator declares the loading
-' order instead of probing (see ID_BY_SEQUENCE below).
 ' At the end a run report and a tray map are printed.
 '
 ' Electrical / HMI layer (electrical/README.md in the repository):
@@ -48,8 +50,8 @@
 ' Extra Z offset on the retry pick (mm, negative = lower)
 #define RETRY_DZ -0.5
 ' Uncomment to run in the RC+ simulator, where the sensor input never
-' turns on (every pick then counts as successful). In the simulator also
-' uncomment ID_BY_SEQUENCE, otherwise every probe reads TOKEN.
+' turns on (every pick then counts as successful). Keep ID_BY_SEQUENCE
+' defined in the simulator.
 ' #define SIM_NO_SENSOR
 
 ' ---- Mixed infeed
@@ -63,14 +65,14 @@
 ' otherwise the level heights of a mixed stack are not predictable.
 #define PART_H 6.0
 
-' ---- Corner probe (identification)
-' The block is 20 x 24 mm. The probe point lies just inside one block
+' ---- Corner probe (identification, used only WITHOUT ID_BY_SEQUENCE)
+' Not usable with the official parts (see the header). The block is 20 x 24 mm. The probe point lies just inside one block
 ' corner, in WORLD coordinates relative to the stack centre (mm).
 ' PLACEHOLDERS: jog (Tool 1) from INFEED_MIXED to a point with the
 ' nozzle cup fully on the block, about 0.5 mm from both edges of a
 ' corner, and enter the X / Y difference here. The point must also be
 ' OUTSIDE the token: sqrt(DX^2 + DY^2) > token radius + cup radius.
-' See README.md, "Probe geometry".
+' See README.md, "Optional: vacuum corner probe".
 ' Default 7.1 / 9.1 mm: worst-case value for a 4 mm cup and 0.4 mm feeder
 ' clearance (mechanical/drawings/probe_check.txt).
 #define PROBE_DX 7.1
@@ -86,10 +88,12 @@
 #define PROBE_TIMEOUT 0.6
 
 ' ---- Identification mode
-' Uncomment to skip the probe and use the operator-declared order:
-' #define ID_BY_SEQUENCE
-' Loading order, one character per level, BOTTOM part first
+' Default: the operator declares the loading order. Comment out to try
+' the vacuum corner probe instead (only for parts that differ in shape).
+#define ID_BY_SEQUENCE
+' Default loading order, one character per level, BOTTOM part first
 ' (B = block, T = token, - = empty level). Length must be N_LEVELS.
+' The PC HMI can change it before each cycle (command SEQ BTTBTB).
 #define PART_SEQ "BTTBTB"
 
 ' ---- Part types (do not change)
@@ -184,6 +188,8 @@
 
 Global Integer NToken, NBlock, NMissing
 Global Integer gState, gLevel
+' Loading order in use (PART_SEQ at start, changed by the HMI)
+Global String gSeq$
 ' Kept by the controller across power-off (bClearGlobalPreserves=False):
 ' tray status copy (0..2 token slots, 3..5 block slots), cycle flag,
 ' last feeder level handled and last error number.
@@ -206,6 +212,7 @@ Function main
 	MemOn MEM_MODE_AUTO
 	gState = ST_IDLE
 	gLevel = -1
+	gSeq$ = PART_SEQ
 
 	RestoreTray
 	CheckRecovery
@@ -279,6 +286,9 @@ Function RunCycle
 	ScanTray
 #endif
 	PrintTrayMap
+#ifdef ID_BY_SEQUENCE
+	Print "Declared loading order (bottom first): ", gSeq$
+#endif
 
 	For level = N_LEVELS - 1 To 0 Step -1
 		gLevel = level
@@ -514,8 +524,10 @@ Fend
 '---------------- PC HMI server task (TCP/IP port #201) ----------------
 ' Protocol: one ASCII command per line (CRLF), one reply line each.
 '   START | STOP | RESET | AUTO | MANUAL  ->  OK <cmd>  or  ERR <reason>
+'   SEQ BTTBTB -> OK SEQ BTTBTB  or  ERR BUSY / SEQ_LENGTH / SEQ_CHAR
 '   STATUS -> STATUS STATE=RUN MODE=AUTO STOPREQ=0 FAULT=0 LEVEL=3
-'             TOKENS=1 BLOCKS=2 EMPTY=0 TRAYT=X-- TRAYB=XX- ERR=0 VAC=0 AIR=1
+'             TOKENS=1 BLOCKS=2 EMPTY=0 TRAYT=X-- TRAYB=XX- ERR=0 VAC=0
+'             AIR=1 SEQ=BTTBTB
 ' Full description: electrical/hmi/PROTOCOL.md in the repository.
 Function HmiServer
 	String cmd$
@@ -579,6 +591,8 @@ Function HmiCommand(cmd$ As String)
 		EndIf
 		Print #201, "OK ", c$
 #endif
+	ElseIf Left$(c$, 4) = "SEQ " Then
+		HmiSetSequence(Mid$(c$, 5, 99))
 	ElseIf c$ = "STATUS" Then
 		HmiStatus
 	ElseIf c$ = "" Then
@@ -586,6 +600,32 @@ Function HmiCommand(cmd$ As String)
 	Else
 		Print #201, "ERR UNKNOWN_COMMAND"
 	EndIf
+Fend
+
+' SEQ <order>: new loading order, accepted only while idle. Exactly
+' N_LEVELS characters B, T or -, bottom part first.
+Function HmiSetSequence(arg$ As String)
+	Integer i
+	String c$, seq$
+	seq$ = LTrim$(RTrim$(arg$))
+	If gState <> ST_IDLE Then
+		Print #201, "ERR BUSY"
+		Exit Function
+	EndIf
+	If Len(seq$) <> N_LEVELS Then
+		Print #201, "ERR SEQ_LENGTH"
+		Exit Function
+	EndIf
+	For i = 1 To N_LEVELS
+		c$ = Mid$(seq$, i, 1)
+		If c$ <> "B" And c$ <> "T" And c$ <> "-" Then
+			Print #201, "ERR SEQ_CHAR"
+			Exit Function
+		EndIf
+	Next i
+	gSeq$ = seq$
+	Print "HMI: loading order set to ", gSeq$
+	Print #201, "OK SEQ ", gSeq$
 Fend
 
 Function HmiStatus
@@ -622,6 +662,7 @@ Function HmiStatus
 #else
 	s$ = s$ + " AIR=NA"
 #endif
+	s$ = s$ + " SEQ=" + gSeq$
 	Print #201, s$
 Fend
 
@@ -676,10 +717,10 @@ Function ProbeOffset(level As Integer, dx As Double, dy As Double) As Boolean
 	Move INFEED_MIXED +X(dx) +Y(dy) +Z(CLEAR_Z + level * PART_H) CP
 Fend
 
-' Operator-declared order: character (level + 1) of PART_SEQ.
+' Operator-declared order: character (level + 1) of gSeq$.
 Function PartFromSequence(level As Integer) As Integer
 	String c$
-	c$ = UCase$(Mid$(PART_SEQ, level + 1, 1))
+	c$ = UCase$(Mid$(gSeq$, level + 1, 1))
 	If c$ = "B" Then
 		PartFromSequence = PART_BLOCK
 	ElseIf c$ = "T" Then

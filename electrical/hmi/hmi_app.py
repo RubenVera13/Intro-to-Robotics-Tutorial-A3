@@ -2,7 +2,8 @@
 
 Connects over TCP/IP to the HmiServer task of
 task3b-sorting-by-type/Sorting/Main.prg (controller port #201) and offers:
-START / STOP / RESET buttons, AUTO / MANUAL mode, a stack-light mirror,
+START / STOP / RESET buttons, AUTO / MANUAL mode, the declared feeder
+loading order (command SEQ), a stack-light mirror,
 the tray map (occupied / vacant pockets kept in robot memory), run counters,
 diagnostics (error code, vacuum and air inputs) and an event log that is
 also written to hmi_events.log next to this file.
@@ -23,7 +24,7 @@ import time
 import tkinter as tk
 from tkinter import ttk
 
-from hmi_protocol import ERROR_TEXT, STATE_TEXT, parse_status
+from hmi_protocol import ERROR_TEXT, N_LEVELS, STATE_TEXT, parse_status
 
 POLL_S = 0.3
 LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hmi_events.log")
@@ -102,7 +103,7 @@ class HmiApp:
 
         root.title("Task 3B Sorting Cell - Operator HMI")
         root.configure(bg=BG)
-        root.minsize(900, 560)
+        root.minsize(900, 640)
         style = ttk.Style(root)
         style.theme_use("clam")
         style.configure("TLabel", background=PANEL, foreground=FG)
@@ -155,6 +156,19 @@ class HmiApp:
                             command=lambda m=m: self.send(m)).pack(anchor="w")
         self.mode_note = ttk.Label(ops, text="", wraplength=260)
         self.mode_note.pack(anchor="w", pady=(4, 0))
+        ttk.Label(ops, text="LOADING ORDER (bottom first)", style="Head.TLabel").pack(
+            anchor="w", pady=(12, 2))
+        seq_row = ttk.Frame(ops)
+        seq_row.pack(fill="x")
+        self.seq_var = tk.StringVar(value="BTTBTB")
+        tk.Entry(seq_row, textvariable=self.seq_var, width=10,
+                 font=("Consolas", 13)).pack(side="left")
+        self.seq_btn = tk.Button(seq_row, text="Send", command=self.send_seq)
+        self.seq_btn.pack(side="left", padx=6)
+        self.seq_now = ttk.Label(seq_row, text="")
+        self.seq_now.pack(side="left")
+        ttk.Label(ops, text="B = block, T = token, - = empty level", wraplength=260).pack(
+            anchor="w")
         ttk.Label(ops, text="RESET clears the tray status when idle, or acknowledges "
                   "a fault. The E-stop is hardware only.", wraplength=260).pack(
                       anchor="w", side="bottom")
@@ -236,13 +250,20 @@ class HmiApp:
             pass
 
     def set_controls(self, enabled):
-        for b in self.btns:
+        for b in self.btns + [self.seq_btn]:
             b.configure(state="normal" if enabled else "disabled")
 
     def send(self, cmd):
         if self.link:
             self.link.send(cmd)
             self.log("> " + cmd)
+
+    def send_seq(self):
+        seq = self.seq_var.get().strip().upper()
+        if len(seq) != N_LEVELS or any(c not in "BT-" for c in seq):
+            self.log("Loading order must be %d characters of B, T or -" % N_LEVELS)
+            return
+        self.send("SEQ " + seq)
 
     def toggle_link(self):
         if self.link:
@@ -311,6 +332,8 @@ class HmiApp:
             if key == "LEVEL" and val == "-1":
                 val = "-"
             widget.configure(text=val)
+        if "SEQ" in s:
+            self.seq_now.configure(text="in use: " + s["SEQ"])
         if s.get("MODE") in ("AUTO", "MANUAL"):
             self.mode_var.set(s["MODE"])
         for col, key in (("T", "TRAYT"), ("B", "TRAYB")):

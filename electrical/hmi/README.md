@@ -11,6 +11,7 @@
 
 ## What the operator sees
 - **START / STOP / RESET** buttons, identical in function to the I/O box buttons.
+- **Loading order** of the mixed feeder (bottom first, `B`/`T`/`-`), sent to the robot before START. The part type comes from this order, because a vacuum touch cannot tell the official token and block apart.
 - **AUTO / MANUAL** selection (shown read-only if the key switch on the I/O box is used).
 - **Stack light mirror** with the same lamp logic as the real stack light.
 - **Cell status:** state, mode, feeder level, tokens / blocks sorted, empty feeder levels.
@@ -39,4 +40,4 @@ Options of the mock: `--feeder BTB-TT` (loading order, bottom first), `--fault-l
 The I/O box keeps working with or without the PC. Both interfaces set the same request bits in robot memory, so the operator can use either.
 
 ## Verified
-`mock_controller.py` + a scripted client: START → RUN → IDLE with the tray map updated; MANUAL step mode (one level per START); STOP before the next level; RESET clears the tray; unknown commands rejected. The GUI was rendered against the mock (screenshot above). The SPEL+ side has not run on a controller yet: verify it in the lab (commissioning steps in [`../README.md`](../README.md#7-commissioning-in-the-lab)).
+`mock_controller.py` + a scripted client: START → RUN → IDLE with the tray map updated; MANUAL step mode (one level per START); STOP before the next level; RESET clears the tray; `SEQ` accepted and validated (length, characters); unknown commands rejected. The GUI was rendered against the mock (screenshot above). The SPEL+ side has not run on a controller yet: verify it in the lab (commissioning steps in [`../README.md`](../README.md#7-commissioning-in-the-lab)).

@@ -3,42 +3,24 @@
 Project: [`Sorting/`](Sorting/) (open `Sorting.sprj` in RC+ 5). This is an alternative to the vacuum-verified Task 3 in `Custom/`, which is unchanged.
 
 ## Concept
-Tokens and blocks are loaded **together, in random order, in one mixed feeder**, and the feeder does not have to be full. For every level, from the top down, the robot identifies the part, sends it to the matching alignment fixture and places it in the next **vacant** pocket of the matching tray column:
+Tokens and blocks are loaded **together, in any order, in one mixed feeder**, and the feeder does not have to be full. For every level, from the top down, the robot takes the part type from the declared loading order, sends it to the matching alignment fixture and places it in the next **vacant** pocket of the matching tray column:
 
 | Type | Fixture | Tray column | Status bits (robot memory) |
 |------|---------|-------------|----------------------------|
 | Token (round) | `Align_Token` | `Tray_Token` + slot × `TRAY_PITCH_Y` | `MEM_TOKEN` … +2 |
 | Block (20 × 24 mm) | `Align_Block` | `Tray_Block` + slot × `TRAY_PITCH_Y` | `MEM_BLOCK` … +2 |
 
-### Identification: the vacuum corner probe
-Both parts are 6 mm thick, so a height measurement cannot separate them. Instead, before the real pick the nozzle touches down at an offset (`PROBE_DX`, `PROBE_DY`) from the feeder centre, **just inside a block corner**. At that point the nozzle cup is sealed by a block but hangs beside a round token:
+### Identification: declared loading order (default)
+The operator declares the loading order, **bottom part first**, one character per level: `B` block, `T` token, `-` empty. The default is `#define PART_SEQ "BTTBTB"`; with the PC HMI the order can be changed before each cycle without rebuilding (command `SEQ`, field *Loading order* in [`../electrical/hmi/`](../electrical/hmi/)). The order in use is printed at the start of each cycle.
 
-- vacuum sensor on (`VAC_IN` = 1 within `PROBE_TIMEOUT`) → **block**
-- no vacuum → **token**, or an empty level. The centred pick that follows finds nothing on an empty level, counts it, and the robot moves to the next height level (the "timeout → next level" idea from the W05 slides).
+The vacuum sensor still checks every pick: a level declared as a part but found empty is counted as empty (the "timeout → next level" idea from the W05 slides), and a part lost after alignment stops the cell with error 8001.
 
-With `PROBE_TWO_CORNERS` (on by default) the diagonally opposite corner (−`PROBE_DX`, −`PROBE_DY`) is probed as well, and the part counts as a **block only if both corners seal**. A token can float a few millimetres in the block-sized feeder pocket and cover one corner, but not both (the worst-case analysis is in [`../mechanical/`](../mechanical/), `drawings/probe_check.txt`: one corner fails for a Ø18 mm token, two corners work up to about Ø19 mm).
+**Why not a sensor-based identification?** Both parts are 6 mm thick, so height cannot separate them. A vacuum "corner probe" (touch down just inside a block corner: a block seals the cup, a round token does not) was the first design and is still in the code. With the official part drawings it cannot work: the token is Ø20 mm and the block 20 × 24 mm with **R4 corners and a 1 mm top chamfer**, so the token lies inside the block outline and there is no point that a block always covers and a token never does. The worst-case analysis in [`../mechanical/drawings/probe_check.txt`](../mechanical/) gives negative margins for one and for two opposite probe points with any nozzle cup of Ø2 mm or more. `ID_BY_SEQUENCE` is therefore the default.
 
-The vacuum is then switched off, the robot lifts, and the normal centred pick follows (with the one retry from Task 3).
+### Optional: vacuum corner probe
+Comment out `#define ID_BY_SEQUENCE` to use the probe instead, only if the parts in use differ more than the official ones (for example a clearly smaller token). Before the pick the nozzle touches down at (`PROBE_DX`, `PROBE_DY`) from the feeder centre with the vacuum on: vacuum → block, no vacuum → token or empty level. With `PROBE_TWO_CORNERS` the opposite corner is probed too, and the part counts as a block only if both seal. Check the geometry first with `mechanical/cad/probe_check.py` and the measured token, block and cup sizes. `PROBE_DX`/`PROBE_DY` are in WORLD coordinates; take them from the robot by jogging.
 
-### Probe geometry (must be checked with the real parts)
-In the block frame the corner lies at (10, 12) mm. With nozzle cup radius `r`, margin `m` ≈ 0.5 mm and token diameter `D`, the probe point (10 − r − m, 12 − r − m) must lie outside the token:
-
-```
-√((10 − r − m)² + (12 − r − m)²)  >  D/2 + r
-```
-
-| Cup radius r | Probe point | Distance | Works if token diameter D < |
-|-------------:|------------:|---------:|----------------------------:|
-| 1.0 mm | (8.5, 10.5) | 13.5 mm | 25 mm |
-| 1.5 mm | (8.0, 10.0) | 12.8 mm | 22.6 mm |
-| 2.0 mm | (7.5, 9.5) | 12.1 mm | 20.2 mm |
-
-So the probe works when the token is clearly smaller than the 24 mm block side. **If the token is as wide as the block, the probe cannot separate them**; then use the fallback below. `PROBE_DX`/`PROBE_DY` are given in WORLD coordinates, so take them from the robot by jogging: they already include the block orientation in the feeder.
-
-**Requirements.** The blocks must lie in the feeder with a consistent orientation, and both part types must fit the same feeder. A 3D-printed mixed feeder (round-and-rectangle magazine) does both and is the natural mechanical element for this task.
-
-### Fallback: operator-declared order
-Uncomment `#define ID_BY_SEQUENCE` and set `PART_SEQ` to the loading order, **bottom part first**, one character per level: `B` block, `T` token, `-` empty. Example: `"BTTBTB"`.
+**Feeder requirements.** Both part types must fit the same feeder, and the blocks must lie with a consistent orientation. The 3D-printed mixed feeder in [`../mechanical/`](../mechanical/) does both.
 
 ### Tray status in robot memory
 The occupied / vacant state of the six tray pockets is kept in memory bits (`MemOn`/`MemSw`, I/O Monitor → Memory). Each part goes to the first vacant pocket of its column, and the bits stay set between runs.
@@ -69,7 +51,7 @@ for each feeder level, top first:
    STOP requested? ── yes ──→ end of cycle, back to IDLE
    MANUAL? ── wait for START (one step)
    air OK? ── no ──→ error 8003
-   IdentifyPart: corner probe(s) ── both corners seal: BLOCK / otherwise: TOKEN
+   IdentifyPart: declared order (B / T / -)  [option: corner probe]
    FreeSlot(type) ── column full ──→ Retract_Safe, Error 8002
    centred pick (+1 retry 0.5 mm lower)
       └─ nothing held ──→ empty level, next level
@@ -83,29 +65,25 @@ any error → FAULT (vacuum off, red lamp) → RESET → IDLE
 ## Course criteria (W13, Task 3) and where they are covered
 | Criterion (W13 slides) | Covered by |
 |------------------------|-----------|
-| Tools: vacuum nozzle with pressure sensor used to check objects | Corner probe identification, pick verification, tray scan |
+| Tools: vacuum nozzle with pressure sensor used to check objects | Pick verification (empty level, part lost), tray scan, sensor self-check; corner probe as an option |
 | Feeder: mixed tokens and blocks | Single mixed feeder, part type detected per level |
 | Feeder: unfulfilled feeder (checking quantity) | Empty levels detected and skipped; count in the report |
-| Fixture: detect the block (20 × 24) | Corner probe uses the 20 × 24 corner; orientation must be fixed by the feeder |
+| Fixture: detect the block (20 × 24) | Separate block fixture `Align_Block`; part type from the declared order (a vacuum probe cannot separate the official parts, see above) |
 | Tray: keep status in robot memory (occupied / vacancy) | Memory bits `MEM_TOKEN`, `MEM_BLOCK`; `FreeSlot`, `ScanTray` |
-| Explore cells status with the pressure gauge (feeder, tray) | `ProbeCorner` (feeder), `ScanTray` (tray) |
+| Explore cells status with the pressure gauge (feeder, tray) | Pick check per feeder level (empty levels), `ScanTray` (tray) |
 | I/O, HMI, GUI | I/O box START / STOP / RESET + AUTO/MANUAL, stack light, PC HMI over TCP/IP: [`../electrical/`](../electrical/README.md) |
 | Option: auto / manual | AUTO = full feeder per START; MANUAL = step mode at Power Low |
 | Option: response to unexpected issues (power cut, pneumatic loss, E-stop) | Pick retry; errors 8001 part lost, 8002 tray full, 8003 air lost; fault state with RESET; tray status in `Global Preserve` survives a power cut; interrupted cycle reported at restart |
 | Option: reset function, self-diagnosis | RESET clears the tray status or acknowledges a fault; sensor self-check (8004), lamp test, tray scan, tray map and run report |
-| Mechanical element (3D-printed parts) | **Not in the code**: print a mixed feeder for tokens and blocks, and put the CAD/STL files in the repository |
+| Mechanical element (3D-printed parts) | Mixed feeder, alignment fixture and tray in [`../mechanical/`](../mechanical/) |
 
 ## Parameters to measure in the lab
 | Parameter | Current value | How to obtain it |
 |-----------|--------------:|------------------|
-| Token diameter `D` | **PLACEHOLDER** | Calipers. Check it against the probe-geometry table |
-| Block size | 20 × 24 mm (W05 slides) | Confirm with calipers |
-| Nozzle cup radius `r` | **PLACEHOLDER** | Calipers on the suction cup |
+| `PART_SEQ` | `"BTTBTB"` | Loading order of the exam feeder, bottom first (or set it from the HMI) |
 | Part thickness `PART_H` | 6.0 mm | Calipers; tokens and blocks must be equal |
-| `PROBE_DX`, `PROBE_DY` | **PLACEHOLDER** 7.1, 9.1 mm | Jog (Tool 1) from the feeder centre to just inside a block corner; enter the X/Y difference |
-| `PROBE_DZ` | 0.0 mm | Raise slightly (+0.3) if the probe pushes the part; lower (−0.3) if a block reads as a token |
 | `VAC_IN` | **PLACEHOLDER** 13 | I/O Monitor, with and without a part on the nozzle |
-| `PROBE_TIMEOUT` | 0.6 s | Time the sensor needs to switch on with a block |
+| `PROBE_DX`, `PROBE_DY`, `PROBE_DZ`, `PROBE_TIMEOUT` | 7.1, 9.1, 0.0 mm, 0.6 s | Only for the optional corner probe |
 | Mixed feeder point | `Infeed_Block` | Bottom part of the mixed stack. For another feeder, teach `Infeed_Mixed` and change `#define INFEED_MIXED` |
 | `N_LEVELS` | 6 | Height of the mixed feeder in parts |
 | `BTN_START`, `BTN_RESET`, `BTN_STOP`, `SEL_AUTO` | **PLACEHOLDER** 0, 1, 2, 3 | I/O Monitor while pressing each button / turning the key ([`../electrical/`](../electrical/README.md#7-commissioning-in-the-lab)) |
@@ -113,11 +91,10 @@ any error → FAULT (vacuum off, red lamp) → RESET → IDLE
 | `AIR_OK_IN` | **PLACEHOLDER** 4 | Only if an air pressure switch is fitted |
 | `MEM_TOKEN`, `MEM_BLOCK` | 0, 8 | Any free memory bits |
 
-### Dry test of the probe (before the full run)
-1. Power Low. Place **one block** at level 0, set `N_LEVELS` = 1 and run: the Run window must print `Level 0: BLOCK`.
-2. Repeat with **one token**: it must print `Level 0: TOKEN`.
-3. If either is wrong, adjust `PROBE_DX`, `PROBE_DY` or `PROBE_DZ`. Note the final values in `docs/workcell-setup.md`.
-4. Put one token in tray pocket 0 and run: the first tray map must show `Token: [X][ ][ ]`.
+### Dry test (before the full run)
+1. Power Low, MANUAL mode if the I/O box is used. Load the feeder exactly as `PART_SEQ` says and check that the Run window prints the same order.
+2. Leave one declared level empty: the robot must report it as an empty level and continue.
+3. Put one token in tray pocket 0 and run: the first tray map must show `Token: [X][ ][ ]`.
 
 ## Test plan
 | # | Setup (feeder bottom → top) | Expected result |
@@ -131,12 +108,11 @@ any error → FAULT (vacuum off, red lamp) → RESET → IDLE
 | 7 | Press STOP mid-cycle, then START (I/O box) | cycle ends after the current part; next run continues in the vacant pockets |
 | 7b | MANUAL mode, START per level | one level per START, green lamp blinking between steps |
 | 7c | Abort the program mid-cycle, run `main` again | warning with the interrupted level; tray map restored |
-| 7d | Token pushed against the +X/+Y wall of the feeder pocket | reads TOKEN: only one corner seals (two-corner probe) |
-| 8 | One block turned 90° in the feeder | probe may misread it: shows the method's limit |
-| 9 | Same orders with `ID_BY_SEQUENCE` | identical results without probing |
+| 7d | HMI: `SEQ TBTB--`, load 4 parts accordingly, START | 2 tokens + 2 blocks sorted, no rebuild needed |
+| 8 | Feeder loaded differently from the declared order | parts go to the wrong column: shows why the order must be declared carefully |
 
 ## Simulator
-Uncomment both `SIM_NO_SENSOR` and `ID_BY_SEQUENCE` to run in the RC+ simulator (the tray scan then reads every pocket as vacant).
+Uncomment `SIM_NO_SENSOR` (and keep `ID_BY_SEQUENCE`) to run in the RC+ simulator (the tray scan then reads every pocket as vacant).
 
 ## Test results
 _(fill in after the lab session)_

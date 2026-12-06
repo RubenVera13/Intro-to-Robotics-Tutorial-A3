@@ -38,7 +38,7 @@ Bits marked **PLACEHOLDER** must be confirmed in **Tools > I/O Monitor** and ent
 | 2 | `BTN_STOP` | Red push button | **NC** | 0 (`STOP_PRESSED`) | Cycle stop after the current part. NC, so a broken wire also stops. **PLACEHOLDER** |
 | 3 | `SEL_AUTO` | 2-position key selector | NO | 1 = AUTO | AUTO / MANUAL mode. **PLACEHOLDER** |
 | 4 | `AIR_OK_IN` | Air pressure switch (optional) | NO | 1 = air OK | Pneumatic-loss detection, error 8003. **PLACEHOLDER** |
-| 13 | `VAC_IN` | Vacuum pressure sensor (existing) | PNP | 1 = vacuum | Part held / corner probe / tray scan. **PLACEHOLDER** |
+| 13 | `VAC_IN` | Vacuum pressure sensor (existing) | PNP | 1 = vacuum | Part held / empty level / tray scan. **PLACEHOLDER** |
 
 ### Physical outputs
 | Bit | `#define` | Device | Function |
@@ -119,7 +119,7 @@ The E-stop circuit is hardware: it removes motor power independently of the prog
 
 ## 6. HMI / GUI
 
-The PC HMI is in [`hmi/`](hmi/): START / STOP / RESET buttons, AUTO / MANUAL, a stack-light mirror, the tray map from robot memory, counters, diagnostics and an event log file. It talks to the `HmiServer` task over TCP/IP port #201 using a [plain-text protocol](hmi/PROTOCOL.md).
+The PC HMI is in [`hmi/`](hmi/): START / STOP / RESET buttons, AUTO / MANUAL, the feeder loading order (bottom first, sent with `SEQ`), a stack-light mirror, the tray map from robot memory, counters, diagnostics and an event log file. It talks to the `HmiServer` task over TCP/IP port #201 using a [plain-text protocol](hmi/PROTOCOL.md).
 
 ![HMI screenshot](hmi/hmi_screenshot.png)
 

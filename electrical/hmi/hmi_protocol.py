@@ -4,7 +4,8 @@ The robot controller (SPEL+ task HmiServer, port #201) is the TCP server.
 The PC sends one ASCII command per line and receives exactly one reply line.
 """
 
-COMMANDS = ("START", "STOP", "RESET", "AUTO", "MANUAL", "STATUS")
+COMMANDS = ("START", "STOP", "RESET", "AUTO", "MANUAL", "SEQ", "STATUS")
+N_LEVELS = 6   # feeder levels, = N_LEVELS in Main.prg
 
 # User error numbers raised by task3b-sorting-by-type/Sorting/Main.prg
 ERROR_TEXT = {
@@ -40,9 +41,9 @@ def parse_status(line):
 
 
 def build_status(state, mode, stopreq, fault, level, tokens, blocks, empty,
-                 tray_t, tray_b, err, vac, air="NA"):
+                 tray_t, tray_b, err, vac, air="NA", seq="BTTBTB"):
     """Build a STATUS line exactly as HmiStatus in Main.prg does."""
     return ("STATUS STATE=%s MODE=%s STOPREQ=%d FAULT=%d LEVEL=%d TOKENS=%d "
-            "BLOCKS=%d EMPTY=%d TRAYT=%s TRAYB=%s ERR=%d VAC=%d AIR=%s" % (
+            "BLOCKS=%d EMPTY=%d TRAYT=%s TRAYB=%s ERR=%d VAC=%d AIR=%s SEQ=%s" % (
                 state, mode, stopreq, fault, level, tokens, blocks, empty,
-                tray_t, tray_b, err, vac, air))
+                tray_t, tray_b, err, vac, air, seq))
