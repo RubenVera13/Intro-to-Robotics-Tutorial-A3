@@ -1,6 +1,6 @@
 # Intro to Robotics Tutorial A3: Epson robot final exam
 
-Team A3's work for the Epson part of the W13 final exam: three robot programs for an Epson SCARA robot on an **RC180 controller** (Epson RC+ 5.0, v5.4.7, SPEL+) with a **vacuum nozzle** end effector, the simulation layout and video, and the mechanical and electrical design of the customized Task 3.
+Team A3's work for the Epson part of the W13 final exam: three robot programs for an Epson 6-axis robot on an **RC180 controller** (Epson RC+ 5.0, v5.4.7, SPEL+) with a **vacuum nozzle** end effector, the simulation layout and video, and the mechanical and electrical design of the customized Task 3.
 
 > **Graders:** the [grading map](#grading-map) below links every scored deliverable to its folder.
 

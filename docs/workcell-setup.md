@@ -3,7 +3,7 @@
 Fill in the values measured in the lab. Items marked **VERIFY** are assumptions taken from the course demo.
 
 ## Robot and software
-- Robot: Epson SCARA, manipulator model _(read from the robot nameplate, e.g. LS3/G3/G6)_
+- Robot: Epson 6-axis manipulator, probably C3 series (taught points carry V/W wrist angles and Wrist/J6 flags); confirm the exact model on the nameplate at the robot base
 - Controller: Epson **RC180**
 - Controller software: Epson RC+ 5.0 (v5.4.7)
 - End effector: vacuum nozzle
