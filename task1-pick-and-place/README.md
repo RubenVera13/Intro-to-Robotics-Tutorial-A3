@@ -6,7 +6,7 @@ Project: [`PickPlace/`](PickPlace/) (open `PickPlace.sprj` in RC+ 5).
 For each token (then each block), starting from the top of the infeed stack:
 1. **Pick**: approach `CLEAR_Z` above the current stack level, move down, vacuum on, retract.
 2. **Align**: release the part in the alignment fixture, push it 5 mm against the fixture walls with the nozzle, pick it again at the reference position.
-3. **Place**: place it in the tray slot `n`, offset from `Tray_Token`/`Tray_Block` by the tray pitch.
+3. **Place**: place it in the tray slot `n`, offset from `Tray_Token`/`Tray_Block` by the tray pitch. The slots run **along X**: token slots at `Tray_Token` X +0, −30, −60 mm (`TOKEN_PITCH_X`), block slots at `Tray_Block` X +0, +30, +60 mm (`BLOCK_PITCH_X`). The two rows have separate pitches so they do not run into each other.
 
 Infeed level `n` is at `Infeed_* +Z(n × part height)`; level 0 is the taught (bottom) point.
 
