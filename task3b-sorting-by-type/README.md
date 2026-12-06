@@ -16,6 +16,8 @@ Both parts are 6 mm thick, so a height measurement cannot separate them. Instead
 - vacuum sensor on (`VAC_IN` = 1 within `PROBE_TIMEOUT`) → **block**
 - no vacuum → **token**, or an empty level. The centred pick that follows finds nothing on an empty level, counts it, and the robot moves to the next height level (the "timeout → next level" idea from the W05 slides).
 
+With `PROBE_TWO_CORNERS` (on by default) the diagonally opposite corner (−`PROBE_DX`, −`PROBE_DY`) is probed as well, and the part counts as a **block only if both corners seal**. A token can float a few millimetres in the block-sized feeder pocket and cover one corner, but not both (the worst-case analysis is in [`../mechanical/`](../mechanical/), `drawings/probe_check.txt`: one corner fails for a Ø18 mm token, two corners work up to about Ø19 mm).
+
 The vacuum is then switched off, the robot lifts, and the normal centred pick follows (with the one retry from Task 3).
 
 ### Probe geometry (must be checked with the real parts)
@@ -44,27 +46,38 @@ The occupied / vacant state of the six tray pockets is kept in memory bits (`Mem
 - A full column stops the run with **error 8002** *before* the part is picked, so it stays in the feeder.
 - A tray map such as `Token: [X][ ][ ]   Block: [X][X][ ]` is printed at start and end.
 
-### Operator I/O box (optional)
-With `#define USE_IO_BOX` and the button input bits set (`BTN_START`, `BTN_RESET`, `BTN_STOP`, **PLACEHOLDERS**):
-- **START (green)** runs the cycle.
-- **RESET (orange)** clears the tray status after the operator empties the tray, then waits for START again.
-- **STOP (red)** ends the cycle cleanly after the current part (cycle stop). The tray bits are kept, so the next START continues where it stopped.
+### Operator controls, HMI and recovery (Task 3 electrical)
+The full I/O map, wiring diagram, state machine and PC HMI are in [`../electrical/`](../electrical/README.md). In short:
+- **I/O box** (`USE_IO_BOX`): START (green), STOP (red, NC), RESET (orange), AUTO/MANUAL key switch (`USE_MODE_SWITCH`). A parallel task (`IoTask`) latches the presses into memory request bits, so a short press is never missed while the robot moves.
+- **AUTO** runs the whole feeder per START. **MANUAL** is step mode at Power Low: one feeder level per START.
+- **STOP** ends the cycle after the current part; the tray bits are kept, so the next START continues in the vacant pockets.
+- **RESET** clears the tray status when idle, or acknowledges a fault.
+- **Stack light** (`USE_LAMPS`): yellow ready, green running, red blinking fault.
+- **PC HMI** over TCP/IP (`USE_HMI`): same buttons, tray map, counters and diagnostics ([`../electrical/hmi/`](../electrical/hmi/)).
+- **Unexpected events:** air pressure switch (`USE_AIR_SWITCH`, error 8003), self-check of the vacuum sensor before each cycle (error 8004), and a fault state that waits for RESET instead of ending the program. The tray status is mirrored in `Global Preserve` variables, so it survives a power cut; after a power cut or E-stop during a cycle the next start reports the interrupted feeder level.
+
+Without the I/O box and the HMI (all switches commented out), `main` runs one cycle at once and stops on an error, exactly as before.
 
 The emergency stop remains the hardware E-stop.
 
 ## Flowchart
 ```
-START (button or Run) → ScanTray → print tray map
+restore tray bits from Global Preserve, report an interrupted cycle
+IDLE: wait for START (RESET = clear tray status)
+START → self-check (sensor, air) → ScanTray → print tray map
 for each feeder level, top first:
-   STOP pressed? ── yes ──→ end of cycle
-   IdentifyPart: corner probe ── vacuum: BLOCK / no vacuum: TOKEN
+   STOP requested? ── yes ──→ end of cycle, back to IDLE
+   MANUAL? ── wait for START (one step)
+   air OK? ── no ──→ error 8003
+   IdentifyPart: corner probe(s) ── both corners seal: BLOCK / otherwise: TOKEN
    FreeSlot(type) ── column full ──→ Retract_Safe, Error 8002
    centred pick (+1 retry 0.5 mm lower)
       └─ nothing held ──→ empty level, next level
    Align_Block / Align_Token
       └─ part lost ──→ Retract_Safe, Error 8001
    place in vacant pocket, set memory bit
-end: report (tokens, blocks, empty levels) + tray map
+end: report (tokens, blocks, empty levels) + tray map → IDLE
+any error → FAULT (vacuum off, red lamp) → RESET → IDLE
 ```
 
 ## Course criteria (W13, Task 3) and where they are covered
@@ -76,9 +89,10 @@ end: report (tokens, blocks, empty levels) + tray map
 | Fixture: detect the block (20 × 24) | Corner probe uses the 20 × 24 corner; orientation must be fixed by the feeder |
 | Tray: keep status in robot memory (occupied / vacancy) | Memory bits `MEM_TOKEN`, `MEM_BLOCK`; `FreeSlot`, `ScanTray` |
 | Explore cells status with the pressure gauge (feeder, tray) | `ProbeCorner` (feeder), `ScanTray` (tray) |
-| I/O, HMI, GUI | I/O box START / RESET / STOP (`USE_IO_BOX`); no touch-screen HMI or GUI yet |
-| Option: response to unexpected issues (lost pressure, part lost) | Pick retry, error 8001 on part loss, error 8002 on full tray |
-| Option: reset function, self-diagnosis | RESET button clears the tray status; tray map and run report |
+| I/O, HMI, GUI | I/O box START / STOP / RESET + AUTO/MANUAL, stack light, PC HMI over TCP/IP: [`../electrical/`](../electrical/README.md) |
+| Option: auto / manual | AUTO = full feeder per START; MANUAL = step mode at Power Low |
+| Option: response to unexpected issues (power cut, pneumatic loss, E-stop) | Pick retry; errors 8001 part lost, 8002 tray full, 8003 air lost; fault state with RESET; tray status in `Global Preserve` survives a power cut; interrupted cycle reported at restart |
+| Option: reset function, self-diagnosis | RESET clears the tray status or acknowledges a fault; sensor self-check (8004), lamp test, tray scan, tray map and run report |
 | Mechanical element (3D-printed parts) | **Not in the code**: print a mixed feeder for tokens and blocks, and put the CAD/STL files in the repository |
 
 ## Parameters to measure in the lab
@@ -88,13 +102,15 @@ end: report (tokens, blocks, empty levels) + tray map
 | Block size | 20 × 24 mm (W05 slides) | Confirm with calipers |
 | Nozzle cup radius `r` | **PLACEHOLDER** | Calipers on the suction cup |
 | Part thickness `PART_H` | 6.0 mm | Calipers; tokens and blocks must be equal |
-| `PROBE_DX`, `PROBE_DY` | **PLACEHOLDER** 7.5, 9.5 mm | Jog (Tool 1) from the feeder centre to just inside a block corner; enter the X/Y difference |
+| `PROBE_DX`, `PROBE_DY` | **PLACEHOLDER** 7.1, 9.1 mm | Jog (Tool 1) from the feeder centre to just inside a block corner; enter the X/Y difference |
 | `PROBE_DZ` | 0.0 mm | Raise slightly (+0.3) if the probe pushes the part; lower (−0.3) if a block reads as a token |
 | `VAC_IN` | **PLACEHOLDER** 13 | I/O Monitor, with and without a part on the nozzle |
 | `PROBE_TIMEOUT` | 0.6 s | Time the sensor needs to switch on with a block |
 | Mixed feeder point | `Infeed_Block` | Bottom part of the mixed stack. For another feeder, teach `Infeed_Mixed` and change `#define INFEED_MIXED` |
 | `N_LEVELS` | 6 | Height of the mixed feeder in parts |
-| `BTN_START`, `BTN_RESET`, `BTN_STOP` | **PLACEHOLDER** 0, 1, 2 | I/O Monitor while pressing each button |
+| `BTN_START`, `BTN_RESET`, `BTN_STOP`, `SEL_AUTO` | **PLACEHOLDER** 0, 1, 2, 3 | I/O Monitor while pressing each button / turning the key ([`../electrical/`](../electrical/README.md#7-commissioning-in-the-lab)) |
+| `LAMP_GREEN`, `LAMP_YELLOW`, `LAMP_RED` | **PLACEHOLDER** 9, 10, 11 | `On n` in the Command window |
+| `AIR_OK_IN` | **PLACEHOLDER** 4 | Only if an air pressure switch is fitted |
 | `MEM_TOKEN`, `MEM_BLOCK` | 0, 8 | Any free memory bits |
 
 ### Dry test of the probe (before the full run)
@@ -113,6 +129,9 @@ end: report (tokens, blocks, empty levels) + tray map
 | 5 | 1 token already in tray pocket 0, `TTBB` | scan marks pocket 0; tokens go to pockets 1 and 2 |
 | 6 | 4 blocks + 2 tokens | error 8002 before the 4th block is picked |
 | 7 | Press STOP mid-cycle, then START (I/O box) | cycle ends after the current part; next run continues in the vacant pockets |
+| 7b | MANUAL mode, START per level | one level per START, green lamp blinking between steps |
+| 7c | Abort the program mid-cycle, run `main` again | warning with the interrupted level; tray map restored |
+| 7d | Token pushed against the +X/+Y wall of the feeder pocket | reads TOKEN: only one corner seals (two-corner probe) |
 | 8 | One block turned 90° in the feeder | probe may misread it: shows the method's limit |
 | 9 | Same orders with `ID_BY_SEQUENCE` | identical results without probing |
 
