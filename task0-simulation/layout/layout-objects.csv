@@ -1,6 +1,7 @@
 tasks,name,type,size_x,size_y,size_z,centre_x,centre_y,centre_z,bottom_z,rot_z,collision,colour,note
 "1,2,3",Table,box,400.0,500.0,20.0,500.0,50.0,-19.73,-29.73,0.0,yes,light grey,work plane; top face at table_top
-"1,2,3",Tray,box,72.87,102.21,10.0,536.13,38.27,-4.73,-9.73,0.0,yes,blue,"2 x 3 pockets, pitch Y -30; pocket floor Z -3.73"
+"2,3",Tray,box,72.87,102.21,10.0,536.13,38.27,-4.73,-9.73,0.0,yes,blue,"2 x 3 pockets, pitch Y -30; pocket floor Z -3.73"
+1,Tray,box,192.87,42.21,10.0,536.13,68.27,-4.73,-9.73,0.0,yes,blue,"Task 1: 6 pockets along X (token pitch X -30, block pitch X +30); pocket floor Z -3.73"
 "1,2,3",Infeed_Base,box,33.65,63.43,15.33,467.52,-97.52,-2.07,-9.73,0.0,yes,dark grey,feeder base; top = bottom face of level 0. Task 3B uses the block stack as the mixed infeed
 1,Infeed_BackWall,box,4.0,63.43,23.0,482.34,-97.52,17.1,5.6,0.0,yes,grey,"back wall on +X, 3 levels + 5 mm (Task 1)"
 2,Infeed_BackWall,box,4.0,63.43,65.0,482.34,-97.52,38.1,5.6,0.0,yes,grey,"back wall on +X, 10 levels + 5 mm (Task 2)"

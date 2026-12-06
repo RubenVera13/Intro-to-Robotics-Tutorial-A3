@@ -9,9 +9,11 @@
 | Video | _(YouTube link, unlisted, to be added)_ |
 | Status | Layout spec, run scripts and video kit ready. Layout build, recording and upload pending |
 
-![Top view of the cell (generated from Points.pts)](layout/layout-top.svg)
+| Task 1 layout | Task 2 / Task 3 layout |
+|---|---|
+| ![Task 1 top view](layout/layout-top-task1.svg) | ![Task 2/3 top view](layout/layout-top.svg) |
 
-_The RC+ screenshots `layout/layout-top.png` and `layout/layout-iso.png` replace this drawing once the layout is built._
+_Drawings generated from Points.pts. The RC+ screenshots replace them once the layouts are built._
 
 ## Contents
 
@@ -19,7 +21,7 @@ _The RC+ screenshots `layout/layout-top.png` and `layout/layout-iso.png` replace
 |---|---|
 | [`layout/layout-spec.md`](layout/layout-spec.md) | Every simulator object (table, tray, feeder, alignment fixture, parts, nozzle) with size and position for each task layout, plus the checks before recording |
 | [`layout/layout-objects.csv`](layout/layout-objects.csv) | The same objects as a table (centre and bottom Z, rotation, collision flag, colour) |
-| [`layout/make_layout.py`](layout/make_layout.py) | Regenerates the CSV and the top view from `Points.pts`. Re-run it after re-teaching points or measuring parts |
+| [`layout/make_layout.py`](layout/make_layout.py) | Regenerates the CSV and the top views from `Points.pts`. Re-run it after re-teaching points or measuring parts |
 | [`scripts/`](scripts/) | `SimTask1`, `SimTask2`, `SimTask3`: complete RC+ projects of the three tasks with simulation switches (captions, cycle timer, no-sensor mode for Task 3). **Simulator only** |
 | [`video/recording-guide.md`](video/recording-guide.md) | Step-by-step guide: build the layout, set up the screen, shot list, recording, assembly, upload |
 | [`video/build_video.py`](video/build_video.py) | Assembles the final MP4 from the recordings and the cards (ffmpeg) |
@@ -32,8 +34,9 @@ The planning document with the software choice and the schedule is [`../docs/sim
 The objects are positioned from the taught points, so the simulated motion is the real motion:
 
 - A taught point is the nozzle tip on the top face of a part. The tray pocket floor (Z −3.73), the feeder base (Z 5.6) and the table top (Z −9.73) follow from `Tray_Token`, `Infeed_*` and the measured part thickness.
-- Task 1 picks 3 tokens and 3 blocks from the feeder, aligns each part and places it in the 2 × 3 tray (pitch 30 mm in Y).
+- Task 1 picks 3 tokens and 3 blocks from the feeder, aligns each part and places it in the tray, with the slots along X (tokens toward −X, blocks toward +X, pitch 30 mm).
 - Task 2 builds one 20-part, 120 mm stack (block first) in tray slot 0; the travel plane rises with the stack.
+- Tasks 2 and 3 use the 2 × 3 tray with the slots along Y (pitch −30 mm), as in the Task 3B code.
 - Task 3 (variant B, sorting by type) takes a mixed stack `BTTBTB`, shows the corner-probe motion, aligns each part in its fixture and fills the next vacant tray pocket, with the tray status kept in memory bits.
 
 Values marked **MEASURE** (token diameter, tray pocket depth, nozzle size, Tool 1) are placeholders until they are measured in the lab.

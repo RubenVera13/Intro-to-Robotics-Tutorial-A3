@@ -1,8 +1,10 @@
 # Task 0: RC+ Simulator layout specification
 
-This sheet describes every object to place in the Epson RC+ Simulator for the Task 1, Task 2 and Task 3 layouts, with sizes and positions derived from the taught points in `Points.pts`. The numbers come from [`make_layout.py`](make_layout.py), which writes [`layout-objects.csv`](layout-objects.csv) and the top view [`layout-top.svg`](layout-top.svg). When points are re-taught or parts are measured, change the constants at the top of the script, run it again, and copy the new values.
+This sheet describes every object to place in the Epson RC+ Simulator for the Task 1, Task 2 and Task 3 layouts, with sizes and positions derived from the taught points in `Points.pts`. The numbers come from [`make_layout.py`](make_layout.py), which writes [`layout-objects.csv`](layout-objects.csv) and the top views [`layout-top-task1.svg`](layout-top-task1.svg) (Task 1) and [`layout-top.svg`](layout-top.svg) (Tasks 2 and 3). When points are re-taught or parts are measured, change the constants at the top of the script, run it again, and copy the new values.
 
-![Top view of the cell](layout-top.svg)
+| Task 1 (tray slots along X) | Tasks 2 and 3 (2 × 3 tray, slots along Y) |
+|---|---|
+| ![Task 1 top view](layout-top-task1.svg) | ![Task 2/3 top view](layout-top.svg) |
 
 ## 1. Robot, tool and points
 
@@ -24,12 +26,11 @@ This sheet describes every object to place in the Epson RC+ Simulator for the Ta
 - Derived heights with the demo points: tray pocket floor Z = −3.73, tray top Z = 0.27, **table top Z = −9.73**.
 - In RC+ 7 the object properties are named PositionX/Y/Z, RotationX/Y/Z, Width/Depth/Height (or SizeX/Y/Z), Color and Collision Check; RC+ 5.4 may label them differently. The CSV column order follows the same sequence.
 
-## 3. Fixed objects (all three layouts)
+## 3. Fixed objects (all three layouts, except the tray)
 
 | Object | Type | Size X × Y × Z (mm) | Centre X, Y, Z | Collision | Notes |
 |---|---|---|---|---|---|
 | `Table` | box | 400 × 500 × 20 | 500.0, 50.0, −19.73 | yes | Work plane |
-| `Tray` | box | 72.9 × 102.2 × 10 | 536.13, 38.27, −4.73 | yes | 2 × 3 pockets, token column at X 519.7, block column at X 552.6, pitch Y −30 (slots 0–2) |
 | `Infeed_Base` | box | 33.7 × 63.4 × 15.3 | 467.52, −97.52, −2.07 | yes | One base for both stacks (they are only 25 mm apart); top = bottom face of level 0 (Z 5.6) |
 | `Align_Base` | box | 35.3 × 67.3 × 14.2 | 467.25, 205.47, −2.62 | yes | One base for both fixture pockets; the token pocket floor is 1.4 mm higher than the block pocket (insert) |
 | `Align_WallX` | box | 4 × 67.3 × 10 | 482.91, 205.47, 9.49 | yes | Stop wall on +X for both parts (the alignment pushes +X 5 mm) |
@@ -44,9 +45,12 @@ The infeed wall height follows the number of parts loaded in that task (stack he
 
 | Object | Type | Size (mm) | Centre X, Y | Centre Z (levels 0, 1, 2) |
 |---|---|---|---|---|
+| `Tray` | box | 192.9 × 42.2 × 10 | 536.13, 68.27 | −4.73 |
 | `Infeed_BackWall` | box | 4 × 63.4 × 23 | 482.34, −97.52 | 17.10 |
 | `T1_Token1` … `T1_Token3` | cylinder | Ø 20 × 6 | 468.69, −83.80 | 8.60, 14.60, 20.60 |
 | `T1_Block1` … `T1_Block3` | box | 20 × 24 × 6 | 469.84, −109.23 | 8.61, 14.61, 20.61 |
+
+Tray slots run **along X** (current Task 1, confirmed 2026-12-06): token slots at `Tray_Token` X +0, −30, −60 mm (X 519.7, 489.7, 459.7) and block slots at `Tray_Block` X +0, +30, +60 mm (X 552.6, 582.6, 612.6). With the demo points both rows lie on one line (Y 67.2 and 69.4), so the tray object is one long box with 6 pockets; block slot 2 is 616.5 mm from the robot axis, so check it for reach in the simulator. Once `Tray_Token` and `Tray_Block` are re-taught for the real tray, re-run `make_layout.py`.
 
 The robot picks the top part first (level 2 = `T1_Token3`) and places it in tray slot 2. For the exam the tray position is assigned on the day: only `Tray_Token` and `Tray_Block` change.
 
@@ -54,16 +58,18 @@ The robot picks the top part first (level 2 = `T1_Token3`) and places it in tray
 
 | Object | Type | Size (mm) | Centre X, Y | Centre Z |
 |---|---|---|---|---|
+| `Tray` | box | 72.9 × 102.2 × 10 | 536.13, 38.27 | −4.73 |
 | `Infeed_BackWall` | box | 4 × 63.4 × 65 | 482.34, −97.52 | 38.10 |
 | `T2_Token1` … `T2_Token10` | cylinder | Ø 20 × 6 | 468.69, −83.80 | 8.60 + 6 × (n − 1) |
 | `T2_Block1` … `T2_Block10` | box | 20 × 24 × 6 | 469.84, −109.23 | 8.61 + 6 × (n − 1) |
 
-The stack is built in tray token slot 0 (`STACK_BASE = Tray_Token`, X 519.7, Y 67.2), 20 parts and 120 mm high. Run `main1` (reach check) once before `main`.
+The 2 × 3 tray (token column X 519.7, block column X 552.6, pitch Y −30) is used as in Task 3B. The stack is built in tray token slot 0 (`STACK_BASE = Tray_Token`, X 519.7, Y 67.2), 20 parts and 120 mm high. Run `main1` (reach check) once before `main`.
 
 ### Task 3 layout (Task 3B sorting by type, mixed feeder)
 
 | Object | Type | Size (mm) | Centre X, Y | Centre Z |
 |---|---|---|---|---|
+| `Tray` | box | 72.9 × 102.2 × 10 | 536.13, 38.27 | −4.73 |
 | `Infeed_WallY` | box | 30 × 4 × 41 | 469.84, −123.73 | 26.10 |
 | `T3_L0_Block` | box | 20 × 24 × 6 | 469.84, −109.23 | 8.61 |
 | `T3_L1_Token` | cylinder | Ø 20 × 6 | 469.84, −109.23 | 14.61 |
@@ -88,4 +94,4 @@ SPEL+ has a `SimSet` statement ("sets the object settings, operations, and robot
 - [ ] All fixed objects placed; collision check on for table, tray, bases and walls.
 - [ ] Each task runs to the end with no collision warning (Task 2: `main1` first).
 - [ ] The nozzle tip touches the top face of the right part at every pick (zoom in on the first pick of each task). If it stops above or inside the part, the Tool 1 offset or the reference point (§2) is wrong.
-- [ ] Screenshots `layout-top.png` and `layout-iso.png` saved in this folder.
+- [ ] Screenshots `layout-top.png` and `layout-iso.png` (one pair per layout if the trays differ) saved in this folder.

@@ -4,7 +4,7 @@ Three complete RC+ projects, one per task, for the **RC+ Simulator only**. Each 
 
 | Project | Based on | Entry point | Changes from the lab program |
 |---|---|---|---|
-| [`SimTask1/`](SimTask1/) | `task1-pick-and-place/PickPlace` (repo version, tray pitch along Y) | `main` | Step captions, cycle timer, `SimAttach` / `SimDetach` hooks. The `#define` comments are moved to their own lines, as in Tasks 2 and 3B |
+| [`SimTask1/`](SimTask1/) | `task1-pick-and-place/PickPlace` (current version: tray slots along X, `TOKEN_PITCH_X` −30, `BLOCK_PITCH_X` +30) | `main` | Step captions, cycle timer, `SimAttach` / `SimDetach` hooks |
 | [`SimTask2/`](SimTask2/) | `task2-stacking/Stacking` from PR #2 (10 + 10 parts) | `main1` (reach check), then `main` | Same additions |
 | [`SimTask3/`](SimTask3/) | `task3b-sorting-by-type/Sorting` | `main` | `SIM_NO_SENSOR` and `ID_BY_SEQUENCE` on, `SCAN_TRAY` off, `SIM_RESET_TRAY` (clears the tray bits at start so the run can be repeated), `SIM_SHOW_PROBE` (performs the corner-probe motion before each part), plus the same additions |
 

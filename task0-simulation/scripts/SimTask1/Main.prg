@@ -29,10 +29,19 @@
 #define CLEAR_Z 50
 ' Approach height above the alignment fixture (mm)
 #define ALIGN_Z 20
-' Tray slot spacing in X (mm per slot)
-#define TRAY_PITCH_X -0.05
-' Tray slot spacing in Y (mm per slot)
-#define TRAY_PITCH_Y -30.0
+' Tray slots: consecutive parts are placed along the X axis.
+' Slot n = Tray_Token / Tray_Block + n * (PITCH_X, PITCH_Y). Slot 0 is the taught point.
+' The sign sets the direction (+X or -X). The two rows have their own pitch so that
+' the token row and the block row do not run into each other: with the demo points
+' the block row starts only 33 mm from the token row in +X.
+' Token slot spacing in X (mm per slot)
+#define TOKEN_PITCH_X -30.0
+' Token slot drift in Y (mm per slot), normally 0
+#define TOKEN_PITCH_Y 0.0
+' Block slot spacing in X (mm per slot)
+#define BLOCK_PITCH_X 30.0
+' Block slot drift in Y (mm per slot), normally 0
+#define BLOCK_PITCH_Y 0.0
 
 ' ---- Simulation switches (Task 0 video). THIS COPY IS FOR THE RC+ SIMULATOR.
 ' The lab program is in task1-pick-and-place/PickPlace; do not copy this file to the lab USB.
@@ -141,22 +150,22 @@ Fend
 '---------------- Tray ----------------
 Function PlaceToken(slot As Integer)
 	Print "Placing token in tray slot ", slot
-	Go Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(ALIGN_Z) CP
-	Move Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot)
+	Go Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot) +Z(ALIGN_Z) CP
+	Move Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot)
 	Off VAC_OUT
 	SimDetach("Tray_Token slot " + LTrim$(Str$(slot)))
 	Wait VAC_SETTLE
-	Move Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(CLEAR_Z) CP
+	Move Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot) +Z(CLEAR_Z) CP
 Fend
 
 Function PlaceBlock(slot As Integer)
 	Print "Placing block in tray slot ", slot
-	Go Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(ALIGN_Z) CP
-	Move Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot)
+	Go Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot) +Z(ALIGN_Z) CP
+	Move Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot)
 	Off VAC_OUT
 	SimDetach("Tray_Block slot " + LTrim$(Str$(slot)))
 	Wait VAC_SETTLE
-	Move Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(CLEAR_Z) CP
+	Move Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot) +Z(CLEAR_Z) CP
 Fend
 
 '---------------- Simulation helpers (Task 0) ----------------

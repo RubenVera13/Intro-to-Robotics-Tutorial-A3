@@ -43,7 +43,10 @@ BLOCK_X = 20.0        # block size along world X in the feeder (W05: 20 x 24 mm)
 BLOCK_Y = 24.0        # block size along world Y in the feeder
 TRAY_POCKET_DEPTH = 4.0   # MEASURE depth of a tray pocket (mm)
 TRAY_T = 10.0         # MEASURE tray plate thickness (mm); sets the table height
-TRAY_PITCH_Y = -30.0  # slot pitch, same as TRAY_PITCH_Y in Task 1 / Task 3B
+TRAY_PITCH_Y = -30.0  # Task 3B (and Task 2 stack base): slot pitch along Y, TRAY_PITCH_Y
+# Task 1 (current version, 2026-12-01): slots along X, token row toward -X, block row toward +X
+T1_TOKEN_PITCH = (-30.0, 0.0)   # TOKEN_PITCH_X, TOKEN_PITCH_Y
+T1_BLOCK_PITCH = (30.0, 0.0)    # BLOCK_PITCH_X, BLOCK_PITCH_Y
 TRAY_SLOTS = 3
 NOZZLE_D = 8.0        # MEASURE nozzle outer diameter (mm)
 NOZZLE_L = 60.0       # MEASURE nozzle length = Tool 1 Z offset (mm)
@@ -105,9 +108,24 @@ def build(pts):
     margin = 20.0
     x0, x1 = min(xs) - margin, max(xs) + margin
     y0, y1 = min(ys) - margin, max(ys) + margin
-    add("1,2,3", "Tray", "box", x1 - x0, y1 - y0, TRAY_T, (x0 + x1) / 2, (y0 + y1) / 2,
+    add("2,3", "Tray", "box", x1 - x0, y1 - y0, TRAY_T, (x0 + x1) / 2, (y0 + y1) / 2,
         table_top + TRAY_T / 2, colour="blue",
         note="2 x 3 pockets, pitch Y %.0f; pocket floor Z %.2f" % (TRAY_PITCH_Y, pocket_floor))
+
+    # Task 1 tray: slots along X. With the demo points both rows lie on one
+    # line (token slots X 459.7..519.7, block slots X 552.6..612.6), so the
+    # object is one long box. Re-run after re-teaching Tray_Token/Tray_Block.
+    xs1, ys1 = [], []
+    for p0, (px, py) in ((tt, T1_TOKEN_PITCH), (tb, T1_BLOCK_PITCH)):
+        for i in range(TRAY_SLOTS):
+            xs1.append(p0[0] + px * i)
+            ys1.append(p0[1] + py * i)
+    x0, x1 = min(xs1) - margin, max(xs1) + margin
+    y0, y1 = min(ys1) - margin, max(ys1) + margin
+    add("1", "Tray", "box", x1 - x0, y1 - y0, TRAY_T, (x0 + x1) / 2, (y0 + y1) / 2,
+        table_top + TRAY_T / 2, colour="blue",
+        note="Task 1: 6 pockets along X (token pitch X %.0f, block pitch X %+.0f); pocket floor Z %.2f"
+             % (T1_TOKEN_PITCH[0], T1_BLOCK_PITCH[0], pocket_floor))
 
     # Infeed: the token and block stacks stand only ~25 mm apart (Y), so the
     # feeder is ONE base block carrying both stacks, with a back wall on +X
@@ -187,7 +205,21 @@ def write_csv(objs, path):
         w.writerows(objs)
 
 
-def write_svg(objs, pts, path):
+def slots(pts, task):
+    """Tray slot centres [(kind, i, x, y)] for a task layout."""
+    tt, tb = pts["Tray_Token"], pts["Tray_Block"]
+    if task == "1":
+        pt, pb = T1_TOKEN_PITCH, T1_BLOCK_PITCH
+    else:
+        pt = pb = (0.0, TRAY_PITCH_Y)
+    out = []
+    for i in range(TRAY_SLOTS):
+        out.append(("T", i, tt[0] + pt[0] * i, tt[1] + pt[1] * i))
+        out.append(("B", i, tb[0] + pb[0] * i, tb[1] + pb[1] * i))
+    return out
+
+
+def write_svg(objs, pts, path, task, title):
     """Top view, world X to the right... rotated so the robot is at the bottom:
     screen x = world Y, screen up = world X (the view from behind the robot)."""
     minx, maxx, miny, maxy = -330.0, 330.0, -60.0, 760.0   # world Y range, world X range
@@ -214,6 +246,7 @@ def write_svg(objs, pts, path):
     out.append('<text x="%.1f" y="%.1f" font-size="13" text-anchor="middle">Robot base (0, 0)</text>' % (sx(0), sy(0) + 4))
 
     order = ["Table", "Tray"]
+    objs = [o for o in objs if task in o["tasks"].split(",")]
     shown = [o for o in objs if o["name"] in order] + \
             [o for o in objs if o["name"] not in order and not o["name"].startswith(("T1_", "T2_", "T3_", "Nozzle"))]
     for o in shown:
@@ -227,16 +260,14 @@ def write_svg(objs, pts, path):
             out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" stroke="#333" stroke-width="0.8"/>'
                        % (cx - w / 2, cy - h / 2, w, h, fill))
     # tray pockets and parts on the feeders
-    tt, tb = pts["Tray_Token"], pts["Tray_Block"]
-    for i in range(TRAY_SLOTS):
-        out.append('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="white" stroke="#1565c0"/>'
-                   % (sx(tt[1] + TRAY_PITCH_Y * i), sy(tt[0] + 0), TOKEN_D / 2))
-        out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="white" stroke="#1565c0"/>'
-                   % (sx(tb[1] + TRAY_PITCH_Y * i) - BLOCK_Y / 2, sy(tb[0]) - BLOCK_X / 2, BLOCK_Y, BLOCK_X))
-        out.append('<text x="%.1f" y="%.1f" font-size="9" text-anchor="middle">%d</text>'
-                   % (sx(tt[1] + TRAY_PITCH_Y * i), sy(tt[0]) + 3, i))
-        out.append('<text x="%.1f" y="%.1f" font-size="9" text-anchor="middle">%d</text>'
-                   % (sx(tb[1] + TRAY_PITCH_Y * i), sy(tb[0]) + 3, i))
+    for kind, i, x, y in slots(pts, task):
+        if kind == "T":
+            out.append('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="white" stroke="#1565c0"/>'
+                       % (sx(y), sy(x), TOKEN_D / 2))
+        else:
+            out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="white" stroke="#1565c0"/>'
+                       % (sx(y) - BLOCK_Y / 2, sy(x) - BLOCK_X / 2, BLOCK_Y, BLOCK_X))
+        out.append('<text x="%.1f" y="%.1f" font-size="9" text-anchor="middle">%d</text>' % (sx(y), sy(x) + 3, i))
     it, ib = pts["Infeed_Token"], pts["Infeed_Block"]
     out.append('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s" stroke="#333"/>' % (sx(it[1]), sy(it[0]), TOKEN_D / 2, colours["red"]))
     out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" stroke="#333"/>'
@@ -246,6 +277,8 @@ def write_svg(objs, pts, path):
     label_pos = {"Infeed_Token": (-150, 60), "Infeed_Block": (14, 60), "Align_Token": (-60, 64),
                  "Align_Block": (-30, 80), "Tray_Token": (-60, 34), "Tray_Block": (-60, -22),
                  "Retract_Safe": (8, 4), "HOME": (8, 4)}
+    if task == "1":   # long tray along X: labels beside it
+        label_pos.update({"Tray_Token": (30, 4), "Tray_Block": (30, 4)})
     for lab, (dx, dy) in label_pos.items():
         if lab not in pts:
             continue
@@ -261,8 +294,8 @@ def write_svg(objs, pts, path):
     out.append('<path d="M %d %d v -50 M %d %d h 50" stroke="black" stroke-width="1.5"/>' % (ox, oy, ox, oy))
     out.append('<text x="%d" y="%d" font-size="12">+X</text>' % (ox - 6, oy - 55))
     out.append('<text x="%d" y="%d" font-size="12">-Y</text>' % (ox + 54, oy + 4))
-    out.append('<text x="10" y="%.0f" font-size="13">Task 0 layout, top view (world frame, 1 px = 1 mm), '
-               'generated by make_layout.py from Points.pts.</text>' % (H + 12))
+    out.append('<text x="10" y="%.0f" font-size="13">%s, top view (world frame, 1 px = 1 mm), '
+               'generated by make_layout.py from Points.pts.</text>' % (H + 12, title))
     out.append('<text x="10" y="%.0f" font-size="13">Grey: feeder and alignment fixture, blue: tray, '
                'red: token, yellow: block, +: taught point.</text>' % (H + 30))
     out.append("</svg>")
@@ -274,16 +307,18 @@ def main():
     pts = read_points(pts_path)
     objs, info = build(pts)
     write_csv(objs, os.path.join(HERE, "layout-objects.csv"))
-    write_svg(objs, pts, os.path.join(HERE, "layout-top.svg"))
+    write_svg(objs, pts, os.path.join(HERE, "layout-top.svg"), "3", "Task 2 / Task 3 layout")
+    write_svg(objs, pts, os.path.join(HERE, "layout-top-task1.svg"), "1", "Task 1 layout")
     print("Points file : %s" % os.path.relpath(pts_path))
     print("Pocket floor Z %.2f, tray top Z %.2f, table top Z %.2f" %
           (info["pocket_floor"], info["tray_top"], info["table_top"]))
     for lab in ("Infeed_Token", "Infeed_Block", "Align_Token", "Align_Block", "Tray_Token", "Tray_Block"):
         p = pts[lab]
         print("%-13s r = %5.1f mm from the robot axis" % (lab, math.hypot(p[0], p[1])))
-    far = math.hypot(pts["Tray_Block"][0], pts["Tray_Block"][1] + TRAY_PITCH_Y * (TRAY_SLOTS - 1))
-    print("Block slot %d  r = %5.1f mm" % (TRAY_SLOTS - 1, far))
-    print("Wrote %d objects to layout-objects.csv and layout-top.svg" % len(objs))
+    for task in ("1", "3"):
+        far = max(math.hypot(x, y) for _, _, x, y in slots(pts, task))
+        print("Farthest tray slot, Task %s layout: r = %5.1f mm" % ("1" if task == "1" else "2/3", far))
+    print("Wrote %d objects to layout-objects.csv, layout-top.svg and layout-top-task1.svg" % len(objs))
 
 
 if __name__ == "__main__":

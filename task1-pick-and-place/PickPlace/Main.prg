@@ -7,21 +7,41 @@
 '==============================================================
 
 ' ---- Cell configuration (verify in the lab, see docs/workcell-setup.md)
-#define TOOL_NOZZLE 1      ' Tool number of the vacuum nozzle TCP (Robot Manager > Tools)
-#define VAC_OUT 8          ' Output bit that switches the vacuum on/off
-#define VAC_SETTLE 0.5     ' Seconds to wait after switching vacuum
+' Tool number of the vacuum nozzle TCP (Robot Manager > Tools)
+#define TOOL_NOZZLE 1
+' Output bit that switches the vacuum on/off
+#define VAC_OUT 8
+' Seconds to wait after switching vacuum
+#define VAC_SETTLE 0.5
 
 ' ---- Parts
-#define N_TOKENS 3         ' Tokens in the infeed stack (levels 0..N-1)
-#define N_BLOCKS 3         ' Blocks in the infeed stack (levels 0..N-1)
-#define TOKEN_H 6.0        ' Token thickness (mm)
-#define BLOCK_H 6.0        ' Block thickness (mm)
+' Tokens in the infeed stack (levels 0..N-1)
+#define N_TOKENS 3
+' Blocks in the infeed stack (levels 0..N-1)
+#define N_BLOCKS 3
+' Token thickness (mm)
+#define TOKEN_H 6.0
+' Block thickness (mm)
+#define BLOCK_H 6.0
 
 ' ---- Motion
-#define CLEAR_Z 50         ' Approach / retract height above a target (mm)
-#define ALIGN_Z 20         ' Approach height above the alignment fixture (mm)
-#define TRAY_PITCH_X -0.05 ' Tray slot spacing in X (mm per slot)
-#define TRAY_PITCH_Y -30.0 ' Tray slot spacing in Y (mm per slot)
+' Approach / retract height above a target (mm)
+#define CLEAR_Z 50
+' Approach height above the alignment fixture (mm)
+#define ALIGN_Z 20
+' Tray slots: consecutive parts are placed along the X axis.
+' Slot n = Tray_Token / Tray_Block + n * (PITCH_X, PITCH_Y). Slot 0 is the taught point.
+' The sign sets the direction (+X or -X). The two rows have their own pitch so that
+' the token row and the block row do not run into each other: with the demo points
+' the block row starts only 33 mm from the token row in +X.
+' Token slot spacing in X (mm per slot)
+#define TOKEN_PITCH_X -30.0
+' Token slot drift in Y (mm per slot), normally 0
+#define TOKEN_PITCH_Y 0.0
+' Block slot spacing in X (mm per slot)
+#define BLOCK_PITCH_X 30.0
+' Block slot drift in Y (mm per slot), normally 0
+#define BLOCK_PITCH_Y 0.0
 
 Function main
 	Integer level
@@ -109,18 +129,18 @@ Fend
 '---------------- Tray ----------------
 Function PlaceToken(slot As Integer)
 	Print "Placing token in tray slot ", slot
-	Go Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(ALIGN_Z) CP
-	Move Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot)
+	Go Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot) +Z(ALIGN_Z) CP
+	Move Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot)
 	Off VAC_OUT
 	Wait VAC_SETTLE
-	Move Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(CLEAR_Z) CP
+	Move Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot) +Z(CLEAR_Z) CP
 Fend
 
 Function PlaceBlock(slot As Integer)
 	Print "Placing block in tray slot ", slot
-	Go Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(ALIGN_Z) CP
-	Move Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot)
+	Go Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot) +Z(ALIGN_Z) CP
+	Move Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot)
 	Off VAC_OUT
 	Wait VAC_SETTLE
-	Move Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(CLEAR_Z) CP
+	Move Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot) +Z(CLEAR_Z) CP
 Fend
