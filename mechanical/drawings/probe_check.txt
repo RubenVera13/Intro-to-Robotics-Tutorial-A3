@@ -1,0 +1,8 @@
+Corner probe check (values from params.py)
+  token D = 18.0 mm, block = 20.0 x 24.0 mm, cup D = 4.0 mm, feeder clearance = 0.4 mm
+  probe point (block frame) : PROBE_DX = 7.1, PROBE_DY = 9.1 mm
+  token centre can float    : +/-1.40 mm (X), +/-3.40 mm (Y)
+  required distance token centre -> probe point : > 11.00 mm
+  one corner, worst case    : 8.06 mm -> FAILS
+  two corners (both must seal for BLOCK): token would need to reach both points, 11.54 mm from its centre -> OK
+  => use the two-corner probe, or the PART_SEQ fallback.
