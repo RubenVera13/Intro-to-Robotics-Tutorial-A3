@@ -3,21 +3,36 @@
 ' Tokens and blocks are loaded together, in any order, in ONE mixed
 ' infeed stack. For every part, from the top of the stack down, the
 ' robot:
-'   1. identifies the part with a vacuum "corner probe": the nozzle is
-'      lowered at an XY offset that lies on a corner of the square
-'      block but outside the round token. Vacuum sensed = BLOCK,
-'      no vacuum = TOKEN (or empty level).
-'   2. picks the part at its centre (with one retry, as in Task 3),
+'   1. identifies the part from the loading order declared by the
+'      operator (PART_SEQ, or the HMI command SEQ). This is the default
+'      (ID_BY_SEQUENCE): with the official part drawings (token D20,
+'      block 20 x 24 mm with R4 corners and a 1 mm chamfer) the token
+'      fits inside the block outline, so no vacuum touch can tell them
+'      apart (mechanical/drawings/probe_check.txt). The vacuum "corner
+'      probe" is kept as an option for parts that differ more.
+'   2. picks the part at its centre (with one retry, as in Task 3); the
+'      vacuum sensor confirms the pick, so an empty level is detected,
 '   3. aligns it in the matching fixture (Align_Token / Align_Block),
 '   4. places it in the next VACANT slot of the matching tray column
 '      (Tray_Token / Tray_Block).
 ' Tray status (occupied / vacant) is kept in robot memory bits, so it
-' survives between runs. At start the tray can be scanned with the
-' vacuum sensor (SCAN_TRAY). An optional I/O box gives START / RESET /
-' STOP buttons (USE_IO_BOX).
-' Fallback: PART_SEQ mode, where the operator declares the loading
-' order instead of probing (see ID_BY_SEQUENCE below).
+' survives between runs, and is mirrored in Global Preserve variables,
+' so it also survives a controller power cut. At start the tray can be
+' scanned with the vacuum sensor (SCAN_TRAY).
 ' At the end a run report and a tray map are printed.
+'
+' Electrical / HMI layer (electrical/README.md in the repository):
+'   - Operator I/O box: START, STOP (NC), RESET push buttons and an
+'     AUTO/MANUAL selector switch (USE_IO_BOX, USE_MODE_SWITCH)
+'   - Stack light green / yellow / red (USE_LAMPS)
+'   - Optional compressed-air pressure switch (USE_AIR_SWITCH)
+'   - PC HMI over TCP/IP, port #201 (USE_HMI, electrical/hmi/)
+'   AUTO   = the whole feeder is processed after one START.
+'   MANUAL = step mode at Power Low: one START per feeder level.
+'   STOP   = cycle stop after the current part (tray status kept).
+'   RESET  = when idle: clear the tray status (tray emptied);
+'            after a fault: acknowledge the fault.
+'   The emergency stop remains the hardware E-stop circuit.
 ' Controller software: Epson RC+ 5.4.7 (SPEL+)
 '==============================================================
 
@@ -35,8 +50,8 @@
 ' Extra Z offset on the retry pick (mm, negative = lower)
 #define RETRY_DZ -0.5
 ' Uncomment to run in the RC+ simulator, where the sensor input never
-' turns on (every pick then counts as successful). In the simulator also
-' uncomment ID_BY_SEQUENCE, otherwise every probe reads TOKEN.
+' turns on (every pick then counts as successful). Keep ID_BY_SEQUENCE
+' defined in the simulator.
 #define SIM_NO_SENSOR
 
 ' ---- Mixed infeed
@@ -50,26 +65,35 @@
 ' otherwise the level heights of a mixed stack are not predictable.
 #define PART_H 6.0
 
-' ---- Corner probe (identification)
-' The block is 20 x 24 mm. The probe point lies just inside one block
+' ---- Corner probe (identification, used only WITHOUT ID_BY_SEQUENCE)
+' Not usable with the official parts (see the header). The block is 20 x 24 mm. The probe point lies just inside one block
 ' corner, in WORLD coordinates relative to the stack centre (mm).
 ' PLACEHOLDERS: jog (Tool 1) from INFEED_MIXED to a point with the
 ' nozzle cup fully on the block, about 0.5 mm from both edges of a
 ' corner, and enter the X / Y difference here. The point must also be
 ' OUTSIDE the token: sqrt(DX^2 + DY^2) > token radius + cup radius.
-' See README.md, "Probe geometry".
-#define PROBE_DX 7.5
-#define PROBE_DY 9.5
+' See README.md, "Optional: vacuum corner probe".
+' Default 7.1 / 9.1 mm: worst-case value for a 4 mm cup and 0.4 mm feeder
+' clearance (mechanical/drawings/probe_check.txt).
+#define PROBE_DX 7.1
+#define PROBE_DY 9.1
+' Probe two diagonally opposite corners (+DX/+DY and -DX/-DY) and report
+' BLOCK only if BOTH seal. A token that floats in the block-sized pocket
+' can cover one corner but not both (robust up to about 19 mm token
+' diameter). Comment out for the faster single-corner probe.
+#define PROBE_TWO_CORNERS
 ' Extra Z offset of the probe touch-down (mm, 0 = same height as a pick)
 #define PROBE_DZ 0.0
 ' Seconds to wait for vacuum during the probe
 #define PROBE_TIMEOUT 0.6
 
 ' ---- Identification mode
-' Uncomment to skip the probe and use the operator-declared order:
+' Default: the operator declares the loading order. Comment out to try
+' the vacuum corner probe instead (only for parts that differ in shape).
 #define ID_BY_SEQUENCE
-' Loading order, one character per level, BOTTOM part first
+' Default loading order, one character per level, BOTTOM part first
 ' (B = block, T = token, - = empty level). Length must be N_LEVELS.
+' The PC HMI can change it before each cycle (command SEQ BTTBTB).
 #define PART_SEQ "BTTBTB"
 
 ' ---- Part types (do not change)
@@ -90,16 +114,71 @@
 ' Scan the tray with the vacuum sensor at start and rebuild the status
 ' bits (comment out to trust the bits left by the previous run)
 ' (Simulator: no sensor, so the scan would read every pocket as vacant
-' and only cost time. SIM_RESET_TRAY clears the bits instead.)
+' and only cost time. SIM_RESET_TRAY clears the status instead.)
 ' #define SCAN_TRAY
 
-' ---- Operator I/O box (Start green, Reset orange, Stop red)
-' Uncomment when the I/O box is wired. Without it, main runs at once.
+' ---- Operator I/O box (I/O map and wiring: electrical/README.md)
+' Uncomment when the I/O box is wired. Without the I/O box and without
+' the HMI, main runs ONE cycle at once, as before.
 ' #define USE_IO_BOX
 ' PLACEHOLDERS: input bits of the buttons (check in the I/O Monitor)
 #define BTN_START 0
 #define BTN_RESET 1
 #define BTN_STOP 2
+' Input level of STOP while it is pressed. 0 = normally closed contact
+' (recommended: a broken wire also stops the cycle), 1 = normally open.
+#define STOP_PRESSED 0
+' AUTO/MANUAL selector switch on the I/O box (input = 1 means AUTO).
+' Comment out to select the mode from the PC HMI instead.
+#define USE_MODE_SWITCH
+#define SEL_AUTO 3
+' Optional pressure switch on the compressed-air supply (1 = air OK)
+' #define USE_AIR_SWITCH
+#define AIR_OK_IN 4
+' Optional stack light. PLACEHOLDERS: output bits (VAC_OUT is 8)
+' #define USE_LAMPS
+#define LAMP_GREEN 9
+#define LAMP_YELLOW 10
+#define LAMP_RED 11
+
+' ---- PC HMI over TCP/IP (electrical/hmi/)
+' Uncomment to start the HMI server task. Configure port #201 first:
+' Setup > System Configuration > Controller > TCP/IP, port 201:
+' Host = PC address, Port = 2001, Terminator = CRLF, Server mode.
+' #define USE_HMI
+
+' ---- Derived switches (do not change)
+#ifdef USE_IO_BOX
+#define SUPERVISOR
+#ifdef USE_MODE_SWITCH
+#define MODE_LOCKED
+#endif
+#endif
+#ifdef USE_HMI
+#ifndef SUPERVISOR
+#define SUPERVISOR
+#endif
+#endif
+
+' ---- Memory bits of the control layer (I/O Monitor > Memory)
+' Requests are latched here by the I/O box task and by the HMI task, and
+' consumed by main, so a short button press is never missed.
+#define MEM_REQ_START 16
+#define MEM_REQ_STOP 17
+#define MEM_REQ_RESET 18
+#define MEM_MODE_AUTO 19
+#define MEM_FAULT 20
+#define MEM_RUNNING 21
+
+' ---- Cell states (gState)
+#define ST_IDLE 0
+#define ST_RUN 1
+#define ST_STEP 2
+#define ST_FAULT 3
+
+' ---- Speeds per mode
+#define AUTO_SPEED 30
+#define MANUAL_SPEED 10
 
 ' ---- Tray slot pitch (mm)
 #define TRAY_PITCH_X -0.05
@@ -117,52 +196,124 @@
 ' follow the nozzle. Leave commented out until the SimSet syntax has been
 ' confirmed in the installed RC+ (task0-simulation/layout/layout-spec.md, section 5).
 ' #define SIM_OBJECTS
-' Clears the tray status bits at start, so the run can be repeated for the video
+' Clears the tray status (memory bits and preserved copy) at start, so the
+' run can be repeated for the video
 #define SIM_RESET_TRAY
-' Performs the corner-probe motion before each part (type still comes from PART_SEQ)
-#define SIM_SHOW_PROBE
 
 Global String HeldObj$
 Global Integer NToken, NBlock, NMissing
+Global Integer gState, gLevel
+' Loading order in use (PART_SEQ at start, changed by the HMI)
+Global String gSeq$
+' Kept by the controller across power-off (bClearGlobalPreserves=False):
+' tray status copy (0..2 token slots, 3..5 block slots), cycle flag,
+' last feeder level handled and last error number.
+Global Preserve Integer gTraySave(5)
+Global Preserve Integer gInCycle, gLastLevel, gLastErr
 
 Function main
-	Integer level, kind, slot
+	OnErr GoTo Fault
 
 	Motor On
-	Power High              ' Use Power Low for the first run after re-teaching points
-	Speed 30
-	Accel 30, 30
-	SpeedS 500
-	AccelS 5000
+	ApplyModeSpeed
 	Tool TOOL_NOZZLE
 	Off VAC_OUT
-	NToken = 0
-	NBlock = 0
-	NMissing = 0
+	MemOff MEM_REQ_START
+	MemOff MEM_REQ_STOP
+	MemOff MEM_REQ_RESET
+	MemOff MEM_FAULT
+	MemOff MEM_RUNNING
+	' Default mode AUTO; the selector switch (IoTask) or the HMI changes it
+	MemOn MEM_MODE_AUTO
+	gState = ST_IDLE
+	gLevel = -1
+	gSeq$ = PART_SEQ
 
-	Go Retract_Safe
-	TmReset 0
-
-#ifdef USE_IO_BOX
-	WaitForStart
-#endif
-
+	RestoreTray
+	CheckRecovery
 #ifdef SIM_RESET_TRAY
 	ResetTray
 #endif
+
+#ifdef SUPERVISOR
+	Xqt IoTask
+#endif
+#ifdef USE_HMI
+	Xqt HmiServer
+#endif
+
+	Go Retract_Safe
+
+Supervisor:
+	Do
+#ifdef SUPERVISOR
+		WaitForStart
+#endif
+		RunCycle
+#ifndef SUPERVISOR
+		Exit Do
+#endif
+	Loop
+	Exit Function
+
+' ---- Fault handler: any error in main or in a function it calls
+Fault:
+	gLastErr = Err
+	Off VAC_OUT
+	gState = ST_FAULT
+	MemOn MEM_FAULT
+	MemOff MEM_RUNNING
+	Print "FAULT ", gLastErr, ": ", ErrMsg$(gLastErr)
+#ifdef SUPERVISOR
+	Print "Remove any part from the nozzle and the fixtures, then press RESET"
+	MemOff MEM_REQ_RESET
+	Wait MemSw(MEM_REQ_RESET) = 1
+	MemOff MEM_REQ_RESET
+	MemOff MEM_FAULT
+	gInCycle = 0
+	gState = ST_IDLE
+	Print "Fault acknowledged. Tray status kept."
+	EResume Supervisor
+#else
+	' No operator interface: stop the program with the original error
+	Error gLastErr
+#endif
+Fend
+
+'---------------- One sorting cycle ----------------
+Function RunCycle
+	Integer level, kind, slot
+
+	NToken = 0
+	NBlock = 0
+	NMissing = 0
+	MemOff MEM_REQ_STOP
+	MemOff MEM_REQ_START
+	Motor On
+	ApplyModeSpeed
+	Tool TOOL_NOZZLE
+	Off VAC_OUT
+	Go Retract_Safe
+	TmReset 0
+
+	gInCycle = 1
+	gState = ST_RUN
+	MemOn MEM_RUNNING
+	SelfCheck
 
 #ifdef SCAN_TRAY
 	ScanTray
 #endif
 	PrintTrayMap
+#ifdef ID_BY_SEQUENCE
+	Print "Declared loading order (bottom first): ", gSeq$
+#endif
 
 	For level = N_LEVELS - 1 To 0 Step -1
-#ifdef USE_IO_BOX
-		If Sw(BTN_STOP) = 1 Then
-			Print "STOP pressed: cycle stopped before level ", level
-			Exit For
-		EndIf
-#endif
+		gLevel = level
+		gLastLevel = level
+		If Not StepPermit(level) Then Exit For
+		CheckAir
 		kind = IdentifyPart(level)
 
 		If kind = PART_BLOCK Then
@@ -172,7 +323,7 @@ Function main
 				AlignBlock
 				CheckHeld("after block alignment")
 				PlaceBlock(slot)
-				MemOn MEM_BLOCK + slot
+				SetSlot(MEM_BLOCK, slot, 1)
 				NBlock = NBlock + 1
 			EndIf
 		ElseIf kind = PART_TOKEN Then
@@ -182,7 +333,7 @@ Function main
 				AlignToken
 				CheckHeld("after token alignment")
 				PlaceToken(slot)
-				MemOn MEM_TOKEN + slot
+				SetSlot(MEM_TOKEN, slot, 1)
 				NToken = NToken + 1
 			EndIf
 		Else
@@ -191,6 +342,8 @@ Function main
 	Next level
 
 	Go Retract_Safe
+	gInCycle = 0
+	gLevel = -1
 	Print "===== Task 3 sorting report ====="
 	Print "Tokens sorted this run : ", NToken
 	Print "Blocks sorted this run : ", NBlock
@@ -200,14 +353,344 @@ Function main
 	Print "Task 3 cycle time: ", Tmr(0), " s"
 #endif
 	Print "================================="
+	MemOff MEM_RUNNING
+	gState = ST_IDLE
+Fend
+
+'---------------- Operator control ----------------
+' Waits for START. RESET while idle clears the tray status (the operator
+' has emptied the tray). Requests come from the I/O box or the HMI.
+Function WaitForStart
+	gState = ST_IDLE
+	MemOff MEM_RUNNING
+	Do
+		If MemSw(MEM_MODE_AUTO) = 1 Then
+			Print "READY (AUTO). START = run the feeder, RESET = clear the tray status"
+		Else
+			Print "READY (MANUAL). START = first step, RESET = clear the tray status"
+		EndIf
+		Wait MemSw(MEM_REQ_START) = 1 Or MemSw(MEM_REQ_RESET) = 1
+		If MemSw(MEM_REQ_RESET) = 1 Then
+			MemOff MEM_REQ_RESET
+			ResetTray
+			PrintTrayMap
+		Else
+			MemOff MEM_REQ_START
+			Exit Do
+		EndIf
+	Loop
+Fend
+
+' Called before every feeder level. Returns False when the cycle must
+' end (STOP requested). In MANUAL mode it waits for START (one step);
+' the START that began the cycle already counts as the first step.
+Function StepPermit(level As Integer) As Boolean
+	ApplyModeSpeed
+	If MemSw(MEM_REQ_STOP) = 1 Then
+		Print "STOP: cycle stopped before level ", level, " (tray status kept)"
+		StepPermit = False
+		Exit Function
+	EndIf
+	If MemSw(MEM_MODE_AUTO) = 0 And level < N_LEVELS - 1 Then
+		gState = ST_STEP
+		Print "MANUAL: START = process level ", level, ", STOP = end the cycle"
+		Wait MemSw(MEM_REQ_START) = 1 Or MemSw(MEM_REQ_STOP) = 1
+		If MemSw(MEM_REQ_STOP) = 1 Then
+			Print "STOP: cycle stopped before level ", level, " (tray status kept)"
+			StepPermit = False
+			Exit Function
+		EndIf
+		MemOff MEM_REQ_START
+		gState = ST_RUN
+	EndIf
+	StepPermit = True
+Fend
+
+' AUTO: full power, production speed. MANUAL: Power Low, slow.
+Function ApplyModeSpeed
+	If MemSw(MEM_MODE_AUTO) = 0 Then
+		Power Low
+		Speed MANUAL_SPEED
+		Accel MANUAL_SPEED, MANUAL_SPEED
+	Else
+		Power High              ' Use Power Low for the first run after re-teaching points
+		Speed AUTO_SPEED
+		Accel AUTO_SPEED, AUTO_SPEED
+	EndIf
+	SpeedS 500
+	AccelS 5000
+Fend
+
+'---------------- Self-diagnosis and unexpected issues ----------------
+' Before each cycle: with the vacuum OFF the sensor must read 0.
+' Otherwise a part is stuck on the nozzle or the sensor is faulty.
+Function SelfCheck
+	Print "Self-check..."
+#ifndef SIM_NO_SENSOR
+	Off VAC_OUT
+	Wait VAC_SETTLE
+	If Sw(VAC_IN) = 1 Then
+		Print "ERROR: vacuum sensor ON with the vacuum off (part stuck on the nozzle or sensor fault)"
+		Error 8004
+	EndIf
+#endif
+	CheckAir
+	Print "Self-check OK"
+Fend
+
+' Compressed-air supply check (pneumatic loss), before every part.
+Function CheckAir
+#ifdef USE_AIR_SWITCH
+	If Sw(AIR_OK_IN) = 0 Then
+		Print "ERROR: compressed air lost"
+		Off VAC_OUT
+		Error 8003
+	EndIf
+#endif
+Fend
+
+' After a power cut, an E-stop or an aborted program the preserved
+' cycle flag is still set: warn the operator where the cycle stopped.
+Function CheckRecovery
+	If gInCycle = 1 Then
+		Print "WARNING: the previous cycle was interrupted at feeder level ", gLastLevel
+		Print "(power cut, E-stop or program abort). Check the nozzle, the fixtures"
+		Print "and the tray before START. The tray status was restored from memory."
+		gInCycle = 0
+	EndIf
+	If gLastErr <> 0 Then
+		Print "Last error recorded: ", gLastErr
+	EndIf
+	PrintTrayMap
+Fend
+
+'---------------- I/O box and stack light task ----------------
+' Runs in parallel with main (Xqt). Latches button presses into memory
+' request bits, reads the AUTO/MANUAL selector and drives the stack light:
+'   yellow steady  = ready, AUTO      yellow blinking = ready, MANUAL
+'   green steady   = running          green blinking  = MANUAL, waiting for START
+'   green + yellow = stop requested   red blinking    = fault, press RESET
+Function IoTask
+	Integer tick, blink, prevStart, prevReset
+
+	tick = 0
+	prevStart = 0
+	prevReset = 0
+#ifdef USE_LAMPS
+	' Lamp test at start-up (self-diagnosis of the outputs)
+	On LAMP_GREEN
+	On LAMP_YELLOW
+	On LAMP_RED
+	Wait 1.0
+	Off LAMP_GREEN
+	Off LAMP_YELLOW
+	Off LAMP_RED
+#endif
+	Do
+		tick = tick + 1
+		If tick >= 20 Then tick = 0
+		If tick < 10 Then blink = 1 Else blink = 0
+
+#ifdef USE_IO_BOX
+		' Rising edge of START and RESET
+		If Sw(BTN_START) = 1 Then
+			If prevStart = 0 Then MemOn MEM_REQ_START
+			prevStart = 1
+		Else
+			prevStart = 0
+		EndIf
+		If Sw(BTN_RESET) = 1 Then
+			If prevReset = 0 Then MemOn MEM_REQ_RESET
+			prevReset = 1
+		Else
+			prevReset = 0
+		EndIf
+		' STOP is level-triggered (a held or broken NC button keeps stopping)
+		If Sw(BTN_STOP) = STOP_PRESSED Then MemOn MEM_REQ_STOP
+#ifdef USE_MODE_SWITCH
+		If Sw(SEL_AUTO) = 1 Then
+			MemOn MEM_MODE_AUTO
+		Else
+			MemOff MEM_MODE_AUTO
+		EndIf
+#endif
+#endif
+
+#ifdef USE_LAMPS
+		UpdateLamps(blink)
+#endif
+		Wait 0.025
+	Loop
+Fend
+
+Function UpdateLamps(blink As Integer)
+	Integer g, y, r
+	g = 0
+	y = 0
+	r = 0
+	If gState = ST_FAULT Then
+		r = blink
+	ElseIf gState = ST_RUN Then
+		g = 1
+		If MemSw(MEM_REQ_STOP) = 1 Then y = 1
+	ElseIf gState = ST_STEP Then
+		g = blink
+	Else
+		If MemSw(MEM_MODE_AUTO) = 1 Then y = 1 Else y = blink
+	EndIf
+	If g = 1 Then On LAMP_GREEN Else Off LAMP_GREEN
+	If y = 1 Then On LAMP_YELLOW Else Off LAMP_YELLOW
+	If r = 1 Then On LAMP_RED Else Off LAMP_RED
+Fend
+
+'---------------- PC HMI server task (TCP/IP port #201) ----------------
+' Protocol: one ASCII command per line (CRLF), one reply line each.
+'   START | STOP | RESET | AUTO | MANUAL  ->  OK <cmd>  or  ERR <reason>
+'   SEQ BTTBTB -> OK SEQ BTTBTB  or  ERR BUSY / SEQ_LENGTH / SEQ_CHAR
+'   STATUS -> STATUS STATE=RUN MODE=AUTO STOPREQ=0 FAULT=0 LEVEL=3
+'             TOKENS=1 BLOCKS=2 EMPTY=0 TRAYT=X-- TRAYB=XX- ERR=0 VAC=0
+'             AIR=1 SEQ=BTTBTB
+' Full description: electrical/hmi/PROTOCOL.md in the repository.
+Function HmiServer
+	String cmd$
+	Integer n
+	Boolean opened
+
+	opened = False
+	OnErr GoTo NetErr
+Reopen:
+	If opened Then
+		opened = False
+		CloseNet #201
+	EndIf
+	Wait 0.5
+	OpenNet #201 As Server
+	opened = True
+	Print "HMI: waiting for the PC on port #201"
+	WaitNet #201
+	Print "HMI: PC connected"
+	Do
+		n = ChkNet(201)
+		If n < 0 Then Exit Do
+		If n > 0 Then
+			Line Input #201, cmd$
+			HmiCommand(cmd$)
+		EndIf
+		Wait 0.02
+	Loop
+	Print "HMI: PC disconnected"
+	GoTo Reopen
+
+NetErr:
+	Print "HMI: connection error ", Err, " - reopening port #201"
+	EResume Reopen
+Fend
+
+Function HmiCommand(cmd$ As String)
+	String c$
+	c$ = UCase$(LTrim$(RTrim$(cmd$)))
+	If c$ = "START" Then
+		MemOn MEM_REQ_START
+		Print #201, "OK START"
+	ElseIf c$ = "STOP" Then
+		MemOn MEM_REQ_STOP
+		Print #201, "OK STOP"
+	ElseIf c$ = "RESET" Then
+		If gState = ST_IDLE Or gState = ST_FAULT Then
+			MemOn MEM_REQ_RESET
+			Print #201, "OK RESET"
+		Else
+			Print #201, "ERR BUSY"
+		EndIf
+	ElseIf c$ = "AUTO" Or c$ = "MANUAL" Then
+#ifdef MODE_LOCKED
+		Print #201, "ERR MODE_LOCKED_BY_SELECTOR"
+#else
+		If c$ = "AUTO" Then
+			MemOn MEM_MODE_AUTO
+		Else
+			MemOff MEM_MODE_AUTO
+		EndIf
+		Print #201, "OK ", c$
+#endif
+	ElseIf Left$(c$, 4) = "SEQ " Then
+		HmiSetSequence(Mid$(c$, 5, 99))
+	ElseIf c$ = "STATUS" Then
+		HmiStatus
+	ElseIf c$ = "" Then
+		' ignore empty lines
+	Else
+		Print #201, "ERR UNKNOWN_COMMAND"
+	EndIf
+Fend
+
+' SEQ <order>: new loading order, accepted only while idle. Exactly
+' N_LEVELS characters B, T or -, bottom part first.
+Function HmiSetSequence(arg$ As String)
+	Integer i
+	String c$, seq$
+	seq$ = LTrim$(RTrim$(arg$))
+	If gState <> ST_IDLE Then
+		Print #201, "ERR BUSY"
+		Exit Function
+	EndIf
+	If Len(seq$) <> N_LEVELS Then
+		Print #201, "ERR SEQ_LENGTH"
+		Exit Function
+	EndIf
+	For i = 1 To N_LEVELS
+		c$ = Mid$(seq$, i, 1)
+		If c$ <> "B" And c$ <> "T" And c$ <> "-" Then
+			Print #201, "ERR SEQ_CHAR"
+			Exit Function
+		EndIf
+	Next i
+	gSeq$ = seq$
+	Print "HMI: loading order set to ", gSeq$
+	Print #201, "OK SEQ ", gSeq$
+Fend
+
+Function HmiStatus
+	String s$, t$, b$
+	Integer i
+
+	If gState = ST_RUN Then
+		s$ = "STATUS STATE=RUN"
+	ElseIf gState = ST_STEP Then
+		s$ = "STATUS STATE=STEP"
+	ElseIf gState = ST_FAULT Then
+		s$ = "STATUS STATE=FAULT"
+	Else
+		s$ = "STATUS STATE=IDLE"
+	EndIf
+	If MemSw(MEM_MODE_AUTO) = 1 Then s$ = s$ + " MODE=AUTO" Else s$ = s$ + " MODE=MANUAL"
+	s$ = s$ + " STOPREQ=" + LTrim$(Str$(MemSw(MEM_REQ_STOP)))
+	s$ = s$ + " FAULT=" + LTrim$(Str$(MemSw(MEM_FAULT)))
+	s$ = s$ + " LEVEL=" + LTrim$(Str$(gLevel))
+	s$ = s$ + " TOKENS=" + LTrim$(Str$(NToken))
+	s$ = s$ + " BLOCKS=" + LTrim$(Str$(NBlock))
+	s$ = s$ + " EMPTY=" + LTrim$(Str$(NMissing))
+	t$ = ""
+	b$ = ""
+	For i = 0 To TRAY_SLOTS - 1
+		If MemSw(MEM_TOKEN + i) = 1 Then t$ = t$ + "X" Else t$ = t$ + "-"
+		If MemSw(MEM_BLOCK + i) = 1 Then b$ = b$ + "X" Else b$ = b$ + "-"
+	Next i
+	s$ = s$ + " TRAYT=" + t$ + " TRAYB=" + b$
+	s$ = s$ + " ERR=" + LTrim$(Str$(gLastErr))
+	s$ = s$ + " VAC=" + LTrim$(Str$(Sw(VAC_IN)))
+#ifdef USE_AIR_SWITCH
+	s$ = s$ + " AIR=" + LTrim$(Str$(Sw(AIR_OK_IN)))
+#else
+	s$ = s$ + " AIR=NA"
+#endif
+	s$ = s$ + " SEQ=" + gSeq$
+	Print #201, s$
 Fend
 
 '---------------- Identification ----------------
 ' Returns PART_BLOCK, PART_TOKEN or PART_NONE for one infeed level.
 Function IdentifyPart(level As Integer) As Integer
-#ifdef SIM_SHOW_PROBE
-	ProbeMotion(level)
-#endif
 #ifdef ID_BY_SEQUENCE
 	IdentifyPart = PartFromSequence(level)
 #else
@@ -217,34 +700,49 @@ Fend
 
 ' Corner probe: touch down off-centre, switch vacuum on and read the
 ' sensor. Only the square block covers the nozzle at that point.
+' With PROBE_TWO_CORNERS the opposite corner is probed too, and the part
+' is a BLOCK only if both corners seal.
 ' An empty level also reads "no vacuum", so it is reported as a token;
 ' the centred pick that follows then finds nothing and counts it empty.
 Function ProbeCorner(level As Integer) As Integer
-	Double dx, dy, z
-
-	dx = PROBE_DX
-	dy = PROBE_DY
-	z = level * PART_H + PROBE_DZ
-
 	Print "Probing level ", level
+	If Not ProbeOffset(level, PROBE_DX, PROBE_DY) Then
+		ProbeCorner = PART_TOKEN
+		Exit Function
+	EndIf
+#ifdef PROBE_TWO_CORNERS
+	If Not ProbeOffset(level, -PROBE_DX, -PROBE_DY) Then
+		Print "Level ", level, ": only one corner sealed - token off-centre"
+		ProbeCorner = PART_TOKEN
+		Exit Function
+	EndIf
+#endif
+	ProbeCorner = PART_BLOCK
+Fend
+
+' One vacuum touch at (dx, dy) from the stack centre on one level.
+' Returns True when the sensor reaches vacuum (the cup is sealed).
+Function ProbeOffset(level As Integer, dx As Double, dy As Double) As Boolean
+	Double z
+	z = level * PART_H + PROBE_DZ
 	Go INFEED_MIXED +X(dx) +Y(dy) +Z(CLEAR_Z + level * PART_H) CP
 	Move INFEED_MIXED +X(dx) +Y(dy) +Z(z)
 	On VAC_OUT
 	Wait Sw(VAC_IN) = 1, PROBE_TIMEOUT
 	If TW = True Then
-		ProbeCorner = PART_TOKEN
+		ProbeOffset = False
 	Else
-		ProbeCorner = PART_BLOCK
+		ProbeOffset = True
 	EndIf
 	Off VAC_OUT
 	Wait VAC_SETTLE
 	Move INFEED_MIXED +X(dx) +Y(dy) +Z(CLEAR_Z + level * PART_H) CP
 Fend
 
-' Operator-declared order: character (level + 1) of PART_SEQ.
+' Operator-declared order: character (level + 1) of gSeq$.
 Function PartFromSequence(level As Integer) As Integer
 	String c$
-	c$ = UCase$(Mid$(PART_SEQ, level + 1, 1))
+	c$ = UCase$(Mid$(gSeq$, level + 1, 1))
 	If c$ = "B" Then
 		PartFromSequence = PART_BLOCK
 	ElseIf c$ = "T" Then
@@ -271,13 +769,38 @@ Function FreeSlot(memBase As Integer, kind$ As String) As Integer
 	Error 8002
 Fend
 
+' Writes one tray slot: memory bit (I/O Monitor, HMI) and the preserved
+' copy (survives a power cut).
+Function SetSlot(memBase As Integer, slot As Integer, occupied As Integer)
+	If occupied = 1 Then
+		MemOn memBase + slot
+	Else
+		MemOff memBase + slot
+	EndIf
+	If memBase = MEM_TOKEN Then
+		gTraySave(slot) = occupied
+	Else
+		gTraySave(TRAY_SLOTS + slot) = occupied
+	EndIf
+Fend
+
+' Rebuilds the memory bits from the preserved copy (after power-on).
+Function RestoreTray
+	Integer i
+	For i = 0 To TRAY_SLOTS - 1
+		SetSlot(MEM_TOKEN, i, gTraySave(i))
+		SetSlot(MEM_BLOCK, i, gTraySave(TRAY_SLOTS + i))
+	Next i
+Fend
+
 ' Clears all tray status bits (operator has emptied the tray).
 Function ResetTray
 	Integer i
 	For i = 0 To TRAY_SLOTS - 1
-		MemOff MEM_TOKEN + i
-		MemOff MEM_BLOCK + i
+		SetSlot(MEM_TOKEN, i, 0)
+		SetSlot(MEM_BLOCK, i, 0)
 	Next i
+	gLastErr = 0
 	Print "Tray status reset: all slots vacant"
 Fend
 
@@ -289,15 +812,15 @@ Function ScanTray
 	For i = 0 To TRAY_SLOTS - 1
 		P_PROBE = Tray_Token +X(TRAY_PITCH_X * i) +Y(TRAY_PITCH_Y * i)
 		If ProbeAt() Then
-			MemOn MEM_TOKEN + i
+			SetSlot(MEM_TOKEN, i, 1)
 		Else
-			MemOff MEM_TOKEN + i
+			SetSlot(MEM_TOKEN, i, 0)
 		EndIf
 		P_PROBE = Tray_Block +X(TRAY_PITCH_X * i) +Y(TRAY_PITCH_Y * i)
 		If ProbeAt() Then
-			MemOn MEM_BLOCK + i
+			SetSlot(MEM_BLOCK, i, 1)
 		Else
-			MemOff MEM_BLOCK + i
+			SetSlot(MEM_BLOCK, i, 0)
 		EndIf
 	Next i
 Fend
@@ -329,23 +852,6 @@ Function PrintTrayMap
 		If MemSw(MEM_BLOCK + i) = 1 Then b$ = b$ + "[X]" Else b$ = b$ + "[ ]"
 	Next i
 	Print "Tray  Token: ", t$, "   Block: ", b$
-Fend
-
-'---------------- Operator I/O box ----------------
-' START runs the cycle; RESET clears the tray status (after the operator
-' empties the tray) and waits again.
-Function WaitForStart
-	Do
-		Print "Press START (green) to run, RESET (orange) to clear the tray status"
-		Wait Sw(BTN_START) = 1 Or Sw(BTN_RESET) = 1
-		If Sw(BTN_RESET) = 1 Then
-			ResetTray
-			Wait Sw(BTN_RESET) = 0
-		Else
-			Wait Sw(BTN_START) = 0
-			Exit Do
-		EndIf
-	Loop
 Fend
 
 '---------------- Vacuum sensor (from Task 3) ----------------
@@ -465,18 +971,6 @@ Function PlaceBlock(slot As Integer)
 	SimDetach("Tray_Block slot " + LTrim$(Str$(slot)))
 	Wait VAC_SETTLE
 	Move Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(CLEAR_Z) CP
-Fend
-
-' Simulator only: the corner-probe motion without the sensor read, so the
-' video shows the identification step. The type comes from PART_SEQ.
-Function ProbeMotion(level As Integer)
-	Print "Probing level ", level, " (simulated: type taken from PART_SEQ)"
-	Go INFEED_MIXED +X(PROBE_DX) +Y(PROBE_DY) +Z(CLEAR_Z + level * PART_H) CP
-	Move INFEED_MIXED +X(PROBE_DX) +Y(PROBE_DY) +Z(level * PART_H + PROBE_DZ)
-	On VAC_OUT
-	Wait PROBE_TIMEOUT
-	Off VAC_OUT
-	Move INFEED_MIXED +X(PROBE_DX) +Y(PROBE_DY) +Z(CLEAR_Z + level * PART_H) CP
 Fend
 
 '---------------- Simulation helpers (Task 0) ----------------

@@ -22,7 +22,7 @@ _Drawings generated from Points.pts. The RC+ screenshots replace them once the l
 | [`layout/layout-spec.md`](layout/layout-spec.md) | Every simulator object (table, tray, feeder, alignment fixture, parts, nozzle) with size and position for each task layout, plus the checks before recording |
 | [`layout/layout-objects.csv`](layout/layout-objects.csv) | The same objects as a table (centre and bottom Z, rotation, collision flag, colour) |
 | [`layout/make_layout.py`](layout/make_layout.py) | Regenerates the CSV and the top views from `Points.pts`. Re-run it after re-teaching points or measuring parts |
-| [`scripts/`](scripts/) | `SimTask1`, `SimTask2`, `SimTask3`: complete RC+ projects of the three tasks with simulation switches (captions, cycle timer, no-sensor mode for Task 3). **Simulator only** |
+| [`scripts/`](scripts/) | `SimTask1`, `SimTask2`, `SimTask3`: complete RC+ projects of the three tasks with simulation switches (captions, cycle timer, no-sensor mode for Task 3). **Simulator only**; re-sync them when a lab program changes |
 | [`video/recording-guide.md`](video/recording-guide.md) | Step-by-step guide: build the layout, set up the screen, shot list, recording, assembly, upload |
 | [`video/build_video.py`](video/build_video.py) | Assembles the final MP4 from the recordings and the cards (ffmpeg) |
 | `video/*-card.png` | Title, task and end cards (1920 × 1080) |
@@ -37,7 +37,7 @@ The objects are positioned from the taught points, so the simulated motion is th
 - Task 1 picks 3 tokens and 3 blocks from the feeder, aligns each part and places it in the tray, with the slots along X (tokens toward −X, blocks toward +X, pitch 30 mm).
 - Task 2 builds one 20-part, 120 mm stack (block first) in tray slot 0; the travel plane rises with the stack.
 - Tasks 2 and 3 use the 2 × 3 tray with the slots along Y (pitch −30 mm), as in the Task 3B code.
-- Task 3 (variant B, sorting by type) takes a mixed stack `BTTBTB`, shows the corner-probe motion, aligns each part in its fixture and fills the next vacant tray pocket, with the tray status kept in memory bits.
+- Task 3 (variant B, sorting by type) takes a mixed stack declared as `BTTBTB`, aligns each part in its fixture and fills the next vacant tray pocket, with the tray status kept in memory bits (and a preserved copy that survives a power cut).
 
 Values marked **MEASURE** (token diameter, tray pocket depth, nozzle size, Tool 1) are placeholders until they are measured in the lab.
 

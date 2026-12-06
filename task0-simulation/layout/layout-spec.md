@@ -78,7 +78,7 @@ The 2 × 3 tray (token column X 519.7, block column X 552.6, pitch Y −30) is u
 | `T3_L4_Token` | cylinder | Ø 20 × 6 | 469.84, −109.23 | 32.61 |
 | `T3_L5_Block` | box | 20 × 24 × 6 | 469.84, −109.23 | 38.61 |
 
-The mixed stack follows `PART_SEQ = "BTTBTB"` (bottom first), the same string as in `SimTask3`. Do not place the token parts of Tasks 1 and 2 in this layout. The wall is on −Y instead of +X because the corner probe (`PROBE_DX` = +7.5, `PROBE_DY` = +9.5) puts the 8 mm nozzle 1.5 mm past the +X edge of the block. When the 3D-printed mixed feeder exists, replace these primitives with its STEP/STL file.
+The mixed stack follows `PART_SEQ = "BTTBTB"` (bottom first), the same string as in `SimTask3`. Do not place the token parts of Tasks 1 and 2 in this layout. The wall is on −Y instead of +X so that the optional vacuum corner probe (`PROBE_DX`/`PROBE_DY` ≈ +7/+9 mm, off by default since PR #7) would not hit it: it puts the 8 mm nozzle past the +X edge of the block. When the 3D-printed mixed feeder exists, replace these primitives with its STEP/STL file.
 
 ## 5. Making the parts follow the nozzle (SimSet)
 

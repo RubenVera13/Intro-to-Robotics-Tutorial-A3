@@ -44,7 +44,7 @@ Record each item as a separate file and save it in **this folder** with the name
 | 1 | Empty cell: slow orbit of the full cell, then end on the top view; optionally open Robot Manager > Points / Tools for 5 s | Isometric → orbit 360° → top | 20–30 s | `layout` |
 | 2 | **Task 1**, function `main`, from start to "Task 1 cycle time" | Isometric; zoom to the feeder for the first pick and to the alignment fixture for the first alignment, then back out | full run, ~45–60 s | `task1` |
 | 3 | **Task 2**: `main1` once (not recorded), then reload the parts and record `main` until "Task 2 cycle time" | Side view at the height of the stack, so the stack grows on screen; end on a close-up of the 20-part stack | full run (sped up 2–4× in the edit) | `task2` |
-| 4 | **Task 3**, function `main`, until the sorting report | Isometric; zoom to the feeder for the first corner probe; keep the Run window visible for the tray map | full run, ~60–90 s | `task3` |
+| 4 | **Task 3**, function `main`, until the sorting report | Isometric; zoom to the mixed feeder for the first pick; keep the Run window visible for the declared order, the tray map and the report | full run, ~60–90 s | `task3` |
 
 Tips:
 - Restore the parts to their start positions before each take (the programs assume full feeders). If `SIM_OBJECTS` is on, reset the simulator objects (or reload the project) between takes.
