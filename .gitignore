@@ -1,3 +1,5 @@
 # Epson RC+ build outputs and backups (regenerated on Build)
 *.obj
 *.bak
+# Python caches (mechanical/cad)
+__pycache__/

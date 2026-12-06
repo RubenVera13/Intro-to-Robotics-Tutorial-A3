@@ -4,3 +4,6 @@
 *.sprj -text
 *.wsp  -text
 *.dat  -text
+# CAD exports: never convert line endings
+*.stl  binary
+*.step -text
