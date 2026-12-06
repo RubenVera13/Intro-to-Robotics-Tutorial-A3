@@ -16,7 +16,7 @@ Epson exam weighting (70 % of the final exam), from the W13 brief.
 | **Task 3** Customized function | 30 | Robot program with memory-based status (feeder, fixture, tray) | [`task3b-sorting-by-type/`](task3b-sorting-by-type/) (selected), [`task3-custom-function/`](task3-custom-function/) (alternative) | code ready, lab test pending |
 | ↳ Robot gripper | 10 | Vacuum nozzle, pick verification, part identification | [`task3b-sorting-by-type/README.md`](task3b-sorting-by-type/README.md), [`docs/workcell-setup.md`](docs/workcell-setup.md) | |
 | ↳ Mechanical (ME) | 10 | 3D-printed parts: CAD source, STEP, STL, drawings | [`mechanical/`](mechanical/) | in progress |
-| ↳ Electrical (EE) | 10 | I/O map, wiring diagram, operator buttons, HMI/GUI | [`electrical/`](electrical/) | in progress |
+| ↳ Electrical (EE) | 10 | I/O map, wiring diagram, operator buttons, HMI/GUI | [`electrical/`](electrical/) | done, lab test pending |
 | **GitHub** | 20 | README, Task 0 layout, Task 1–3 code, ME files, EE files, process log | this README, [`docs/process-log.md`](docs/process-log.md) | |
 
 Cycle time is ranked across groups (1st 10, 2nd 8, 3rd 6, 4th–8th 4 points). Tasks 1 and 2 share 20 minutes including alignment; the Task 1 tray location is assigned at the exam, so only `Tray_Token` and `Tray_Block` are re-taught.
@@ -28,7 +28,7 @@ Cycle time is ranked across groups (1st 10, 2nd 8, 3rd 6, 4th–8th 4 points). T
 | 0 | [`task0-simulation`](task0-simulation/) | RC+ Simulator layout of the work cell and recorded video of Tasks 1–3 |
 | 1 | [`task1-pick-and-place`](task1-pick-and-place/) | Infeed stack → alignment fixture → tray slots |
 | 2 | [`task2-stacking`](task2-stacking/) | One interleaved stack of blocks and tokens (10 + 10 for the exam) |
-| 3 (selected) | [`task3b-sorting-by-type`](task3b-sorting-by-type/) | Sorting by type: mixed feeder, part identified with a vacuum corner probe, tokens and blocks sent to separate tray columns, tray status kept in robot memory |
+| 3 (selected) | [`task3b-sorting-by-type`](task3b-sorting-by-type/) | Sorting by type: mixed feeder with a declared loading order (settable from the HMI), tokens and blocks sent to separate tray columns, tray status kept in robot memory |
 | 3 (alternative) | [`task3-custom-function`](task3-custom-function/) | Pick and place with vacuum-sensor verification, retry and run report |
 
 ## Repository structure
