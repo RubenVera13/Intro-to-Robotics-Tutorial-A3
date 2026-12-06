@@ -4,6 +4,7 @@ Programs for the Epson robot (Epson RC+ 5.4.7, SPEL+), using a **vacuum nozzle**
 
 | Task | Folder | What it does |
 |------|--------|--------------|
+| 0 | [`task0-simulation`](task0-simulation/) | RC+ Simulator layout of Tasks 1–3, simulation run scripts, video kit |
 | 1 | [`task1-pick-and-place`](task1-pick-and-place/) | Infeed stack → alignment fixture → tray slots |
 | 2 | [`task2-stacking`](task2-stacking/) | Builds one alternating stack of blocks and tokens |
 | 3 | [`task3-custom-function`](task3-custom-function/) | Pick and place with vacuum-sensor verification, retry and run report |

@@ -1,5 +1,7 @@
 # Task 0 plan: simulation layout and video (Tasks 1–3)
 
+> **Implementation:** the layout specification, the simulation run scripts and the video kit are in [`task0-simulation/`](../task0-simulation/). Sections 2–3 below are implemented there.
+
 **Deliverable (W13 brief, Task 0, 10 points):** "Simulation model and layout (Task 1, 2, 3)", "build the layout and make a video", uploaded to GitHub **before 12/11**. The brief scores it as *Model, layout*: 1. Task 1 layout, 2. Task 2 layout, 3. Task 3 layout. The GitHub item (20 points) separately asks for README, Task 0 layout, Task 1–3 code, ME CAD/3D-printer files and EE wiring/I/O/HMI.
 
 Target: finish by **Thu 12/10** and keep Fri 12/11 as a buffer.
