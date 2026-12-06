@@ -1,35 +1,63 @@
 '==============================================================
-' Task 2 - Stacking
-' Builds one alternating stack (block, token, block, token, ...)
+' Task 2 - Stacking (10 blocks + 10 tokens)
+' Builds one interleaved stack of 20 parts:
+'   block, token, block, token, ... (10 of each, 120 mm with 6 mm parts)
 ' Flow per part: infeed stack -> alignment fixture -> top of stack
 ' Controller software: Epson RC+ 5.4.7 (SPEL+)
 ' End effector: vacuum nozzle
+'
+' Entry points (Run Window):
+'   main   full stacking cycle
+'   main1  reach check: no parts, moves through the highest positions
+'          of the cycle. Run it once at Power Low before the first run.
 '==============================================================
 
 ' ---- Cell configuration (verify in the lab, see docs/workcell-setup.md)
-#define TOOL_NOZZLE 1      ' Tool number of the vacuum nozzle TCP (Robot Manager > Tools)
-#define VAC_OUT 8          ' Output bit that switches the vacuum on/off
-#define VAC_SETTLE 0.5     ' Seconds to wait after switching vacuum
+' Tool number of the vacuum nozzle TCP (Robot Manager > Tools)
+#define TOOL_NOZZLE 1
+' Output bit that switches the vacuum on/off
+#define VAC_OUT 8
+' Seconds to wait after switching vacuum
+#define VAC_SETTLE 0.5
 
 ' ---- Parts
-#define N_TOKENS 3         ' Tokens in the infeed stack (levels 0..N-1)
-#define N_BLOCKS 3         ' Blocks in the infeed stack (levels 0..N-1)
-#define TOKEN_H 6.0        ' Token thickness (mm)
-#define BLOCK_H 6.0        ' Block thickness (mm)
+' Tokens in the infeed stack (levels 0..N-1)
+#define N_TOKENS 10
+' Blocks in the infeed stack (levels 0..N-1)
+#define N_BLOCKS 10
+' Token thickness (mm). Measure 10 stacked tokens and divide by 10.
+#define TOKEN_H 6.0
+' Block thickness (mm). Measure 10 stacked blocks and divide by 10.
+#define BLOCK_H 6.0
 
 ' ---- Stack
 ' Position of the bottom part of the stack. Default: the first tray slot.
 ' To use another spot: teach a new point labelled Stack_Base in Robot
 ' Manager and replace Tray_Token below with Stack_Base.
 #define STACK_BASE Tray_Token
-#define STACK_APPROACH 15  ' Slow final approach distance above the stack top (mm)
-#define STACK_SPEEDS 50    ' Linear speed for the final approach (mm/s)
+' Slow final approach distance above the stack top (mm)
+#define STACK_APPROACH 15
+' Linear speed for the final approach (mm/s)
+#define STACK_SPEEDS 50
+' From this layer on, the final approach uses TALL_SPEEDS (taller stack
+' is less stable, and the thickness error has accumulated)
+#define TALL_LAYER 10
+' Linear speed for the final approach on the upper layers (mm/s)
+#define TALL_SPEEDS 25
+' Release this far above the computed stack top (mm). Absorbs a small
+' accumulated thickness error instead of pressing on the stack.
+#define RELEASE_GAP 0.3
 
 ' ---- Motion
-#define CLEAR_Z 50         ' Approach / retract height above a target (mm)
-#define ALIGN_Z 20         ' Approach height above the alignment fixture (mm)
+' Approach / retract height above a target (mm)
+#define CLEAR_Z 50
+' Approach height above the alignment fixture (mm)
+#define ALIGN_Z 20
+' Normal linear speed (mm/s)
+#define NORMAL_SPEEDS 500
 
 Global Double StackZ       ' Current height of the stack top above STACK_BASE (mm)
+Global Double TravelZ      ' Absolute Z of the travel plane between stations (mm)
 
 Function main
 	Integer tokenLevel, blockLevel, layer
@@ -38,7 +66,7 @@ Function main
 	Power High              ' Use Power Low for the first run after re-teaching points
 	Speed 30
 	Accel 30, 30
-	SpeedS 500
+	SpeedS NORMAL_SPEEDS
 	AccelS 5000
 	Tool TOOL_NOZZLE
 	Off VAC_OUT
@@ -47,6 +75,7 @@ Function main
 	tokenLevel = N_TOKENS - 1
 	blockLevel = N_BLOCKS - 1
 	layer = 0
+	UpdateTravelZ
 
 	Go Retract_Safe
 
@@ -65,69 +94,108 @@ Function main
 			tokenLevel = tokenLevel - 1
 		EndIf
 		layer = layer + 1
+		UpdateTravelZ
 	Loop
 
+	Move Here :Z(TravelZ)
 	Go Retract_Safe
 	Print "Task 2 complete: stack of ", layer, " parts, height ", StackZ, " mm."
 Fend
 
+'---------------- Travel plane ----------------
+' All moves between stations (infeed, fixture, stack) run at TravelZ:
+' CLEAR_Z above the highest object in the cell, which is the infeed at
+' the start and the stack after about 10 layers. The robot first rises
+' vertically to TravelZ, crosses, and then descends, so the Go path can
+' never sweep through a tall stack. TravelZ grows with the stack.
+Function UpdateTravelZ
+	Double topZ
+
+	topZ = CZ(STACK_BASE) + StackZ
+	If CZ(Infeed_Token) + (N_TOKENS - 1) * TOKEN_H > topZ Then
+		topZ = CZ(Infeed_Token) + (N_TOKENS - 1) * TOKEN_H
+	EndIf
+	If CZ(Infeed_Block) + (N_BLOCKS - 1) * BLOCK_H > topZ Then
+		topZ = CZ(Infeed_Block) + (N_BLOCKS - 1) * BLOCK_H
+	EndIf
+	If CZ(Align_Token) > topZ Then topZ = CZ(Align_Token)
+	If CZ(Align_Block) > topZ Then topZ = CZ(Align_Block)
+	TravelZ = topZ + CLEAR_Z
+Fend
+
 '---------------- Stack ----------------
-' Parts are released StackZ mm above the base, then StackZ grows by the
-' part thickness. The last STACK_APPROACH mm are done at low speed.
+' Parts are released StackZ + RELEASE_GAP mm above the base, then StackZ
+' grows by the part thickness. The last STACK_APPROACH mm are done at
+' low speed (lower still from TALL_LAYER on), and so is the first part
+' of the retract, so residual vacuum cannot lift the part.
 Function PlaceTokenOnStack(layer As Integer)
 	Print "Placing token on stack, layer ", layer, " at Z+", StackZ
-	Go STACK_BASE +Z(StackZ + CLEAR_Z) CP
-	Move STACK_BASE +Z(StackZ + STACK_APPROACH) CP
-	SpeedS STACK_SPEEDS
-	Move STACK_BASE +Z(StackZ)
+	Move Here :Z(TravelZ)
+	Go STACK_BASE :Z(TravelZ)
+	Move STACK_BASE +Z(StackZ + STACK_APPROACH)
+	SetApproachSpeed(layer)
+	Move STACK_BASE +Z(StackZ + RELEASE_GAP)
 	Off VAC_OUT
 	Wait VAC_SETTLE
 	Move STACK_BASE +Z(StackZ + STACK_APPROACH)
-	SpeedS 500
-	Move STACK_BASE +Z(StackZ + CLEAR_Z) CP
+	SpeedS NORMAL_SPEEDS
 	StackZ = StackZ + TOKEN_H
 Fend
 
 Function PlaceBlockOnStack(layer As Integer)
 	Print "Placing block on stack, layer ", layer, " at Z+", StackZ
 	' Keep the block orientation it had in the alignment fixture
-	Go STACK_BASE :U(CU(Align_Block)) +Z(StackZ + CLEAR_Z) CP
-	Move STACK_BASE :U(CU(Align_Block)) +Z(StackZ + STACK_APPROACH) CP
-	SpeedS STACK_SPEEDS
-	Move STACK_BASE :U(CU(Align_Block)) +Z(StackZ)
+	Move Here :Z(TravelZ)
+	Go STACK_BASE :U(CU(Align_Block)) :Z(TravelZ)
+	Move STACK_BASE :U(CU(Align_Block)) +Z(StackZ + STACK_APPROACH)
+	SetApproachSpeed(layer)
+	Move STACK_BASE :U(CU(Align_Block)) +Z(StackZ + RELEASE_GAP)
 	Off VAC_OUT
 	Wait VAC_SETTLE
 	Move STACK_BASE :U(CU(Align_Block)) +Z(StackZ + STACK_APPROACH)
-	SpeedS 500
-	Move STACK_BASE :U(CU(Align_Block)) +Z(StackZ + CLEAR_Z) CP
+	SpeedS NORMAL_SPEEDS
 	StackZ = StackZ + BLOCK_H
 Fend
 
+Function SetApproachSpeed(layer As Integer)
+	If layer >= TALL_LAYER Then
+		SpeedS TALL_SPEEDS
+	Else
+		SpeedS STACK_SPEEDS
+	EndIf
+Fend
+
 '---------------- Infeed ----------------
+' Level 0 is the taught point (bottom part); the top part of a full
+' infeed is level N-1, (N-1) x thickness above it.
 Function PickToken(level As Integer)
 	Print "Picking token from infeed, level ", level
-	Go Infeed_Token +Z(CLEAR_Z + level * TOKEN_H) CP
+	Move Here :Z(TravelZ)
+	Go Infeed_Token :Z(TravelZ)
 	Move Infeed_Token +Z(level * TOKEN_H)
 	On VAC_OUT
 	Wait VAC_SETTLE
-	Move Infeed_Token +X(-1) +Z(CLEAR_Z + level * TOKEN_H) CP
+	Move Infeed_Token +X(-1) :Z(TravelZ)
 Fend
 
 Function PickBlock(level As Integer)
 	Print "Picking block from infeed, level ", level
-	Go Infeed_Block +Z(CLEAR_Z + level * BLOCK_H) CP
+	Move Here :Z(TravelZ)
+	Go Infeed_Block :Z(TravelZ)
 	Move Infeed_Block +Z(level * BLOCK_H)
 	On VAC_OUT
 	Wait VAC_SETTLE
-	Move Infeed_Block +X(-1) +Y(1) +Z(CLEAR_Z + level * BLOCK_H) CP
+	Move Infeed_Block +X(-1) +Y(1) :Z(TravelZ)
 Fend
 
 '---------------- Alignment fixture ----------------
 ' Release the part in the fixture, push it against the fixture walls
 ' with the nozzle, then pick it up again at a known position.
+' Entered and left at TravelZ.
 Function AlignToken
 	Print "Aligning token"
-	Go Align_Token +Z(ALIGN_Z) CP
+	Go Align_Token :Z(TravelZ)
+	Move Align_Token +Z(ALIGN_Z) CP
 	Move Align_Token
 	Off VAC_OUT
 	Move Align_Token +X(5)
@@ -136,12 +204,13 @@ Function AlignToken
 	Move Align_Token
 	On VAC_OUT
 	Wait VAC_SETTLE
-	Move Align_Token +Z(ALIGN_Z) CP
+	Move Align_Token :Z(TravelZ)
 Fend
 
 Function AlignBlock
 	Print "Aligning block"
-	Go Align_Block +Z(ALIGN_Z) CP
+	Go Align_Block :Z(TravelZ)
+	Move Align_Block +Z(ALIGN_Z) CP
 	Move Align_Block
 	Off VAC_OUT
 	Move Align_Block +Y(-5)
@@ -151,6 +220,41 @@ Function AlignBlock
 	Move Align_Block
 	On VAC_OUT
 	Wait VAC_SETTLE
-	Move Align_Block +Z(ALIGN_Z) CP
+	Move Align_Block :Z(TravelZ)
 Fend
 
+'---------------- Reach check (main1) ----------------
+' No parts on the nozzle. Visits the travel plane over every station
+' and the highest approach over the finished stack, at low power.
+' If any move stops with an "out of range" error, lower CLEAR_Z or move
+' the stack base closer to the robot.
+Function main1
+	Double fullH
+
+	Motor On
+	Power Low
+	Speed 10
+	Accel 10, 10
+	SpeedS 100
+	AccelS 1000
+	Tool TOOL_NOZZLE
+	Off VAC_OUT
+
+	fullH = N_TOKENS * TOKEN_H + N_BLOCKS * BLOCK_H
+	StackZ = fullH
+	UpdateTravelZ
+	Print "Reach check: final stack ", fullH, " mm, travel plane Z ", TravelZ
+
+	Go Retract_Safe
+	Go Infeed_Token :Z(TravelZ)
+	Go Infeed_Block :Z(TravelZ)
+	Go Align_Token :Z(TravelZ)
+	Go Align_Block :Z(TravelZ)
+	Go STACK_BASE :Z(TravelZ)
+	Go STACK_BASE :U(CU(Align_Block)) :Z(TravelZ)
+	Move STACK_BASE :U(CU(Align_Block)) +Z(fullH - BLOCK_H + STACK_APPROACH)
+	Move STACK_BASE :U(CU(Align_Block)) :Z(TravelZ)
+	Go Retract_Safe
+	StackZ = 0
+	Print "Reach check passed."
+Fend

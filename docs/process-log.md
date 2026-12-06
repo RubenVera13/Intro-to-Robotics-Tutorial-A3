@@ -10,6 +10,14 @@ One entry per session. Record what was done, the values changed and the problems
 - Task 3 (chosen custom function): vacuum-sensor pick verification with one retry and a run report.
 - Open questions for the lab: nozzle tool number, pressure-sensor input bit, actual part thicknesses, stack base location.
 
+## 2026-12-03: Task 2 extended to 10 blocks + 10 tokens (offline)
+- Final-exam brief (W13) specifies Task 2 as *interfolding, token × 10, block × 10*; the program previously stacked 3 + 3.
+- `N_TOKENS` / `N_BLOCKS` = 10. One interleaved stack of 20 parts (120 mm with 6 mm parts).
+- New travel plane `TravelZ` (highest object + `CLEAR_Z`, updated after every layer) so transfers cannot sweep through the tall stack or the 60 mm infeeds.
+- Slower final approach from layer 10 (`TALL_SPEEDS`), release 0.3 mm above the computed top (`RELEASE_GAP`).
+- New entry `main1`: reach check of the highest positions at low power.
+- To do in the lab: measure 10 stacked parts ÷ 10 for `TOKEN_H` / `BLOCK_H`; run `main1`.
+
 ## Lab session 1: _(date)_
 **Goal:** calibrate, run Task 1 and Task 2.
 - [ ] Verify the Tool 1 offset of the vacuum nozzle

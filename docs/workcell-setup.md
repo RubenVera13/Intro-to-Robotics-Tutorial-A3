@@ -35,10 +35,11 @@ Values are from the demo (taught 2023). Re-teach and update this table in lab se
 |-----------|------:|-------|
 | Token thickness `TOKEN_H` | 6.0 mm | measure |
 | Block thickness `BLOCK_H` | 6.0 mm | measure |
-| Parts per infeed stack | 3 tokens, 3 blocks | |
-| Tray slot pitch, Task 1 | tokens X −30.0 mm, blocks X +30.0 mm (`TOKEN_PITCH_X`, `BLOCK_PITCH_X`; slots along X) | |
-| Tray slot pitch, Task 3B | X −0.05 mm, Y −30.0 mm (`TRAY_PITCH_X`, `TRAY_PITCH_Y`) | |
+| Parts per infeed stack | Task 1 / 3: 3 tokens, 3 blocks; Task 2: 10 tokens, 10 blocks | Task 2 infeeds are 60 mm tall |
+| Tray slot pitch | X −0.05 mm, Y −30.0 mm | |
 | Approach height `CLEAR_Z` | 50 mm | |
+| Task 2 travel plane `TravelZ` | highest object + `CLEAR_Z` | ≈ Z 116 mm at the start, ≈ Z 172 mm at the last layer (demo points); check with `main1` |
+| Task 2 final stack height | 120 mm (20 × 6 mm) | |
 
 ## I/O map
 | Signal | Type | Bit | Notes |
