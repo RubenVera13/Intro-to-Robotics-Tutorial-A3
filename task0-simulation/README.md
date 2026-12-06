@@ -1,19 +1,49 @@
-# Task 0: Simulation model, layout and video
+# Task 0: Simulation layout and video (Tasks 1–3)
 
-**Deliverable (10 points, due 12/11):** simulation model and layout for Tasks 1, 2 and 3, and a video of the simulated runs.
+**Deliverable (W13 brief, 10 points):** simulation model and layout of Task 1, Task 2 and Task 3, built in the Epson RC+ Simulator, with a video, uploaded **before 12/11**.
 
-The full plan (simulator choice, layout objects and coordinates, simulation switches in the code, recording steps and shot list) is in [`../docs/simulation-plan.md`](../docs/simulation-plan.md).
+| | |
+|---|---|
+| Software | Epson RC+ 5.0 v5.4.7 Simulator, virtual controller |
+| Controller / robot | RC180 / _(manipulator model, VERIFY on the arm's model plate; the points indicate a 6-axis arm, probably an Epson C3)_ |
+| Video | _(YouTube link, unlisted, to be added)_ |
+| Status | Layout spec, run scripts and video kit ready. Layout build, recording and upload pending |
 
-## Contents (to be filled in)
+| Task 1 layout | Task 2 / Task 3 layout |
+|---|---|
+| ![Task 1 top view](layout/layout-top-task1.svg) | ![Task 2/3 top view](layout/layout-top.svg) |
 
-| Item | Location | Status |
-|------|----------|--------|
-| Layout specification (objects, sizes, positions) | `layout/` | pending |
-| Layout screenshots: Task 1, Task 2, Task 3 | `layout/` or [`../media/`](../media/) | pending |
-| Simulation run scripts / project copies | `scripts/` | pending |
-| Recording guide | this README | pending |
-| Video | _(YouTube link, unlisted)_ | pending |
+_Drawings generated from Points.pts. The RC+ screenshots replace them once the layouts are built._
 
-## Software used
-- Epson RC+ version: RC+ 5.0 (v5.4.7)
-- Virtual controller: RC180, with the same manipulator model as the lab robot (see [`../docs/workcell-setup.md`](../docs/workcell-setup.md))
+## Contents
+
+| Path | What it is |
+|---|---|
+| [`layout/layout-spec.md`](layout/layout-spec.md) | Every simulator object (table, tray, feeder, alignment fixture, parts, nozzle) with size and position for each task layout, plus the checks before recording |
+| [`layout/layout-objects.csv`](layout/layout-objects.csv) | The same objects as a table (centre and bottom Z, rotation, collision flag, colour) |
+| [`layout/make_layout.py`](layout/make_layout.py) | Regenerates the CSV and the top views from `Points.pts`. Re-run it after re-teaching points or measuring parts |
+| [`scripts/`](scripts/) | `SimTask1`, `SimTask2`, `SimTask3`: complete RC+ projects of the three tasks with simulation switches (captions, cycle timer, no-sensor mode for Task 3). **Simulator only**; re-sync them when a lab program changes |
+| [`video/recording-guide.md`](video/recording-guide.md) | Step-by-step guide: build the layout, set up the screen, shot list, recording, assembly, upload |
+| [`video/build_video.py`](video/build_video.py) | Assembles the final MP4 from the recordings and the cards (ffmpeg) |
+| `video/*-card.png` | Title, task and end cards (1920 × 1080) |
+
+The planning document with the software choice and the schedule is [`../docs/simulation-plan.md`](../docs/simulation-plan.md).
+
+## How the layout matches the real cell
+
+The objects are positioned from the taught points, so the simulated motion is the real motion:
+
+- A taught point is the nozzle tip on the top face of a part. The tray pocket floor (Z −3.73), the feeder base (Z 5.6) and the table top (Z −9.73) follow from `Tray_Token`, `Infeed_*` and the measured part thickness.
+- Task 1 picks 3 tokens and 3 blocks from the feeder, aligns each part and places it in the tray, with the slots along X (tokens toward −X, blocks toward +X, pitch 30 mm).
+- Task 2 builds one 20-part, 120 mm stack (block first) in tray slot 0; the travel plane rises with the stack.
+- Tasks 2 and 3 use the 2 × 3 tray with the slots along Y (pitch −30 mm), as in the Task 3B code.
+- Task 3 (variant B, sorting by type) takes a mixed stack declared as `BTTBTB`, aligns each part in its fixture and fills the next vacant tray pocket, with the tray status kept in memory bits (and a preserved copy that survives a power cut).
+
+Values marked **MEASURE** (token diameter, tray pocket depth, nozzle size, Tool 1) are placeholders until they are measured in the lab.
+
+## Open items
+
+- [ ] Confirm the manipulator model and Tool 1 offset; enter them in the virtual controller.
+- [ ] Confirm whether RC+ 5.4.7 supports `SimSet` (parts following the nozzle); see `layout-spec.md` §5. Static parts are the fallback.
+- [ ] Build the three layouts and save the screenshots.
+- [ ] Record, assemble, upload, and add the link above.
