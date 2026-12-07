@@ -8,6 +8,8 @@ For each token (then each block), starting from the top of the infeed stack:
 2. **Align**: release the part in the alignment fixture, push it 5 mm against the fixture walls with the nozzle, pick it again at the reference position.
 3. **Place**: place it in the tray slot `n`, offset from `Tray_Token`/`Tray_Block` by the tray pitch. The slots run **along X**: token slots at `Tray_Token` X +0, −30, −60 mm (`TOKEN_PITCH_X`), block slots at `Tray_Block` X +0, +30, +60 mm (`BLOCK_PITCH_X`). The two rows have separate pitches so they do not run into each other.
 
+> **Reach warning (C3-A600S):** with the demo points, block slot 2 lies 616.5 mm from the robot axis, beyond the 600 mm arm length, and slot 1 (586.7 mm) is marginal. When the tray is re-taught at the exam, keep every pocket within about 560 mm of the robot axis; see the [reach check](../docs/workcell-setup.md#reach-check-c3-a600s).
+
 Infeed level `n` is at `Infeed_* +Z(n × part height)`; level 0 is the taught (bottom) point.
 
 ## Changes from the course demo

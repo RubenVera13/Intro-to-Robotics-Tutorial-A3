@@ -11,7 +11,7 @@ This sheet describes every object to place in the Epson RC+ Simulator for the Ta
 | Item | Setting | Source / status |
 |---|---|---|
 | Virtual controller | **Setup > PC to Controller Communications > Add**, type *virtual*, then select it in the Connection list | `docs/simulation-plan.md` §2.1 |
-| Robot model | The **same manipulator as the lab robot**. The controller is an RC180 (RC+ 5.0 v5.4.7). The points span Z ≈ 2 to 505 mm and all carry W = ±180° (tool pointing down on a 6-axis wrist), which rules out a SCARA; the 6-axis arm for the RC180 is the **Epson C3** (e.g. C3-A601S) | **VERIFY** on the model plate of the arm and enter it in `docs/workcell-setup.md` |
+| Robot model | **Epson C3-A600S** (ProSix C3, 6-axis, 600 mm), the lab robot, on an RC180 controller (RC+ 5.0 v5.4.7). Select it when adding the virtual controller; if the list only offers the C3 family without the brake suffix, pick the C3 600 mm standard (S) model | Confirmed from the model plate, 2026-12-06 |
 | Robot base | World origin (0, 0, 0), no rotation. Z = 0 is the plane the points are taught in | |
 | Tool 1 (nozzle TCP) | Copy the Tool 1 values of the lab controller (**Robot Manager > Tools**) | **MEASURE**; the programs use `Tool 1` (`TOOL_NOZZLE`) |
 | Points | Each simulation project in [`../scripts/`](../scripts/) already contains the shared `Points.pts`; check it loads in **Robot Manager > Points** | Demo values from 2023. Replace with the re-taught file when it comes back from the lab |
@@ -50,7 +50,7 @@ The infeed wall height follows the number of parts loaded in that task (stack he
 | `T1_Token1` … `T1_Token3` | cylinder | Ø 20 × 6 | 468.69, −83.80 | 8.60, 14.60, 20.60 |
 | `T1_Block1` … `T1_Block3` | box | 20 × 24 × 6 | 469.84, −109.23 | 8.61, 14.61, 20.61 |
 
-Tray slots run **along X** (current Task 1, confirmed 2026-12-06): token slots at `Tray_Token` X +0, −30, −60 mm (X 519.7, 489.7, 459.7) and block slots at `Tray_Block` X +0, +30, +60 mm (X 552.6, 582.6, 612.6). With the demo points both rows lie on one line (Y 67.2 and 69.4), so the tray object is one long box with 6 pockets; block slot 2 is 616.5 mm from the robot axis, so check it for reach in the simulator. Once `Tray_Token` and `Tray_Block` are re-taught for the real tray, re-run `make_layout.py`.
+Tray slots run **along X** (current Task 1, confirmed 2026-12-06): token slots at `Tray_Token` X +0, −30, −60 mm (X 519.7, 489.7, 459.7) and block slots at `Tray_Block` X +0, +30, +60 mm (X 552.6, 582.6, 612.6). With the demo points both rows lie on one line (Y 67.2 and 69.4), so the tray object is one long box with 6 pockets; block slot 2 is 616.5 mm from the robot axis, **beyond the C3-A600S's 600 mm arm length**, so expect the simulator to report it out of range (slot 1, 586.7 mm, is marginal); see the reach check in [`docs/workcell-setup.md`](../../docs/workcell-setup.md#reach-check-c3-a600s). Once `Tray_Token` and `Tray_Block` are re-taught for the real tray, re-run `make_layout.py`.
 
 The robot picks the top part first (level 2 = `T1_Token3`) and places it in tray slot 2. For the exam the tray position is assigned on the day: only `Tray_Token` and `Tray_Block` change.
 
