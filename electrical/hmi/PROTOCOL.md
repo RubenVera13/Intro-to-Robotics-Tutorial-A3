@@ -12,7 +12,7 @@
 | `START` | `MemOn MEM_REQ_START` | `OK START` |
 | `STOP` | `MemOn MEM_REQ_STOP` (cycle stop) | `OK STOP` |
 | `RESET` | `MemOn MEM_REQ_RESET`, only in `IDLE` or `FAULT` | `OK RESET` or `ERR BUSY` |
-| `AUTO` / `MANUAL` | Sets `MEM_MODE_AUTO`, unless the key selector is used | `OK AUTO` / `OK MANUAL` or `ERR MODE_LOCKED_BY_SELECTOR` |
+| `AUTO` / `MANUAL` | Sets `MEM_MODE_AUTO` (same as the blue / white button); 1 or 2 beeps | `OK AUTO` / `OK MANUAL` |
 | `SEQ <order>` | New feeder loading order `gSeq$`, bottom first, exactly 6 characters `B`/`T`/`-`; only in `IDLE` | `OK SEQ <order>` or `ERR BUSY` / `ERR SEQ_LENGTH` / `ERR SEQ_CHAR` |
 | `STATUS` | none | status line, see below |
 | anything else | none | `ERR UNKNOWN_COMMAND` |

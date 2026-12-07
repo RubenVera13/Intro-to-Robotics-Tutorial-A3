@@ -12,7 +12,7 @@
 ## What the operator sees
 - **START / STOP / RESET** buttons, identical in function to the I/O box buttons.
 - **Loading order** of the mixed feeder (bottom first, `B`/`T`/`-`), sent to the robot before START. The part type comes from this order, because a vacuum touch cannot tell the official token and block apart.
-- **AUTO / MANUAL** selection (shown read-only if the key switch on the I/O box is used).
+- **AUTO / MANUAL** selection, equivalent to the blue / white buttons of the I/O box.
 - **Stack light mirror** with the same lamp logic as the real stack light.
 - **Cell status:** state, mode, feeder level, tokens / blocks sorted, empty feeder levels.
 - **Tray map** read from robot memory: filled pockets are occupied.
@@ -28,10 +28,10 @@ python mock_controller.py                     # terminal 1
 python hmi_app.py --host 127.0.0.1 --connect  # terminal 2
 ```
 
-Options of the mock: `--feeder BTB-TT` (loading order, bottom first), `--fault-level 2` (simulate error 8001 at level 2), `--selector` (mode locked by the key switch), `--part-time 1.5`.
+Options of the mock: `--feeder BTB-TT` (loading order, bottom first), `--fault-level 2` (simulate error 8001 at level 2), `--part-time 1.5`.
 
 ## 2. Use it with the controller
-1. **Network.** Connect the PC to the controller's Ethernet port. Give the PC a fixed address in the controller's subnet (the factory default controller address is 192.168.0.1; check it in RC+ under Setup > System Configuration > Controller > Configuration).
+1. **Network.** In the lab the controllers are reached over the lab Wi-Fi/Ethernet, as in the W6/W7 slides "Remote Connect: Ethernet": join the robot's network (for example *EPSON Robot 4*). The slides show Robot 4 at **192.168.50.3** (mask 255.255.255.0); check the address of your robot in RC+ under Setup > Controller > Configuration. That is the address to give `hmi_app.py`.
 2. **Port #201.** In RC+: Setup > System Configuration > Controller > TCP/IP, port **201**: *Host Name/IP* = the PC's address, *TCP/IP Port* = **2001**, *Terminator* = **CRLF**, *Protocol* = TCP. Apply and restart the controller if asked.
 3. **Program.** In `task3b-sorting-by-type/Sorting/Main.prg` uncomment `#define USE_HMI`, rebuild, and run `main`. The Run window prints `HMI: waiting for the PC on port #201`.
 4. **PC.** `python hmi_app.py --host <controller IP>`, then **Connect**. The Run window prints `HMI: PC connected` and the HMI shows `IDLE`.
@@ -40,4 +40,4 @@ Options of the mock: `--feeder BTB-TT` (loading order, bottom first), `--fault-l
 The I/O box keeps working with or without the PC. Both interfaces set the same request bits in robot memory, so the operator can use either.
 
 ## Verified
-`mock_controller.py` + a scripted client: START → RUN → IDLE with the tray map updated; MANUAL step mode (one level per START); STOP before the next level; RESET clears the tray; `SEQ` accepted and validated (length, characters); unknown commands rejected. The GUI was rendered against the mock (screenshot above). The SPEL+ side has not run on a controller yet: verify it in the lab (commissioning steps in [`../README.md`](../README.md#7-commissioning-in-the-lab)).
+`mock_controller.py` + a scripted client: START → RUN → IDLE with the tray map updated; MANUAL step mode (one level per START); STOP before the next level; RESET clears the tray; `SEQ` accepted and validated (length, characters); unknown commands rejected. The GUI was rendered against the mock (screenshot above). The SPEL+ side has not run on a controller yet: verify it in the lab (commissioning steps in [`../README.md`](../README.md#8-commissioning-in-the-lab)).

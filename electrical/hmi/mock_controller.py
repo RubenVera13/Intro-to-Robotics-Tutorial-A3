@@ -9,7 +9,6 @@ tray status kept between cycles, full-column error 8002.
     python mock_controller.py                    # 127.0.0.1:2001, feeder BTTBTB
     python mock_controller.py --feeder BTB-TT --fault-level 2
     (the HMI can change the loading order with SEQ, like the real program)
-    python mock_controller.py --selector         # AUTO/MANUAL locked (I/O box)
 
 Stdlib only. Press Ctrl+C to quit.
 """
@@ -25,11 +24,10 @@ TRAY_SLOTS = 3
 
 
 class Cell:
-    def __init__(self, feeder, part_time, fault_level, selector):
+    def __init__(self, feeder, part_time, fault_level):
         self.feeder = feeder.upper()          # bottom part first, like PART_SEQ
         self.part_time = part_time
         self.fault_level = fault_level
-        self.selector = selector
         self.lock = threading.Lock()
         self.state = "IDLE"
         self.auto = True
@@ -56,8 +54,6 @@ class Cell:
                     return "OK RESET"
                 return "ERR BUSY"
             if cmd in ("AUTO", "MANUAL"):
-                if self.selector:
-                    return "ERR MODE_LOCKED_BY_SELECTOR"
                 self.auto = cmd == "AUTO"
                 return "OK " + cmd
             if cmd.startswith("SEQ "):
@@ -197,10 +193,8 @@ def main():
                     help="seconds per part")
     ap.add_argument("--fault-level", type=int, default=-1,
                     help="feeder level at which error 8001 is simulated")
-    ap.add_argument("--selector", action="store_true",
-                    help="AUTO/MANUAL is locked by the I/O box selector")
     args = ap.parse_args()
-    cell = Cell(args.feeder, args.part_time, args.fault_level, args.selector)
+    cell = Cell(args.feeder, args.part_time, args.fault_level)
     threading.Thread(target=cell.run, daemon=True).start()
     try:
         serve(cell, args.host, args.port)
