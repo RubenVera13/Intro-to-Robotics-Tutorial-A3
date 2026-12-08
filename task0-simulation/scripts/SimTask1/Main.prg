@@ -114,15 +114,19 @@ Fend
 '---------------- Alignment fixture ----------------
 ' Release the part in the fixture, push it against the fixture walls
 ' with the nozzle, then pick it up again at a known position.
+' The transfer from the infeed is a linear Move, not a Go: Go interpolates the
+' joints, and with a 6-axis arm the wrist (J6) can turn up to a full revolution on
+' the way even though Infeed_Block and Align_Block have the same U. Move keeps the
+' tool orientation constant, so the part arrives without rotating.
 Function AlignToken
 	Print "Aligning token"
-	Go Align_Token +Z(ALIGN_Z) CP
+	Move Align_Token +Z(ALIGN_Z) CP
 	Move Align_Token
 	Off VAC_OUT
 	SimDetach("Align_Token")
 	Move Align_Token +X(5)
 	Move Align_Token +X(5) +Z(5) CP
-	Go Align_Token +Z(5) CP
+	Move Align_Token +Z(5) CP
 	Move Align_Token
 	On VAC_OUT
 	Wait VAC_SETTLE
@@ -132,14 +136,14 @@ Fend
 
 Function AlignBlock
 	Print "Aligning block"
-	Go Align_Block +Z(ALIGN_Z) CP
+	Move Align_Block +Z(ALIGN_Z) CP
 	Move Align_Block
 	Off VAC_OUT
 	SimDetach("Align_Block")
 	Move Align_Block +Y(-5)
 	Move Align_Block +X(5) +Y(-6) CP
 	Move Align_Block +X(5) +Y(-6) +Z(5) CP
-	Go Align_Block +Z(5) CP
+	Move Align_Block +Z(5) CP
 	Move Align_Block
 	On VAC_OUT
 	Wait VAC_SETTLE
