@@ -26,19 +26,19 @@
 <circle cx="232.7" cy="370.7" r="10.0" fill="#e57373" stroke="#333"/>
 <rect x="247.2" y="358.5" width="24.0" height="20.0" fill="#fff176" stroke="#333"/>
 <path d="M 232.7 370.7 h -5 h 10 M 232.7 370.7 v -5 v 10" stroke="#d32f2f" stroke-width="1.2"/>
-<text x="82.7" y="430.7" font-size="11" fill="#b71c1c">Infeed_Token (389.3, 97.3)</text>
+<text x="222.7" y="420.7" font-size="11" fill="#b71c1c">Infeed_Token (389.3, 97.3)</text>
 <path d="M 259.2 368.5 h -5 h 10 M 259.2 368.5 v -5 v 10" stroke="#d32f2f" stroke-width="1.2"/>
-<text x="273.2" y="428.5" font-size="11" fill="#b71c1c">Infeed_Block (391.5, 70.8)</text>
+<text x="223.2" y="432.5" font-size="11" fill="#b71c1c">Infeed_Block (391.5, 70.8)</text>
 <path d="M 72.1 372.5 h -5 h 10 M 72.1 372.5 v -5 v 10" stroke="#d32f2f" stroke-width="1.2"/>
-<text x="12.1" y="436.5" font-size="11" fill="#b71c1c">Align_Token (387.5, 257.9)</text>
+<text x="2.1" y="402.5" font-size="11" fill="#b71c1c">Align_Token (387.5, 257.9)</text>
 <path d="M 98.1 370.1 h -5 h 10 M 98.1 370.1 v -5 v 10" stroke="#d32f2f" stroke-width="1.2"/>
-<text x="68.1" y="450.1" font-size="11" fill="#b71c1c">Align_Block (389.9, 231.9)</text>
+<text x="2.1" y="414.1" font-size="11" fill="#b71c1c">Align_Block (389.9, 231.9)</text>
 <path d="M 176.5 272.7 h -5 h 10 M 176.5 272.7 v -5 v 10" stroke="#d32f2f" stroke-width="1.2"/>
 <text x="206.5" y="276.7" font-size="11" fill="#b71c1c">Tray_Token (487.3, 153.5)</text>
 <path d="M 147.6 333.0 h -5 h 10 M 147.6 333.0 v -5 v 10" stroke="#d32f2f" stroke-width="1.2"/>
-<text x="177.6" y="337.0" font-size="11" fill="#b71c1c">Tray_Block (427.0, 182.4)</text>
+<text x="17.6" y="337.0" font-size="11" fill="#b71c1c">Tray_Block (427.0, 182.4)</text>
 <path d="M 71.3 409.3 h -5 h 10 M 71.3 409.3 v -5 v 10" stroke="#d32f2f" stroke-width="1.2"/>
-<text x="79.3" y="413.3" font-size="11" fill="#b71c1c">Retract_Safe (350.7, 258.7)</text>
+<text x="2.3" y="463.3" font-size="11" fill="#b71c1c">Retract_Safe (350.7, 258.7)</text>
 <path d="M 20 800 v -50 M 20 800 h 50" stroke="black" stroke-width="1.5"/>
 <text x="14" y="745" font-size="12">+X</text>
 <text x="74" y="804" font-size="12">-Y</text>

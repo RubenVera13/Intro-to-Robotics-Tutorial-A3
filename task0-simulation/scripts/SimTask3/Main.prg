@@ -13,7 +13,7 @@
 '   2. picks the part at its centre (with one retry, as in Task 3); the
 '      vacuum sensor confirms the pick, so an empty level is detected,
 '   3. aligns it in the matching fixture (Align_Token / Align_Block),
-'   4. places it in the next VACANT slot of the matching tray column
+'   4. places it in the next VACANT slot of the matching tray row
 '      (Tray_Token / Tray_Block).
 ' Tray status (occupied / vacant) is kept in robot memory bits, so it
 ' survives between runs, and is mirrored in Global Preserve variables,
@@ -22,9 +22,10 @@
 ' At the end a run report and a tray map are printed.
 '
 ' Electrical / HMI layer (electrical/README.md in the repository):
-'   - Operator I/O box: START, STOP (NC), RESET push buttons and an
-'     AUTO/MANUAL selector switch (USE_IO_BOX, USE_MODE_SWITCH)
-'   - Stack light green / yellow / red (USE_LAMPS)
+'   - The lab's operator I/O box (W6/W7 slides): green START, red STOP,
+'     orange RESET, blue AUTO, white MANUAL, and a buzzer (USE_IO_BOX,
+'     USE_BUZZER). Wired to the standard I/O connector as in the course.
+'   - Optional external stack light green / yellow / red (USE_LAMPS)
 '   - Optional compressed-air pressure switch (USE_AIR_SWITCH)
 '   - PC HMI over TCP/IP, port #201 (USE_HMI, electrical/hmi/)
 '   AUTO   = the whole feeder is processed after one START.
@@ -43,12 +44,17 @@
 #define VAC_OUT 8
 ' PLACEHOLDER: input bit of the vacuum pressure sensor (1 = part held)
 #define VAC_IN 13
-' Seconds to wait after switching vacuum
-#define VAC_SETTLE 0.5
+' Seconds to wait after switching vacuum (0.8 s as validated in the lab
+' on 2026-12-10 for Tasks 1 and 2)
+#define VAC_SETTLE 0.8
 ' Seconds to wait for the sensor to confirm a part
 #define VAC_TIMEOUT 1.0
-' Extra Z offset on the retry pick (mm, negative = lower)
-#define RETRY_DZ -0.5
+' Pick slightly below the nominal level so the nozzle seals on the part
+' (mm, negative = lower). Lab 2026-12-10: Task 2 (tall stack) -0.5,
+' Task 1 -1.
+#define PICK_DZ -0.5
+' Z offset of the retry pick (mm, negative = lower)
+#define RETRY_DZ -1.0
 ' Uncomment to run in the RC+ simulator, where the sensor input never
 ' turns on (every pick then counts as successful). Keep ID_BY_SEQUENCE
 ' defined in the simulator.
@@ -102,7 +108,7 @@
 #define PART_BLOCK 2
 
 ' ---- Trays
-' Slots per tray column (the course tray has 3 round + 3 rectangular pockets)
+' Slots per tray row (the course tray has 3 round + 3 rectangular pockets)
 #define TRAY_SLOTS 3
 ' Robot memory bits holding the tray status (1 = occupied):
 ' token slots MEM_TOKEN .. MEM_TOKEN+2, block slots MEM_BLOCK .. MEM_BLOCK+2.
@@ -117,29 +123,43 @@
 ' and only cost time. SIM_RESET_TRAY clears the status instead.)
 ' #define SCAN_TRAY
 
-' ---- Operator I/O box (I/O map and wiring: electrical/README.md)
-' Uncomment when the I/O box is wired. Without the I/O box and without
+' ---- Operator I/O box of the lab (I/O map and wiring: electrical/README.md)
+' Five push buttons and a buzzer (W6/W7 slides "I/O Box Introduce").
+' Uncomment when the box is connected. Without the I/O box and without
 ' the HMI, main runs ONE cycle at once, as before.
 ' #define USE_IO_BOX
-' PLACEHOLDERS: input bits of the buttons (check in the I/O Monitor)
+' Input bits = the course wiring to the remote-control inputs of the
+' standard I/O connector (W6/W7 slides "Remote Control" and "I/O Bus").
+' VERIFY in the I/O Monitor that each button changes this bit.
+' IMPORTANT: Setup > Controller > Configuration > Control Device must be
+' "PC" for this program. With "Remote I/O" the controller itself reacts
+' to these inputs (green starts main, red stops ALL tasks, orange resets),
+' see REMOTE_START below.
 #define BTN_START 0
-#define BTN_RESET 1
-#define BTN_STOP 2
-' Input level of STOP while it is pressed. 0 = normally closed contact
-' (recommended: a broken wire also stops the cycle), 1 = normally open.
-#define STOP_PRESSED 0
-' AUTO/MANUAL selector switch on the I/O box (input = 1 means AUTO).
-' Comment out to select the mode from the PC HMI instead.
-#define USE_MODE_SWITCH
-#define SEL_AUTO 3
-' Optional pressure switch on the compressed-air supply (1 = air OK)
+#define BTN_STOP 4
+#define BTN_AUTO 5
+#define BTN_MANUAL 6
+#define BTN_RESET 7
+' Input level of STOP while it is pressed (1 = normally open button)
+#define STOP_PRESSED 1
+' Buzzer of the I/O box (yellow wire). PLACEHOLDER: output bit the yellow
+' wire is connected to (VAC_OUT is 8; outputs 0-7 are the remote status
+' outputs when Control Device = Remote I/O).
+#define USE_BUZZER
+#define BUZZER_OUT 9
+' Uncomment ONLY if the controller stays in "Remote I/O" mode: the green
+' press that started main then also starts the first cycle.
+' #define REMOTE_START
+' Optional pressure switch on the compressed-air supply (1 = air OK).
+' Input 16 (pin 35) is outside the remote-control inputs 0-7.
 ' #define USE_AIR_SWITCH
-#define AIR_OK_IN 4
-' Optional stack light. PLACEHOLDERS: output bits (VAC_OUT is 8)
+#define AIR_OK_IN 16
+' Optional external stack light (not part of the lab I/O box).
+' PLACEHOLDERS: output bits
 ' #define USE_LAMPS
-#define LAMP_GREEN 9
-#define LAMP_YELLOW 10
-#define LAMP_RED 11
+#define LAMP_GREEN 10
+#define LAMP_YELLOW 11
+#define LAMP_RED 12
 
 ' ---- PC HMI over TCP/IP (electrical/hmi/)
 ' Uncomment to start the HMI server task. Configure port #201 first:
@@ -150,9 +170,6 @@
 ' ---- Derived switches (do not change)
 #ifdef USE_IO_BOX
 #define SUPERVISOR
-#ifdef USE_MODE_SWITCH
-#define MODE_LOCKED
-#endif
 #endif
 #ifdef USE_HMI
 #ifndef SUPERVISOR
@@ -180,13 +197,37 @@
 #define AUTO_SPEED 30
 #define MANUAL_SPEED 10
 
-' ---- Tray slot pitch (mm)
-#define TRAY_PITCH_X -0.05
-#define TRAY_PITCH_Y -30.0
+' ---- Tray slots (same layout and settings as Task 1, run in the lab on
+' 2026-12-10). Slot n = Tray_Token / Tray_Block + n * (PITCH_X, PITCH_Y).
+' Slot 0 is the taught point. Both rows run along X: token slots toward
+' -X (X 487.3, 457.3, 427.3 at Y 153.5), block slots toward +X
+' (X 427.0, 457.0, 487.0 at Y 182.4) with the points of 2026-12-10.
+' If the tray is moved: re-teach Tray_Token and Tray_Block on slot 0 of
+' each row and set the pitch (sign = direction), exactly as in Task 1.
+' Token slot spacing in X (mm per slot)
+#define TOKEN_PITCH_X -30.0
+' Token slot spacing in Y (mm per slot)
+#define TOKEN_PITCH_Y 0.0
+' Block slot spacing in X (mm per slot)
+#define BLOCK_PITCH_X 30.0
+' Block slot spacing in Y (mm per slot)
+#define BLOCK_PITCH_Y 0.0
+' Z offset of the tray scan touch-down (mm, negative = lower). The tray
+' points are taught with a part on the nozzle, so at the taught Z the
+' nozzle just touches the top of a part already in the slot; go a little
+' lower so the cup seals (same idea as PICK_DZ).
+#define TRAY_SCAN_DZ -0.5
 
 ' ---- Motion
 #define CLEAR_Z 50
 #define ALIGN_Z 20
+' Linear speed (mm/s) and linear acceleration (mm/s2). The low AccelS
+' is the Task 2 lab value (2026-12-10): less vibration of the table.
+#define NORMAL_SPEEDS 500
+#define NORMAL_ACCELS 800
+' Linear acceleration during the alignment push (Tasks 1 and 2 lab value,
+' so the token does not bounce in the fixture)
+#define PUSH_ACCELS 5000
 
 ' ---- Simulation switches (Task 0 video). THIS COPY IS FOR THE RC+ SIMULATOR.
 ' The lab program is in task3b-sorting-by-type/Sorting; do not copy this file to the lab USB.
@@ -203,6 +244,8 @@
 Global String HeldObj$
 Global Integer NToken, NBlock, NMissing
 Global Integer gState, gLevel
+' Number of short buzzer beeps still to play (IoTask)
+Global Integer gBeeps
 ' Loading order in use (PART_SEQ at start, changed by the HMI)
 Global String gSeq$
 ' Kept by the controller across power-off (bClearGlobalPreserves=False):
@@ -223,8 +266,9 @@ Function main
 	MemOff MEM_REQ_RESET
 	MemOff MEM_FAULT
 	MemOff MEM_RUNNING
-	' Default mode AUTO; the selector switch (IoTask) or the HMI changes it
+	' Default mode AUTO; the blue / white buttons or the HMI change it
 	MemOn MEM_MODE_AUTO
+	gBeeps = 0
 	gState = ST_IDLE
 	gLevel = -1
 	gSeq$ = PART_SEQ
@@ -243,6 +287,11 @@ Function main
 #endif
 
 	Go Retract_Safe
+
+#ifdef REMOTE_START
+	' The green button started main through the controller: run at once
+	MemOn MEM_REQ_START
+#endif
 
 Supervisor:
 	Do
@@ -353,6 +402,7 @@ Function RunCycle
 	Print "Task 3 cycle time: ", Tmr(0), " s"
 #endif
 	Print "================================="
+	gBeeps = 1
 	MemOff MEM_RUNNING
 	gState = ST_IDLE
 Fend
@@ -417,8 +467,8 @@ Function ApplyModeSpeed
 		Speed AUTO_SPEED
 		Accel AUTO_SPEED, AUTO_SPEED
 	EndIf
-	SpeedS 500
-	AccelS 5000
+	SpeedS NORMAL_SPEEDS
+	AccelS NORMAL_ACCELS
 Fend
 
 '---------------- Self-diagnosis and unexpected issues ----------------
@@ -464,18 +514,26 @@ Function CheckRecovery
 	PrintTrayMap
 Fend
 
-'---------------- I/O box and stack light task ----------------
+'---------------- I/O box, buzzer and stack light task ----------------
 ' Runs in parallel with main (Xqt). Latches button presses into memory
-' request bits, reads the AUTO/MANUAL selector and drives the stack light:
-'   yellow steady  = ready, AUTO      yellow blinking = ready, MANUAL
-'   green steady   = running          green blinking  = MANUAL, waiting for START
-'   green + yellow = stop requested   red blinking    = fault, press RESET
+' request bits, sets the mode and drives the buzzer (and the optional
+' stack light). Buzzer: 1 beep = AUTO selected or cycle finished,
+' 2 beeps = MANUAL selected, 3 beeps every 2 s = fault, press RESET.
+' Stack light: yellow = ready (blinking in MANUAL), green = running
+' (blinking: MANUAL, waiting for START), green + yellow = stop requested,
+' red blinking = fault.
 Function IoTask
-	Integer tick, blink, prevStart, prevReset
+	Integer tick, blink, prevStart, prevReset, prevAuto, prevMan
+	Integer bzTimer, bzOn, faultTick
 
 	tick = 0
 	prevStart = 0
 	prevReset = 0
+	prevAuto = 0
+	prevMan = 0
+	bzTimer = 0
+	bzOn = 0
+	faultTick = 0
 #ifdef USE_LAMPS
 	' Lamp test at start-up (self-diagnosis of the outputs)
 	On LAMP_GREEN
@@ -486,13 +544,15 @@ Function IoTask
 	Off LAMP_YELLOW
 	Off LAMP_RED
 #endif
+	' Buzzer test at start-up
+	gBeeps = 1
 	Do
 		tick = tick + 1
 		If tick >= 20 Then tick = 0
 		If tick < 10 Then blink = 1 Else blink = 0
 
 #ifdef USE_IO_BOX
-		' Rising edge of START and RESET
+		' Rising edges of START, RESET, AUTO and MANUAL
 		If Sw(BTN_START) = 1 Then
 			If prevStart = 0 Then MemOn MEM_REQ_START
 			prevStart = 1
@@ -505,15 +565,52 @@ Function IoTask
 		Else
 			prevReset = 0
 		EndIf
-		' STOP is level-triggered (a held or broken NC button keeps stopping)
-		If Sw(BTN_STOP) = STOP_PRESSED Then MemOn MEM_REQ_STOP
-#ifdef USE_MODE_SWITCH
-		If Sw(SEL_AUTO) = 1 Then
-			MemOn MEM_MODE_AUTO
+		If Sw(BTN_AUTO) = 1 Then
+			If prevAuto = 0 Then
+				MemOn MEM_MODE_AUTO
+				gBeeps = 1
+			EndIf
+			prevAuto = 1
 		Else
-			MemOff MEM_MODE_AUTO
+			prevAuto = 0
 		EndIf
+		If Sw(BTN_MANUAL) = 1 Then
+			If prevMan = 0 Then
+				MemOff MEM_MODE_AUTO
+				gBeeps = 2
+			EndIf
+			prevMan = 1
+		Else
+			prevMan = 0
+		EndIf
+		' STOP is level-triggered (a held button keeps stopping)
+		If Sw(BTN_STOP) = STOP_PRESSED Then MemOn MEM_REQ_STOP
 #endif
+
+		' Fault: 3 beeps every 2 s until RESET
+		If gState = ST_FAULT Then
+			faultTick = faultTick + 1
+			If faultTick >= 80 Then
+				faultTick = 0
+				If gBeeps = 0 Then gBeeps = 3
+			EndIf
+		Else
+			faultTick = 79
+		EndIf
+
+		' Buzzer sequencer: 150 ms on, 150 ms off per beep
+		If bzTimer > 0 Then
+			bzTimer = bzTimer - 1
+		ElseIf bzOn = 1 Then
+			bzOn = 0
+			bzTimer = 6
+		ElseIf gBeeps > 0 Then
+			gBeeps = gBeeps - 1
+			bzOn = 1
+			bzTimer = 6
+		EndIf
+#ifdef USE_BUZZER
+		If bzOn = 1 Then On BUZZER_OUT Else Off BUZZER_OUT
 #endif
 
 #ifdef USE_LAMPS
@@ -603,16 +700,14 @@ Function HmiCommand(cmd$ As String)
 			Print #201, "ERR BUSY"
 		EndIf
 	ElseIf c$ = "AUTO" Or c$ = "MANUAL" Then
-#ifdef MODE_LOCKED
-		Print #201, "ERR MODE_LOCKED_BY_SELECTOR"
-#else
 		If c$ = "AUTO" Then
 			MemOn MEM_MODE_AUTO
+			gBeeps = 1
 		Else
 			MemOff MEM_MODE_AUTO
+			gBeeps = 2
 		EndIf
 		Print #201, "OK ", c$
-#endif
 	ElseIf Left$(c$, 4) = "SEQ " Then
 		HmiSetSequence(Mid$(c$, 5, 99))
 	ElseIf c$ = "STATUS" Then
@@ -753,8 +848,8 @@ Function PartFromSequence(level As Integer) As Integer
 Fend
 
 '---------------- Tray status in robot memory ----------------
-' Returns the first vacant slot of a tray column. Stops before picking
-' if the column is full, so the part stays in the feeder.
+' Returns the first vacant slot of a tray row. Stops before picking
+' if the row is full, so the part stays in the feeder.
 Function FreeSlot(memBase As Integer, kind$ As String) As Integer
 	Integer i
 	For i = 0 To TRAY_SLOTS - 1
@@ -810,13 +905,13 @@ Function ScanTray
 	Integer i
 	Print "Scanning tray..."
 	For i = 0 To TRAY_SLOTS - 1
-		P_PROBE = Tray_Token +X(TRAY_PITCH_X * i) +Y(TRAY_PITCH_Y * i)
+		P_PROBE = Tray_Token +X(TOKEN_PITCH_X * i) +Y(TOKEN_PITCH_Y * i)
 		If ProbeAt() Then
 			SetSlot(MEM_TOKEN, i, 1)
 		Else
 			SetSlot(MEM_TOKEN, i, 0)
 		EndIf
-		P_PROBE = Tray_Block +X(TRAY_PITCH_X * i) +Y(TRAY_PITCH_Y * i)
+		P_PROBE = Tray_Block +X(BLOCK_PITCH_X * i) +Y(BLOCK_PITCH_Y * i)
 		If ProbeAt() Then
 			SetSlot(MEM_BLOCK, i, 1)
 		Else
@@ -828,7 +923,7 @@ Fend
 ' Vacuum touch at point P_PROBE: True if the sensor reaches vacuum.
 Function ProbeAt() As Boolean
 	Go P_PROBE +Z(ALIGN_Z) CP
-	Move P_PROBE +Z(PROBE_DZ)
+	Move P_PROBE +Z(TRAY_SCAN_DZ)
 	On VAC_OUT
 	Wait Sw(VAC_IN) = 1, PROBE_TIMEOUT
 	If TW = True Then
@@ -895,7 +990,7 @@ Function PickPart(level As Integer, kind As Integer) As Boolean
 
 	PickPart = False
 	For attempt = 1 To 2
-		If attempt = 1 Then dz = 0 Else dz = RETRY_DZ
+		If attempt = 1 Then dz = PICK_DZ Else dz = RETRY_DZ
 		Print "Picking level ", level, ", attempt ", attempt
 		Go INFEED_MIXED :U(u) +Z(CLEAR_Z + level * PART_H) CP
 		Move INFEED_MIXED :U(u) +Z(level * PART_H + dz)
@@ -918,17 +1013,27 @@ Function PickPart(level As Integer, kind As Integer) As Boolean
 	NMissing = NMissing + 1
 Fend
 
-'---------------- Alignment fixture (from Task 3) ----------------
+'---------------- Alignment fixture ----------------
+' Push sequences of Task 2 as run on the real robot on 2026-12-10
+' (20 parts without a failure): release the part in the fixture, wait
+' briefly, push it against the fixture walls at PUSH_ACCELS, then pick
+' it up again at a known position. Entered with Move (not Go) from the
+' pick retract, as in Task 1 (a Go turned the block in the PTP path).
+' Blocks keep the infeed U angle (:U(CU(Infeed_Block))), the angle
+' PickPart uses for blocks.
 Function AlignToken
 	Print "Aligning token"
-	Go Align_Token +Z(ALIGN_Z) CP
-	Move Align_Token
+	Move Align_Token +Z(ALIGN_Z) CP
+	Move Align_Token +Y(1) +X(-3)
 	Off VAC_OUT
 	SimDetach("Align_Token")
-	Move Align_Token +X(5)
-	Move Align_Token +X(5) +Z(5) CP
-	Go Align_Token +Z(5) CP
-	Move Align_Token
+	Wait 0.2
+	AccelS PUSH_ACCELS
+	Move Align_Token +X(6)
+	Move Align_Token +X(5) +Z(3) CP
+	Move Align_Token +Z(8) CP
+	Move Align_Token +Z(-2) +X(-1)
+	AccelS NORMAL_ACCELS
 	On VAC_OUT
 	Wait VAC_SETTLE
 	SimAttach(HeldObj$)
@@ -937,40 +1042,42 @@ Fend
 
 Function AlignBlock
 	Print "Aligning block"
-	Go Align_Block +Z(ALIGN_Z) CP
-	Move Align_Block
+	Move Align_Block :U(CU(Infeed_Block)) +Z(ALIGN_Z) CP
+	Move Align_Block :U(CU(Infeed_Block)) +X(-8) +Z(2) +Y(2)
 	Off VAC_OUT
 	SimDetach("Align_Block")
-	Move Align_Block +Y(-5)
-	Move Align_Block +X(5) +Y(-6) CP
-	Move Align_Block +X(5) +Y(-6) +Z(5) CP
-	Go Align_Block +Z(5) CP
-	Move Align_Block
+	AccelS PUSH_ACCELS
+	Move Align_Block :U(CU(Infeed_Block)) +Y(-5) +Z(-7)
+	Move Align_Block :U(CU(Infeed_Block)) +X(8) +Y(-8) CP
+	Move Align_Block :U(CU(Infeed_Block)) +X(8) +Y(-8) +Z(5) CP
+	Move Align_Block :U(CU(Infeed_Block)) +Z(5) CP
+	Move Align_Block :U(CU(Infeed_Block))
+	AccelS NORMAL_ACCELS
 	On VAC_OUT
 	Wait VAC_SETTLE
 	SimAttach(HeldObj$)
-	Move Align_Block +Z(ALIGN_Z) CP
+	Move Align_Block :U(CU(Infeed_Block)) +Z(ALIGN_Z) CP
 Fend
 
-'---------------- Trays (one counter per column) ----------------
+'---------------- Trays (one counter per row) ----------------
 Function PlaceToken(slot As Integer)
 	Print "Placing token in tray slot ", slot
-	Go Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(ALIGN_Z) CP
-	Move Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot)
+	Go Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot) +Z(ALIGN_Z) CP
+	Move Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot)
 	Off VAC_OUT
 	SimDetach("Tray_Token slot " + LTrim$(Str$(slot)))
 	Wait VAC_SETTLE
-	Move Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(CLEAR_Z) CP
+	Move Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot) +Z(CLEAR_Z) CP
 Fend
 
 Function PlaceBlock(slot As Integer)
 	Print "Placing block in tray slot ", slot
-	Go Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(ALIGN_Z) CP
-	Move Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot)
+	Go Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot) +Z(ALIGN_Z) CP
+	Move Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot)
 	Off VAC_OUT
 	SimDetach("Tray_Block slot " + LTrim$(Str$(slot)))
 	Wait VAC_SETTLE
-	Move Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(CLEAR_Z) CP
+	Move Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot) +Z(CLEAR_Z) CP
 Fend
 
 '---------------- Simulation helpers (Task 0) ----------------
@@ -994,9 +1101,4 @@ Function SimDetach(where$ As String)
 #ifdef SIM_OBJECTS
 	' >>> SimSet line that releases HeldObj$ goes here <<<
 #endif
-Fend
-
-' Object name of a part, as in task0-simulation/layout/layout-objects.csv
-Function PartName$(prefix$ As String, n As Integer) As String
-	PartName$ = prefix$ + LTrim$(Str$(n))
 Fend

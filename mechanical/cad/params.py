@@ -61,7 +61,7 @@ ALIGN_THICK = 10.0        # plate thickness, same as the official fixture
 
 # ---- Sorting tray: printed copy of the official "Part Rack" -----------------
 TRAY_SLOTS = 3            # matches TRAY_SLOTS in Sorting/Main.prg
-TRAY_PITCH = 30.0         # Part Rack: 30 +/-0.02 (= TRAY_PITCH_Y in Sorting/Main.prg)
+TRAY_PITCH = 30.0         # Part Rack: 30 +/-0.02 (= |TOKEN_PITCH_X|, |BLOCK_PITCH_X| in Sorting/Main.prg)
 TRAY_ROW_PITCH = 30.0     # Part Rack: token row to block row, 30 +/-0.02
 TRAY_THICK = 10.0         # Part Rack: 10 +/-0.1
 TRAY_POCKET_DEPTH = 4.0   # Part Rack: 6 +/-0.02 dimension read as the floor thickness (VERIFY)
