@@ -18,7 +18,7 @@
 ' Output bit that switches the vacuum on/off
 #define VAC_OUT 8
 ' Seconds to wait after switching vacuum
-#define VAC_SETTLE 0.5
+#define VAC_SETTLE 0.8
 
 ' ---- Parts
 ' Tokens in the infeed stack (levels 0..N-1)
@@ -26,9 +26,9 @@
 ' Blocks in the infeed stack (levels 0..N-1)
 #define N_BLOCKS 10
 ' Token thickness (mm). Measure 10 stacked tokens and divide by 10.
-#define TOKEN_H 6.0
+#define TOKEN_H 6
 ' Block thickness (mm). Measure 10 stacked blocks and divide by 10.
-#define BLOCK_H 6.0
+#define BLOCK_H 6
 
 ' ---- Stack
 ' Position of the bottom part of the stack. Default: the first tray slot.
@@ -46,7 +46,7 @@
 #define TALL_SPEEDS 25
 ' Release this far above the computed stack top (mm). Absorbs a small
 ' accumulated thickness error instead of pressing on the stack.
-#define RELEASE_GAP 0.3
+#define RELEASE_GAP 1.5
 
 ' ---- Motion
 ' Approach / retract height above a target (mm)
@@ -74,10 +74,10 @@ Function main
 
 	Motor On
 	Power High              ' Use Power Low for the first run after re-teaching points
-	Speed 30
-	Accel 30, 30
+	Speed 70
+	Accel 50, 50
 	SpeedS NORMAL_SPEEDS
-	AccelS 5000
+	AccelS 800
 	Tool TOOL_NOZZLE
 	Off VAC_OUT
 
@@ -188,7 +188,7 @@ Function PickToken(level As Integer)
 	Print "Picking token from infeed, level ", level
 	Move Here :Z(TravelZ)
 	Go Infeed_Token :Z(TravelZ)
-	Move Infeed_Token +Z(level * TOKEN_H)
+	Move Infeed_Token +Z(level * TOKEN_H - 0.5)
 	On VAC_OUT
 	Wait VAC_SETTLE
 	SimAttach(PartName$("T2_Token", level + 1))
@@ -199,7 +199,7 @@ Function PickBlock(level As Integer)
 	Print "Picking block from infeed, level ", level
 	Move Here :Z(TravelZ)
 	Go Infeed_Block :Z(TravelZ)
-	Move Infeed_Block +Z(level * BLOCK_H)
+	Move Infeed_Block +Z(level * BLOCK_H - 0.5)
 	On VAC_OUT
 	Wait VAC_SETTLE
 	SimAttach(PartName$("T2_Block", level + 1))
@@ -212,37 +212,40 @@ Fend
 ' Entered and left at TravelZ.
 Function AlignToken
 	Print "Aligning token"
-	Go Align_Token :Z(TravelZ)
 	Move Align_Token +Z(ALIGN_Z) CP
-	Move Align_Token
+	Move Align_Token +Y(1) +X(-3)
 	Off VAC_OUT
 	SimDetach("Align_Token")
-	Move Align_Token +X(5)
-	Move Align_Token +X(5) +Z(5) CP
-	Go Align_Token +Z(5) CP
-	Move Align_Token
+	Wait 0.2
+	AccelS 5000
+	Move Align_Token +X(6)
+	Move Align_Token +X(5) +Z(3) CP
+	Move Align_Token +Z(8) CP
+	Move Align_Token +Z(-2) +X(-1)
+	AccelS 800
 	On VAC_OUT
 	Wait VAC_SETTLE
 	SimAttach(HeldObj$)
-	Move Align_Token :Z(TravelZ)
+	Move Align_Token +Z(ALIGN_Z) CP
 Fend
 
 Function AlignBlock
 	Print "Aligning block"
-	Go Align_Block :Z(TravelZ)
-	Move Align_Block +Z(ALIGN_Z) CP
-	Move Align_Block
+	Move Align_Block :U(CU(Infeed_Block)) +Z(ALIGN_Z) CP
+	Move Align_Block :U(CU(Infeed_Block)) +X(-8) +Z(2) +Y(2)
 	Off VAC_OUT
 	SimDetach("Align_Block")
-	Move Align_Block +Y(-5)
-	Move Align_Block +X(5) +Y(-6) CP
-	Move Align_Block +X(5) +Y(-6) +Z(5) CP
-	Go Align_Block +Z(5) CP
-	Move Align_Block
+	AccelS 5000
+	Move Align_Block :U(CU(Infeed_Block)) +Y(-5) +Z(-7)
+	Move Align_Block :U(CU(Infeed_Block)) +X(8) +Y(-8) CP
+	Move Align_Block :U(CU(Infeed_Block)) +X(8) +Y(-8) +Z(5) CP
+	Move Align_Block :U(CU(Infeed_Block)) +Z(5) CP
+	Move Align_Block :U(CU(Infeed_Block))
+	AccelS 800
 	On VAC_OUT
 	Wait VAC_SETTLE
 	SimAttach(HeldObj$)
-	Move Align_Block :Z(TravelZ)
+	Move Align_Block :U(CU(Infeed_Block)) +Z(ALIGN_Z) CP
 Fend
 
 '---------------- Reach check (main1) ----------------

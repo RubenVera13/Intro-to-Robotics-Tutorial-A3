@@ -4,8 +4,8 @@ Three complete RC+ projects, one per task, for the **RC+ Simulator only**. Each 
 
 | Project | Based on | Entry point | Changes from the lab program |
 |---|---|---|---|
-| [`SimTask1/`](SimTask1/) | `task1-pick-and-place/PickPlace` (current version: tray slots along X, `TOKEN_PITCH_X` −30, `BLOCK_PITCH_X` +30) | `main` | Step captions, cycle timer, `SimAttach` / `SimDetach` hooks |
-| [`SimTask2/`](SimTask2/) | `task2-stacking/Stacking` from PR #2 (10 + 10 parts) | `main1` (reach check), then `main` | Same additions |
+| [`SimTask1/`](SimTask1/) | `task1-pick-and-place/PickPlace` (lab version of 2026-12-10: tray slots along X, −30 / +30 mm) | `main` | Step captions, cycle timer, `SimAttach` / `SimDetach` hooks |
+| [`SimTask2/`](SimTask2/) | `task2-stacking/Stacking` (lab version of 2026-12-10, 10 + 10 parts) | `main1` (reach check), then `main` | Same additions |
 | [`SimTask3/`](SimTask3/) | `task3b-sorting-by-type/Sorting` (PR #7 version: I/O box, modes, recovery, HMI; identification by declared order) | `main` | `SIM_NO_SENSOR` on, `SCAN_TRAY` off, `SIM_RESET_TRAY` (clears the tray status, memory bits and preserved copy, at start so the run can be repeated), plus the same additions. `ID_BY_SEQUENCE` is already the default; `USE_IO_BOX` and `USE_HMI` stay off, so `main` runs one cycle at once |
 
 **Never copy these projects to the lab USB.** On the real robot the switches would ignore the vacuum sensor and the probe result.
@@ -19,7 +19,7 @@ Three complete RC+ projects, one per task, for the **RC+ Simulator only**. Each 
 | `SIM_RESET_TRAY` (Task 3) | on | `ResetTray` at start |
 | `PART_SEQ` (Task 3) | `"BTTBTB"` | Must match the parts placed in the Task 3 layout (bottom first) |
 
-Speed: the programs keep the lab values (`Power High`, `Speed 30`, `SpeedS 500`), so the cycle time printed in the simulator is an estimate of the real one. Speed the footage up in the video editor, not in the program.
+Speed: the programs keep the lab values validated on 2026-12-10 (Task 1: `Speed 100`, `SpeedS 2000`; Task 2: `Speed 70`, `SpeedS 500`, `AccelS 800`), so the cycle time printed in the simulator is an estimate of the real one. Speed the footage up in the video editor, not in the program.
 
 ## Running
 
