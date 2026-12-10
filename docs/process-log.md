@@ -18,6 +18,21 @@ One entry per session. Record what was done, the values changed and the problems
 - New entry `main1`: reach check of the highest positions at low power.
 - To do in the lab: measure 10 stacked parts ÷ 10 for `TOKEN_H` / `BLOCK_H`; run `main1`.
 
+## 2026-12-10: Lab session, Tasks 1 and 2 validated on the robot
+**Robot:** Epson C3-A600S, RC180 controller, RC+ 5.4.7. Task 1 (3 + 3 parts) and Task 2 (10 + 10 stack) both ran to completion. The `Main.prg` files in `task1-pick-and-place/PickPlace` and `task2-stacking/Stacking` are the versions that ran today.
+
+Fixes made in the lab:
+- **Points re-taught with Tool 1 active.** `TLSet(1)` has W = 180, so points taught with Tool 0 did not match the nozzle TCP used by the programs (`Tool TOOL_NOZZLE`).
+- **`Retract_Safe` re-taught nozzle-down.**
+- **Pick height offset:** the pick goes slightly below the nominal infeed level so the nozzle seals on the part, including the bottom part (Task 1: `-1` mm, Task 2: `-0.5` mm in `PickToken` / `PickBlock`).
+- **`VAC_SETTLE` raised** from 0.5 s to 0.8 s for a reliable grip and release.
+- **Alignment push:** new push sequence with a short `Wait 0.2` after vacuum off and a lower `AccelS 5000` during the push, so the token no longer bounces in the fixture. Blocks keep the infeed U angle (`:U(CU(Infeed_Block))`) in the fixture.
+- **`RELEASE_GAP` raised** from 0.3 mm to 1.5 mm (Task 2) so the nozzle no longer presses on the stack.
+- **Lower accelerations in Task 2** (`Speed 70`, `Accel 50, 50`, `AccelS 800`) to reduce vibration of the table and the stack.
+- `TOKEN_H` / `BLOCK_H` set to 6 mm.
+
+Still to do: copy the re-taught `Points.pts` from the lab PC into the repository (all project folders) and update the point table in `docs/workcell-setup.md`.
+
 ## Lab session 1: _(date)_
 **Goal:** calibrate, run Task 1 and Task 2.
 - [ ] Verify the Tool 1 offset of the vacuum nozzle

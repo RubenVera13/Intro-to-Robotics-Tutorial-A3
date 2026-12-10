@@ -18,4 +18,4 @@ Infeed level `n` is at `Infeed_* +Z(n × part height)`; level 0 is the taught (b
 - Number of parts is explicit (`N_TOKENS = 3`). The demo's `Tokens = 2` with `For … To 0` also picked 3 parts, but less clearly.
 
 ## Test results
-_(fill in after lab session 1: cycle time, misplacements, corrections)_
+**2026-12-10, Epson C3-A600S / RC180:** 3 tokens and 3 blocks placed on the real robot with the current `Main.prg`. Lab values: `VAC_SETTLE` 0.8 s, `TOKEN_H` / `BLOCK_H` 6 mm, `Speed 100`, `SpeedS 2000`, `AccelS 15000` (5000 during the token alignment push), pick 1 mm below the nominal infeed level. The tray offsets are written as literals (−30 / +30 mm per slot) in `PlaceToken` / `PlaceBlock`. Details in the [process log](../docs/process-log.md#2026-12-10-lab-session-tasks-1-and-2-validated-on-the-robot).

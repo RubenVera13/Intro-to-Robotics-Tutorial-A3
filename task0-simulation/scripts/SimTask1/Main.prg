@@ -7,42 +7,23 @@
 '==============================================================
 
 ' ---- Cell configuration (verify in the lab, see docs/workcell-setup.md)
-' Tool number of the vacuum nozzle TCP (Robot Manager > Tools)
-#define TOOL_NOZZLE 1
-' Output bit that switches the vacuum on/off
-#define VAC_OUT 8
-' Seconds to wait after switching vacuum
-#define VAC_SETTLE 0.5
+#define TOOL_NOZZLE 1    ' Tool number of the vacuum nozzle TCP (Robot Manager > Tools)
+#define VAC_OUT 8          ' Output bit that switches the vacuum on/off
+#define VAC_SETTLE 0.8     ' Seconds to wait after switching vacuum
 
 ' ---- Parts
-' Tokens in the infeed stack (levels 0..N-1)
-#define N_TOKENS 3
-' Blocks in the infeed stack (levels 0..N-1)
-#define N_BLOCKS 3
-' Token thickness (mm)
-#define TOKEN_H 6.0
-' Block thickness (mm)
-#define BLOCK_H 6.0
+#define N_TOKENS 3         ' Tokens in the infeed stack (levels 0..N-1)
+#define N_BLOCKS 3         ' Blocks in the infeed stack (levels 0..N-1)
+#define TOKEN_H 6        ' Token thickness (mm)
+#define BLOCK_H 6        ' Block thickness (mm)
 
 ' ---- Motion
-' Approach / retract height above a target (mm)
-#define CLEAR_Z 50
-' Approach height above the alignment fixture (mm)
-#define ALIGN_Z 20
-' Tray slots: consecutive parts are placed along the X axis.
-' Slot n = Tray_Token / Tray_Block + n * (PITCH_X, PITCH_Y). Slot 0 is the taught point.
-' The sign sets the direction (+X or -X). The two rows have their own pitch so that
-' the token row and the block row do not run into each other: with the demo points
-' the block row starts only 33 mm from the token row in +X.
-' Token slot spacing in X (mm per slot)
-#define TOKEN_PITCH_X -30.0
-' Token slot drift in Y (mm per slot), normally 0
-#define TOKEN_PITCH_Y 0.0
-' Block slot spacing in X (mm per slot)
-#define BLOCK_PITCH_X 30.0
-' Block slot drift in Y (mm per slot), normally 0
-#define BLOCK_PITCH_Y 0.0
-
+#define CLEAR_Z 50         ' Approach / retract height above a target (mm)
+#define ALIGN_Z 20         ' Approach height above the alignment fixture (mm)
+#define TOKEN_PITCH_X -30.0 ' Tray slot spacing in X (mm per slot)
+#define TOKEN_PITCH_Y 0.0  ' Tray slot spacing in Y (mm per slot)
+#define BLOCK_PITCH_X 30.0 ' Tray slot spacing in X (mm per slot)
+#define BLOCK_PITCH_Y 0.0  ' Tray slot spacing in Y (mm per slot)
 ' ---- Simulation switches (Task 0 video). THIS COPY IS FOR THE RC+ SIMULATOR.
 ' The lab program is in task1-pick-and-place/PickPlace; do not copy this file to the lab USB.
 ' Prints step captions and the cycle time in the Run window
@@ -53,16 +34,15 @@
 ' #define SIM_OBJECTS
 
 Global String HeldObj$
-
 Function main
 	Integer level
 
 	Motor On
-	Power High              ' Use Power Low for the first run after re-teaching points
-	Speed 30
-	Accel 30, 30
-	SpeedS 500
-	AccelS 5000
+	Power High ' Use Power Low for the first run after re-teaching points
+	Speed 100
+	Accel 100, 100
+	SpeedS 2000
+	AccelS 15000
 	Tool TOOL_NOZZLE
 	Off VAC_OUT
 
@@ -94,7 +74,7 @@ Fend
 Function PickToken(level As Integer)
 	Print "Picking token from infeed, level ", level
 	Go Infeed_Token +Z(CLEAR_Z + level * TOKEN_H) CP
-	Move Infeed_Token +Z(level * TOKEN_H)
+	Move Infeed_Token +Z(level * TOKEN_H - 1)
 	On VAC_OUT
 	Wait VAC_SETTLE
 	SimAttach(PartName$("T1_Token", level + 1))
@@ -104,7 +84,7 @@ Fend
 Function PickBlock(level As Integer)
 	Print "Picking block from infeed, level ", level
 	Go Infeed_Block +Z(CLEAR_Z + level * BLOCK_H) CP
-	Move Infeed_Block +Z(level * BLOCK_H)
+	Move Infeed_Block +Z(level * BLOCK_H - 1)
 	On VAC_OUT
 	Wait VAC_SETTLE
 	SimAttach(PartName$("T1_Block", level + 1))
@@ -116,14 +96,17 @@ Fend
 ' with the nozzle, then pick it up again at a known position.
 Function AlignToken
 	Print "Aligning token"
-	Go Align_Token +Z(ALIGN_Z) CP
-	Move Align_Token
+	Move Align_Token +Z(ALIGN_Z) CP
+	Move Align_Token +Y(1) +X(-4)
 	Off VAC_OUT
 	SimDetach("Align_Token")
-	Move Align_Token +X(5)
-	Move Align_Token +X(5) +Z(5) CP
-	Go Align_Token +Z(5) CP
-	Move Align_Token
+	Wait 0.2
+	AccelS 5000
+	Move Align_Token +X(7)
+	Move Align_Token +X(5) +Z(3) CP
+	Move Align_Token +Z(8) CP
+	Move Align_Token +Z(-2) +X(-1)
+	AccelS 15000
 	On VAC_OUT
 	Wait VAC_SETTLE
 	SimAttach(HeldObj$)
@@ -132,40 +115,39 @@ Fend
 
 Function AlignBlock
 	Print "Aligning block"
-	Go Align_Block +Z(ALIGN_Z) CP
-	Move Align_Block
+	Move Align_Block :U(CU(Infeed_Block)) +Z(ALIGN_Z) CP
+	Move Align_Block :U(CU(Infeed_Block)) +X(-4) +Z(2)
 	Off VAC_OUT
 	SimDetach("Align_Block")
-	Move Align_Block +Y(-5)
-	Move Align_Block +X(5) +Y(-6) CP
-	Move Align_Block +X(5) +Y(-6) +Z(5) CP
-	Go Align_Block +Z(5) CP
-	Move Align_Block
+	Move Align_Block :U(CU(Infeed_Block)) +Y(-5) +Z(-7)
+	Move Align_Block :U(CU(Infeed_Block)) +X(8) +Y(-8) CP
+	Move Align_Block :U(CU(Infeed_Block)) +X(8) +Y(-8) +Z(5) CP
+	Move Align_Block :U(CU(Infeed_Block)) +Z(5) CP
+	Move Align_Block :U(CU(Infeed_Block))
 	On VAC_OUT
 	Wait VAC_SETTLE
 	SimAttach(HeldObj$)
-	Move Align_Block +Z(ALIGN_Z) CP
+	Move Align_Block :U(CU(Infeed_Block)) +Z(ALIGN_Z) CP
 Fend
 
-'---------------- Tray ----------------
 Function PlaceToken(slot As Integer)
 	Print "Placing token in tray slot ", slot
-	Go Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot) +Z(ALIGN_Z) CP
-	Move Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot)
+	Go Tray_Token +X(-30.0 * slot) +Z(ALIGN_Z) CP
+	Move Tray_Token +X(-30.0 * slot)
 	Off VAC_OUT
 	SimDetach("Tray_Token slot " + LTrim$(Str$(slot)))
 	Wait VAC_SETTLE
-	Move Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot) +Z(CLEAR_Z) CP
+	Move Tray_Token +X(-30.0 * slot) +Z(CLEAR_Z) CP
 Fend
 
 Function PlaceBlock(slot As Integer)
 	Print "Placing block in tray slot ", slot
-	Go Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot) +Z(ALIGN_Z) CP
-	Move Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot)
+	Go Tray_Block +X(30.0 * slot) +Z(ALIGN_Z) CP
+	Move Tray_Block +X(30.0 * slot)
 	Off VAC_OUT
 	SimDetach("Tray_Block slot " + LTrim$(Str$(slot)))
 	Wait VAC_SETTLE
-	Move Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot) +Z(CLEAR_Z) CP
+	Move Tray_Block +X(30.0 * slot) +Z(CLEAR_Z) CP
 Fend
 
 '---------------- Simulation helpers (Task 0) ----------------
