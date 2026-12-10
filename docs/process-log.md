@@ -31,7 +31,7 @@ Fixes made in the lab:
 - **Lower accelerations in Task 2** (`Speed 70`, `Accel 50, 50`, `AccelS 800`) to reduce vibration of the table and the stack.
 - `TOKEN_H` / `BLOCK_H` set to 6 mm.
 
-Still to do: copy the re-taught `Points.pts` from the lab PC into the repository (all project folders) and update the point table in `docs/workcell-setup.md`.
+After the session: the re-taught `Points.pts` (Tool 1) was copied into every task project and the Task 0 sim projects, `docs/workcell-setup.md` (point table, reach check) and the Task 0 layout (`make_layout.py`) were updated. Task 1 tray offsets use `TOKEN_PITCH_X/Y` / `BLOCK_PITCH_X/Y` again (same −30 / +30 mm), so at the exam only the two tray points and these settings change.
 
 ## Lab session 1: _(date)_
 **Goal:** calibrate, run Task 1 and Task 2.

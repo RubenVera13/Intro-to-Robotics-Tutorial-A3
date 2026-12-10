@@ -14,7 +14,7 @@ This sheet describes every object to place in the Epson RC+ Simulator for the Ta
 | Robot model | **Epson C3-A600S** (ProSix C3, 6-axis, 600 mm), the lab robot, on an RC180 controller (RC+ 5.0 v5.4.7). Select it when adding the virtual controller; if the list only offers the C3 family without the brake suffix, pick the C3 600 mm standard (S) model | Confirmed from the model plate, 2026-12-06 |
 | Robot base | World origin (0, 0, 0), no rotation. Z = 0 is the plane the points are taught in | |
 | Tool 1 (nozzle TCP) | Copy the Tool 1 values of the lab controller (**Robot Manager > Tools**) | **MEASURE**; the programs use `Tool 1` (`TOOL_NOZZLE`) |
-| Points | Each simulation project in [`../scripts/`](../scripts/) already contains the shared `Points.pts`; check it loads in **Robot Manager > Points** | Demo values from 2023. Replace with the re-taught file when it comes back from the lab |
+| Points | Each simulation project in [`../scripts/`](../scripts/) already contains the shared `Points.pts`; check it loads in **Robot Manager > Points** | Re-taught in the lab on 2026-12-10 with Tool 1 (W = 0 for nozzle down) |
 | Hand | `Nozzle` cylinder, Ø 8 × 60 mm, attached to the flange so its tip coincides with Tool 1 | **MEASURE** diameter and length |
 
 ## 2. Conventions
@@ -23,7 +23,7 @@ This sheet describes every object to place in the Epson RC+ Simulator for the Ta
 - `centre_x/y/z` is the **geometric centre** of the object. `bottom_z` is the Z of its bottom face.
 - **Check the reference point once** before entering the table: add a test box of 100 × 100 × 100 mm at position (0, 0, 0). If it extends 50 mm below the robot base plane, RC+ places objects by their centre: use `centre_z`. If it sits on the plane, RC+ uses the bottom face: use `bottom_z`. Delete the test box.
 - A taught point is the nozzle tip touching the **top face** of a part. A part at infeed level *n* therefore has its top face at `point Z + n × 6 mm`.
-- Derived heights with the demo points: tray pocket floor Z = −3.73, tray top Z = 0.27, **table top Z = −9.73**.
+- Derived heights with the points re-taught on 2026-12-10: tray pocket floor Z = −2.40, tray top Z = 1.60, **table top Z = −8.40**.
 - In RC+ 7 the object properties are named PositionX/Y/Z, RotationX/Y/Z, Width/Depth/Height (or SizeX/Y/Z), Color and Collision Check; RC+ 5.4 may label them differently. The CSV column order follows the same sequence.
 
 ## 3. Fixed objects (all three layouts, except the tray)
@@ -50,7 +50,7 @@ The infeed wall height follows the number of parts loaded in that task (stack he
 | `T1_Token1` … `T1_Token3` | cylinder | Ø 20 × 6 | 468.69, −83.80 | 8.60, 14.60, 20.60 |
 | `T1_Block1` … `T1_Block3` | box | 20 × 24 × 6 | 469.84, −109.23 | 8.61, 14.61, 20.61 |
 
-Tray slots run **along X** (current Task 1, confirmed 2026-12-06): token slots at `Tray_Token` X +0, −30, −60 mm (X 519.7, 489.7, 459.7) and block slots at `Tray_Block` X +0, +30, +60 mm (X 552.6, 582.6, 612.6). With the demo points both rows lie on one line (Y 67.2 and 69.4), so the tray object is one long box with 6 pockets; block slot 2 is 616.5 mm from the robot axis, **beyond the C3-A600S's 600 mm arm length**, so expect the simulator to report it out of range (slot 1, 586.7 mm, is marginal); see the reach check in [`docs/workcell-setup.md`](../../docs/workcell-setup.md#reach-check-c3-a600s). Once `Tray_Token` and `Tray_Block` are re-taught for the real tray, re-run `make_layout.py`.
+Tray slots run **along X** (Task 1 as run in the lab on 2026-12-10): token slots at `Tray_Token` X +0, −30, −60 mm (X 487.3, 457.3, 427.3 at Y 153.5) and block slots at `Tray_Block` X +0, +30, +60 mm (X 427.0, 457.0, 487.0 at Y 182.4), so the tray object is a 2 × 3 box with the token row nearer the robot's X axis. The farthest slot is 520 mm from the robot axis, within reach; see [`docs/workcell-setup.md`](../../docs/workcell-setup.md#reach-check-c3-a600s). If `Tray_Token` and `Tray_Block` are re-taught again, re-run `make_layout.py`.
 
 The robot picks the top part first (level 2 = `T1_Token3`) and places it in tray slot 2. For the exam the tray position is assigned on the day: only `Tray_Token` and `Tray_Block` change.
 

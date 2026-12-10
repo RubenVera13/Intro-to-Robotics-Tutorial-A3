@@ -9,20 +9,19 @@ Fill in the values measured in the lab. Items marked **VERIFY** are assumptions 
 - End effector: vacuum nozzle
 
 ## Reach check (C3-A600S)
-The 600 mm arm length is measured from the Joint #1 axis to the **P point** (intersection of the J4/J5/J6 axes). With the nozzle pointing straight down (W = ±180°) the P point is directly above the TCP, so a target is out of range when its horizontal distance √(X² + Y²) exceeds 600 mm; near the table the usable radius is smaller, because the P point then sits well below the shoulder (J2). The farthest point actually taught on this robot is `Tray_Block` at **556.9 mm**.
+The 600 mm arm length is measured from the Joint #1 axis to the **P point** (intersection of the J4/J5/J6 axes). With the nozzle pointing straight down (W = ±180°) the P point is directly above the TCP, so a target is out of range when its horizontal distance √(X² + Y²) exceeds 600 mm; near the table the usable radius is smaller, because the P point then sits well below the shoulder (J2). With the points re-taught on 2026-12-10 the whole cell lies within 520 mm of the robot axis.
 
 | Target | X, Y (mm) | Radius (mm) | Assessment |
 |--------|-----------|------------:|------------|
-| Infeed_Token / Infeed_Block | 468.7, −83.8 / 469.8, −109.2 | 476.1 / 482.4 | OK |
-| Align_Token / Align_Block | 469.6, 219.1 / 470.4, 194.3 | 518.2 / 509.0 | OK |
-| Tray_Token slots 0–2 (Task 1, pitch X −30) | 519.7 → 459.7, 67.2 | 524.0 → 464.6 | OK |
-| Task 2 stack (at Tray_Token, up to Z 120) | 519.7, 67.2 | 524.0 | OK |
-| Tray_Block slot 0 (taught) | 552.6, 69.4 | 556.9 | OK, taught on the robot |
-| Tray_Block slot 1 (Task 1, pitch X +30) | 582.6, 69.4 | 586.7 | **Marginal**: beyond anything taught; check in the simulator and by jogging |
-| Tray_Block slot 2 (Task 1, pitch X +30) | 612.6, 69.4 | **616.5** | **Out of range**: the P point would have to be 16.5 mm beyond the 600 mm arm length |
-| Tray slots, Task 3 / 3B (pitch Y −30) | 552.6 → 552.5, 69.4 → 9.4 | 556.9 → 552.6 | OK |
+| Infeed_Token / Infeed_Block | 389.3, 97.3 / 391.5, 70.8 | 401.2 / 397.8 | OK |
+| Align_Token / Align_Block | 387.5, 257.9 / 389.9, 231.9 | 465.5 / 453.7 | OK |
+| Tray_Token slots 0–2 (Task 1, `TOKEN_PITCH_X` −30) | 487.3 → 427.3, 153.5 | 510.9 → 454.1 | OK |
+| Tray_Block slots 0–2 (Task 1, `BLOCK_PITCH_X` +30) | 427.0 → 487.0, 182.4 | 464.3 → 520.0 | OK |
+| Task 2 stack (at Tray_Token, up to Z 120) | 487.3, 153.5 | 510.9 | OK, ran on 2026-12-10 |
 
-**Consequence for Task 1:** with the demo points, the block row cannot run 60 mm further in +X. When the tray is placed and re-taught at the exam, keep every pocket within about **560 mm** of the robot axis (the demo's proven radius): place the tray at least 60 mm closer to the robot, or orient it so the slots run along Y (as in Task 3), and re-teach `Tray_Token`/`Tray_Block` (and the pitch signs) accordingly. Confirm by jogging to the farthest pocket before running.
+**At the exam** the tray position is assigned on the day: keep every pocket within about **560 mm** of the robot axis, re-teach `Tray_Token` and `Tray_Block` on slot 0 of each row (with Tool 1), and set `TOKEN_PITCH_X/Y` and `BLOCK_PITCH_X/Y` at the top of the Task 1 `Main.prg` for the direction of the rows. Confirm by jogging to the farthest pocket before running.
+
+The earlier analysis with the 2023 demo points (block slot 2 at 616.5 mm, out of range) no longer applies.
 
 ## Coordinate systems
 | Frame | Definition | Value |
@@ -30,21 +29,23 @@ The 600 mm arm length is measured from the Joint #1 axis to the **P point** (int
 | World (Local 0) | Robot base | default |
 | Local 1 | _(if used)_ | |
 | Tool 0 | J6 flange | default |
-| Tool 1 (vacuum nozzle) | Nozzle tip offset from J6 | X = _, Y = _, Z = _ (**VERIFY** that Tool 1 is the nozzle) |
+| Tool 1 (vacuum nozzle) | Nozzle tip offset from J6 | `TLSet(1)` has W = 180 (confirmed in the lab 2026-12-10); X, Y, Z offsets: read from Robot Manager > Tools |
 
 ## Taught points (Points.pts)
-| No. | Label | X | Y | Z | U | Use |
-|----:|-------|---:|---:|---:|---:|-----|
-| P0 | HOME | 0 | 350 | 505 | 90 | Home |
-| P2 | Infeed_Token | 468.691 | -83.799 | 11.600 | 0 | Bottom token of the infeed stack |
-| P3 | Infeed_Block | 469.841 | -109.232 | 11.610 | -43.675 | Bottom block of the infeed stack |
-| P4 | Align_Token | 469.589 | 219.135 | 11.911 | 0 | Token alignment fixture |
-| P5 | Align_Block | 470.411 | 194.307 | 10.488 | -43.675 | Block alignment fixture |
-| P6 | Tray_Token | 519.699 | 67.168 | 2.268 | 0 | First token tray slot; also the default stack base (Task 2) |
-| P7 | Tray_Block | 552.564 | 69.375 | 2.258 | -133.675 | First block tray slot |
-| P10 | Retract_Safe | 350 | 0 | 405 | 0 | Safe position at start and end |
+| No. | Label | X | Y | Z | U | V | W | Use |
+|----:|-------|---:|---:|---:|---:|---:|---:|-----|
+| P0 | HOME | 0 | 350 | 505 | 90 | 0 | 0 | Home |
+| P2 | Infeed_Token | 389.264 | 97.312 | 1.213 | 0 | 0 | 0 | Bottom token of the infeed stack |
+| P3 | Infeed_Block | 391.458 | 70.756 | 1.090 | 0 | 0 | 0 | Bottom block of the infeed stack |
+| P4 | Align_Token | 387.548 | 257.943 | 3.396 | 0 | 0 | 0 | Token alignment fixture |
+| P5 | Align_Block | 389.940 | 231.914 | 2.877 | 0 | 0 | 0 | Block alignment fixture |
+| P6 | Tray_Token | 487.257 | 153.506 | 3.596 | 0.001 | 0 | 0 | First token tray slot; also the default stack base (Task 2) |
+| P7 | Tray_Block | 427.014 | 182.372 | 2.953 | 0.001 | 0 | 0 | First block tray slot |
+| P10 | Retract_Safe | 350.732 | 258.670 | 137.810 | 0 | 0 | 0 | Safe position at start and end (nozzle down) |
+| P11 | Retract_Align | 0 | 0 | 0 | 0 | 0 | 0 | Not taught; not used by any program |
+| P13 | P_0 | −35.866 | 228.802 | 322.275 | 56.607 | −61.024 | −180 | Local 1; not used by any program |
 
-Values are from the demo (taught 2023). Re-teach and update this table in lab session 1.
+Re-taught in the lab on **2026-12-10** with **Tool 1** active (file timestamp 2026/12/10 02:17). `TLSet(1)` has W = 180, so with Tool 1 selected a nozzle-down pose reads W = 0; points taught with Tool 0 (W = ±180, the 2023 demo values) do not match the programs, which all run `Tool TOOL_NOZZLE` = 1. The same `Points.pts` is in every task project (`reference/PickPlaceDEMO` keeps the original demo file).
 
 ## Part and layout parameters (the `#define` values at the top of each Main.prg)
 | Parameter | Value | Notes |
