@@ -123,7 +123,7 @@ If the team prefers to keep Remote I/O (green starts the program from the box wi
 | Event | Detection | Reaction | Recovery |
 |-------|-----------|----------|----------|
 | Part lost (pneumatic leak, bad pick) | Vacuum sensor after alignment | Vacuum off, retract, error **8001**, `FAULT` | Remove the part, RESET |
-| Tray column full | Memory bits before the pick | Retract, error **8002**; the part stays in the feeder | Empty the tray, RESET (fault), RESET (clear tray) |
+| Tray row full | Memory bits before the pick | Retract, error **8002**; the part stays in the feeder | Empty the tray, RESET (fault), RESET (clear tray) |
 | Compressed air lost | Air pressure switch before every part (`USE_AIR_SWITCH`) | Vacuum off, error **8003** | Restore the air, RESET |
 | Part stuck on the nozzle / sensor stuck ON | Self-check before each cycle: sensor must read 0 with vacuum off | Error **8004** | Remove the part or check the sensor, RESET |
 | Power cut or E-stop during a cycle | Preserved flag `gInCycle` still 1 at the next start | Warning with the interrupted feeder level; tray status restored from `gTraySave` | Check nozzle, fixtures and tray, START (the tray scan confirms the pockets) |

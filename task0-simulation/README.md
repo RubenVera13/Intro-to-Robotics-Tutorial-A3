@@ -33,10 +33,10 @@ The planning document with the software choice and the schedule is [`../docs/sim
 
 The objects are positioned from the taught points, so the simulated motion is the real motion:
 
-- A taught point is the nozzle tip on the top face of a part. The tray pocket floor (Z −3.73), the feeder base (Z 5.6) and the table top (Z −9.73) follow from `Tray_Token`, `Infeed_*` and the measured part thickness.
+- A taught point is the nozzle tip on the top face of a part. With the points re-taught on 2026-12-10, the tray pocket floor (Z −2.40), the feeder base (Z −4.9) and the table top (Z −8.40) follow from `Tray_Token`, `Infeed_*` and the measured part thickness.
 - Task 1 picks 3 tokens and 3 blocks from the feeder, aligns each part and places it in the tray, with the slots along X (tokens toward −X, blocks toward +X, pitch 30 mm).
 - Task 2 builds one 20-part, 120 mm stack (block first) in tray slot 0; the travel plane rises with the stack.
-- Tasks 2 and 3 use the 2 × 3 tray with the slots along Y (pitch −30 mm), as in the Task 3B code.
+- All three tasks use the same 2 × 3 tray with the slots along X, as taught in the lab on 2026-12-10 (Task 3B uses the same pitch settings as Task 1; Task 2 stacks on token slot 0).
 - Task 3 (variant B, sorting by type) takes a mixed stack declared as `BTTBTB`, aligns each part in its fixture and fills the next vacant tray pocket, with the tray status kept in memory bits (and a preserved copy that survives a power cut).
 
 Values marked **MEASURE** (token diameter, tray pocket depth, nozzle size, Tool 1) are placeholders until they are measured in the lab.

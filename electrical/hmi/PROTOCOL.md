@@ -37,7 +37,7 @@ STATUS STATE=RUN MODE=AUTO STOPREQ=0 FAULT=0 LEVEL=3 TOKENS=1 BLOCKS=2 EMPTY=0 T
 | `AIR` | 1 / 0, or `NA` when no air switch is configured | `Sw(AIR_OK_IN)` |
 | `SEQ` | loading order in use, bottom first | `gSeq$` (starts as `PART_SEQ`) |
 
-Error numbers: 8001 part lost, 8002 tray column full, 8003 compressed air lost, 8004 vacuum sensor ON with vacuum off.
+Error numbers: 8001 part lost, 8002 tray row full, 8003 compressed air lost, 8004 vacuum sensor ON with vacuum off.
 
 ## Manual test without the HMI
 

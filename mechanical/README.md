@@ -46,7 +46,7 @@ The holes are printed at the M6 tap-drill size (Ø5.0 mm, `MOUNT_HOLE_D`): cut t
 ### 3. Sorting tray
 ![Sorting tray](drawings/sort_tray_iso.svg)
 
-A printed copy of the official Part Rack: 110 × 60 × 10 mm, one row of three Ø20 mm token pockets and one row of three 24 × 20 mm (R4) block pockets, slot pitch 30 mm, rows 30 mm apart, C0.5 edges, two M6 holes 100 mm apart. The 30 mm pitch matches `TRAY_PITCH_Y = -30.0` in `Sorting/Main.prg`. Use it as the second tray (for example the 30° tray of the W05 brief) or as a spare.
+A printed copy of the official Part Rack: 110 × 60 × 10 mm, one row of three Ø20 mm token pockets and one row of three 24 × 20 mm (R4) block pockets, slot pitch 30 mm, rows 30 mm apart, C0.5 edges, two M6 holes 100 mm apart. The 30 mm pitch matches `TOKEN_PITCH_X` = −30 and `BLOCK_PITCH_X` = +30 in `Sorting/Main.prg` and `PickPlace/Main.prg` (rows along world X, token row nearer the robot X axis, as taught on 2026-12-10). Use it as the second tray (for example the 30° tray of the W05 brief) or as a spare.
 
 ## Part identification: what the real dimensions mean for Task 3B
 Task 3B identifies a part with a vacuum "corner probe": a block must seal the cup at the probe point and a token must not. [`cad/probe_check.py`](cad/probe_check.py) searches all probe points on the flat top of the block (inside the R4 corners and the C1 chamfer), for the worst position of each part in the feeder clearance. Result with the drawing dimensions ([`drawings/probe_check.txt`](drawings/probe_check.txt)):

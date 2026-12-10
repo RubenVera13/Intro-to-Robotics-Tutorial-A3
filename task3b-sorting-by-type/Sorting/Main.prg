@@ -13,7 +13,7 @@
 '   2. picks the part at its centre (with one retry, as in Task 3); the
 '      vacuum sensor confirms the pick, so an empty level is detected,
 '   3. aligns it in the matching fixture (Align_Token / Align_Block),
-'   4. places it in the next VACANT slot of the matching tray column
+'   4. places it in the next VACANT slot of the matching tray row
 '      (Tray_Token / Tray_Block).
 ' Tray status (occupied / vacant) is kept in robot memory bits, so it
 ' survives between runs, and is mirrored in Global Preserve variables,
@@ -44,12 +44,17 @@
 #define VAC_OUT 8
 ' PLACEHOLDER: input bit of the vacuum pressure sensor (1 = part held)
 #define VAC_IN 13
-' Seconds to wait after switching vacuum
-#define VAC_SETTLE 0.5
+' Seconds to wait after switching vacuum (0.8 s as validated in the lab
+' on 2026-12-10 for Tasks 1 and 2)
+#define VAC_SETTLE 0.8
 ' Seconds to wait for the sensor to confirm a part
 #define VAC_TIMEOUT 1.0
-' Extra Z offset on the retry pick (mm, negative = lower)
-#define RETRY_DZ -0.5
+' Pick slightly below the nominal level so the nozzle seals on the part
+' (mm, negative = lower). Lab 2026-12-10: Task 2 (tall stack) -0.5,
+' Task 1 -1.
+#define PICK_DZ -0.5
+' Z offset of the retry pick (mm, negative = lower)
+#define RETRY_DZ -1.0
 ' Uncomment to run in the RC+ simulator, where the sensor input never
 ' turns on (every pick then counts as successful). Keep ID_BY_SEQUENCE
 ' defined in the simulator.
@@ -103,7 +108,7 @@
 #define PART_BLOCK 2
 
 ' ---- Trays
-' Slots per tray column (the course tray has 3 round + 3 rectangular pockets)
+' Slots per tray row (the course tray has 3 round + 3 rectangular pockets)
 #define TRAY_SLOTS 3
 ' Robot memory bits holding the tray status (1 = occupied):
 ' token slots MEM_TOKEN .. MEM_TOKEN+2, block slots MEM_BLOCK .. MEM_BLOCK+2.
@@ -190,13 +195,37 @@
 #define AUTO_SPEED 30
 #define MANUAL_SPEED 10
 
-' ---- Tray slot pitch (mm)
-#define TRAY_PITCH_X -0.05
-#define TRAY_PITCH_Y -30.0
+' ---- Tray slots (same layout and settings as Task 1, run in the lab on
+' 2026-12-10). Slot n = Tray_Token / Tray_Block + n * (PITCH_X, PITCH_Y).
+' Slot 0 is the taught point. Both rows run along X: token slots toward
+' -X (X 487.3, 457.3, 427.3 at Y 153.5), block slots toward +X
+' (X 427.0, 457.0, 487.0 at Y 182.4) with the points of 2026-12-10.
+' If the tray is moved: re-teach Tray_Token and Tray_Block on slot 0 of
+' each row and set the pitch (sign = direction), exactly as in Task 1.
+' Token slot spacing in X (mm per slot)
+#define TOKEN_PITCH_X -30.0
+' Token slot spacing in Y (mm per slot)
+#define TOKEN_PITCH_Y 0.0
+' Block slot spacing in X (mm per slot)
+#define BLOCK_PITCH_X 30.0
+' Block slot spacing in Y (mm per slot)
+#define BLOCK_PITCH_Y 0.0
+' Z offset of the tray scan touch-down (mm, negative = lower). The tray
+' points are taught with a part on the nozzle, so at the taught Z the
+' nozzle just touches the top of a part already in the slot; go a little
+' lower so the cup seals (same idea as PICK_DZ).
+#define TRAY_SCAN_DZ -0.5
 
 ' ---- Motion
 #define CLEAR_Z 50
 #define ALIGN_Z 20
+' Linear speed (mm/s) and linear acceleration (mm/s2). The low AccelS
+' is the Task 2 lab value (2026-12-10): less vibration of the table.
+#define NORMAL_SPEEDS 500
+#define NORMAL_ACCELS 800
+' Linear acceleration during the alignment push (Tasks 1 and 2 lab value,
+' so the token does not bounce in the fixture)
+#define PUSH_ACCELS 5000
 
 Global Integer NToken, NBlock, NMissing
 Global Integer gState, gLevel
@@ -416,8 +445,8 @@ Function ApplyModeSpeed
 		Speed AUTO_SPEED
 		Accel AUTO_SPEED, AUTO_SPEED
 	EndIf
-	SpeedS 500
-	AccelS 5000
+	SpeedS NORMAL_SPEEDS
+	AccelS NORMAL_ACCELS
 Fend
 
 '---------------- Self-diagnosis and unexpected issues ----------------
@@ -797,8 +826,8 @@ Function PartFromSequence(level As Integer) As Integer
 Fend
 
 '---------------- Tray status in robot memory ----------------
-' Returns the first vacant slot of a tray column. Stops before picking
-' if the column is full, so the part stays in the feeder.
+' Returns the first vacant slot of a tray row. Stops before picking
+' if the row is full, so the part stays in the feeder.
 Function FreeSlot(memBase As Integer, kind$ As String) As Integer
 	Integer i
 	For i = 0 To TRAY_SLOTS - 1
@@ -854,13 +883,13 @@ Function ScanTray
 	Integer i
 	Print "Scanning tray..."
 	For i = 0 To TRAY_SLOTS - 1
-		P_PROBE = Tray_Token +X(TRAY_PITCH_X * i) +Y(TRAY_PITCH_Y * i)
+		P_PROBE = Tray_Token +X(TOKEN_PITCH_X * i) +Y(TOKEN_PITCH_Y * i)
 		If ProbeAt() Then
 			SetSlot(MEM_TOKEN, i, 1)
 		Else
 			SetSlot(MEM_TOKEN, i, 0)
 		EndIf
-		P_PROBE = Tray_Block +X(TRAY_PITCH_X * i) +Y(TRAY_PITCH_Y * i)
+		P_PROBE = Tray_Block +X(BLOCK_PITCH_X * i) +Y(BLOCK_PITCH_Y * i)
 		If ProbeAt() Then
 			SetSlot(MEM_BLOCK, i, 1)
 		Else
@@ -872,7 +901,7 @@ Fend
 ' Vacuum touch at point P_PROBE: True if the sensor reaches vacuum.
 Function ProbeAt() As Boolean
 	Go P_PROBE +Z(ALIGN_Z) CP
-	Move P_PROBE +Z(PROBE_DZ)
+	Move P_PROBE +Z(TRAY_SCAN_DZ)
 	On VAC_OUT
 	Wait Sw(VAC_IN) = 1, PROBE_TIMEOUT
 	If TW = True Then
@@ -939,7 +968,7 @@ Function PickPart(level As Integer, kind As Integer) As Boolean
 
 	PickPart = False
 	For attempt = 1 To 2
-		If attempt = 1 Then dz = 0 Else dz = RETRY_DZ
+		If attempt = 1 Then dz = PICK_DZ Else dz = RETRY_DZ
 		Print "Picking level ", level, ", attempt ", attempt
 		Go INFEED_MIXED :U(u) +Z(CLEAR_Z + level * PART_H) CP
 		Move INFEED_MIXED :U(u) +Z(level * PART_H + dz)
@@ -957,16 +986,26 @@ Function PickPart(level As Integer, kind As Integer) As Boolean
 	NMissing = NMissing + 1
 Fend
 
-'---------------- Alignment fixture (from Task 3) ----------------
+'---------------- Alignment fixture ----------------
+' Push sequences of Task 2 as run on the real robot on 2026-12-10
+' (20 parts without a failure): release the part in the fixture, wait
+' briefly, push it against the fixture walls at PUSH_ACCELS, then pick
+' it up again at a known position. Entered with Move (not Go) from the
+' pick retract, as in Task 1 (a Go turned the block in the PTP path).
+' Blocks keep the infeed U angle (:U(CU(Infeed_Block))), the angle
+' PickPart uses for blocks.
 Function AlignToken
 	Print "Aligning token"
-	Go Align_Token +Z(ALIGN_Z) CP
-	Move Align_Token
+	Move Align_Token +Z(ALIGN_Z) CP
+	Move Align_Token +Y(1) +X(-3)
 	Off VAC_OUT
-	Move Align_Token +X(5)
-	Move Align_Token +X(5) +Z(5) CP
-	Go Align_Token +Z(5) CP
-	Move Align_Token
+	Wait 0.2
+	AccelS PUSH_ACCELS
+	Move Align_Token +X(6)
+	Move Align_Token +X(5) +Z(3) CP
+	Move Align_Token +Z(8) CP
+	Move Align_Token +Z(-2) +X(-1)
+	AccelS NORMAL_ACCELS
 	On VAC_OUT
 	Wait VAC_SETTLE
 	Move Align_Token +Z(ALIGN_Z) CP
@@ -974,34 +1013,36 @@ Fend
 
 Function AlignBlock
 	Print "Aligning block"
-	Go Align_Block +Z(ALIGN_Z) CP
-	Move Align_Block
+	Move Align_Block :U(CU(Infeed_Block)) +Z(ALIGN_Z) CP
+	Move Align_Block :U(CU(Infeed_Block)) +X(-8) +Z(2) +Y(2)
 	Off VAC_OUT
-	Move Align_Block +Y(-5)
-	Move Align_Block +X(5) +Y(-6) CP
-	Move Align_Block +X(5) +Y(-6) +Z(5) CP
-	Go Align_Block +Z(5) CP
-	Move Align_Block
+	AccelS PUSH_ACCELS
+	Move Align_Block :U(CU(Infeed_Block)) +Y(-5) +Z(-7)
+	Move Align_Block :U(CU(Infeed_Block)) +X(8) +Y(-8) CP
+	Move Align_Block :U(CU(Infeed_Block)) +X(8) +Y(-8) +Z(5) CP
+	Move Align_Block :U(CU(Infeed_Block)) +Z(5) CP
+	Move Align_Block :U(CU(Infeed_Block))
+	AccelS NORMAL_ACCELS
 	On VAC_OUT
 	Wait VAC_SETTLE
-	Move Align_Block +Z(ALIGN_Z) CP
+	Move Align_Block :U(CU(Infeed_Block)) +Z(ALIGN_Z) CP
 Fend
 
-'---------------- Trays (one counter per column) ----------------
+'---------------- Trays (one counter per row) ----------------
 Function PlaceToken(slot As Integer)
 	Print "Placing token in tray slot ", slot
-	Go Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(ALIGN_Z) CP
-	Move Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot)
+	Go Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot) +Z(ALIGN_Z) CP
+	Move Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot)
 	Off VAC_OUT
 	Wait VAC_SETTLE
-	Move Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(CLEAR_Z) CP
+	Move Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot) +Z(CLEAR_Z) CP
 Fend
 
 Function PlaceBlock(slot As Integer)
 	Print "Placing block in tray slot ", slot
-	Go Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(ALIGN_Z) CP
-	Move Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot)
+	Go Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot) +Z(ALIGN_Z) CP
+	Move Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot)
 	Off VAC_OUT
 	Wait VAC_SETTLE
-	Move Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(CLEAR_Z) CP
+	Move Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot) +Z(CLEAR_Z) CP
 Fend
