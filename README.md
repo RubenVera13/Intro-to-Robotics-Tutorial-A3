@@ -82,13 +82,15 @@ Videos are linked, not committed, to keep the repository small (files over ~50 M
 
 ## Team
 
-| Member |
-|--------|
-| Ruben Vera |
-| Rafael Pereira |
-| Emmanuel Acosta |
-| Ivan Arce |
-| Mauricio Olmedo |
+Roles for the evaluation:
+
+| Member | Role | Main material |
+|--------|------|---------------|
+| Ruben Vera | Mechanical | [`mechanical/`](mechanical/) |
+| Rafael Pereira | User interface | [`electrical/hmi/`](electrical/hmi/) |
+| Emmanuel Acosta | Electrical | [`electrical/`](electrical/) |
+| Ivan Arce | GitHub | this README, [`docs/process-log.md`](docs/process-log.md) |
+| Mauricio Olmedo | Robot | [`task1-pick-and-place/`](task1-pick-and-place/), [`task2-stacking/`](task2-stacking/), [`task3b-sorting-by-type/`](task3b-sorting-by-type/) |
 
 ## Tools
 
