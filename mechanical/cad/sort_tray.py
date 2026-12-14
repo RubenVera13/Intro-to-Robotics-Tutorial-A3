@@ -3,7 +3,7 @@
 110 x 60 x 10 mm plate with one row of three token pockets (Ø20) and one row
 of three block pockets (24 x 20 mm, R4), slot pitch 30 mm, rows 30 mm apart,
 and two M6 holes on the centre line 100 mm apart, all as in the Part Rack
-drawing. The slot pitch matches TRAY_PITCH_Y = -30 mm in Sorting/Main.prg.
+drawing. The slot pitch matches TOKEN_PITCH_X = -30 / BLOCK_PITCH_X = +30 mm in Sorting/Main.prg.
 Use it as the second tray (for example the 30 deg tray of the W05 brief) or
 as a spare.
 

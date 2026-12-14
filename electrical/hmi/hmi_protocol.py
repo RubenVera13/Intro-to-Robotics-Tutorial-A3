@@ -11,7 +11,7 @@ N_LEVELS = 6   # feeder levels, = N_LEVELS in Main.prg
 ERROR_TEXT = {
     0: "no error",
     8001: "part lost on the nozzle (vacuum dropped after alignment)",
-    8002: "tray column full (part left in the feeder)",
+    8002: "tray row full (part left in the feeder)",
     8003: "compressed air lost (air pressure switch)",
     8004: "vacuum sensor ON with vacuum off (part stuck or sensor fault)",
 }

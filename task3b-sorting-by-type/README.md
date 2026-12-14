@@ -3,12 +3,16 @@
 Project: [`Sorting/`](Sorting/) (open `Sorting.sprj` in RC+ 5). This is an alternative to the vacuum-verified Task 3 in `Custom/`, which is unchanged.
 
 ## Concept
-Tokens and blocks are loaded **together, in any order, in one mixed feeder**, and the feeder does not have to be full. For every level, from the top down, the robot takes the part type from the declared loading order, sends it to the matching alignment fixture and places it in the next **vacant** pocket of the matching tray column:
+Tokens and blocks are loaded **together, in any order, in one mixed feeder**, and the feeder does not have to be full. For every level, from the top down, the robot takes the part type from the declared loading order, sends it to the matching alignment fixture and places it in the next **vacant** pocket of the matching tray row:
 
-| Type | Fixture | Tray column | Status bits (robot memory) |
+| Type | Fixture | Tray row | Status bits (robot memory) |
 |------|---------|-------------|----------------------------|
-| Token (round) | `Align_Token` | `Tray_Token` + slot × `TRAY_PITCH_Y` | `MEM_TOKEN` … +2 |
-| Block (20 × 24 mm) | `Align_Block` | `Tray_Block` + slot × `TRAY_PITCH_Y` | `MEM_BLOCK` … +2 |
+| Token (round) | `Align_Token` | `Tray_Token` + slot × (`TOKEN_PITCH_X`, `TOKEN_PITCH_Y`) = −30, 0 mm | `MEM_TOKEN` … +2 |
+| Block (20 × 24 mm) | `Align_Block` | `Tray_Block` + slot × (`BLOCK_PITCH_X`, `BLOCK_PITCH_Y`) = +30, 0 mm | `MEM_BLOCK` … +2 |
+
+**Tray geometry (since 2026-12-10).** The tray is the one taught in the lab for Task 1 on 2026-12-10, with both rows along X: token slots at X 487.3, 457.3, 427.3 (Y 153.5) and block slots at X 427.0, 457.0, 487.0 (Y 182.4). The pitch settings and their names are the same as in Task 1, so if the tray is moved only `Tray_Token`, `Tray_Block` and the four pitch values change, in both programs alike. The farthest slot is 520 mm from the robot axis (C3-A600S reach 600 mm).
+
+**Lab lessons from Tasks 1 and 2 (2026-12-10) applied here:** points taught with Tool 1 (W = 0, `TLSet(1)` W = 180); pick 0.5 mm below the nominal level (`PICK_DZ`, retry at `RETRY_DZ` = −1 mm); `VAC_SETTLE` 0.8 s; the Task 2 alignment push sequences (release, `Wait 0.2`, push at `PUSH_ACCELS` 5000, blocks keep the infeed U angle), entered with `Move` instead of `Go`; normal `AccelS` 800 (`NORMAL_ACCELS`) against vibration of the table.
 
 ### Identification: declared loading order (default)
 The operator declares the loading order, **bottom part first**, one character per level: `B` block, `T` token, `-` empty. The default is `#define PART_SEQ "BTTBTB"`; with the PC HMI the order can be changed before each cycle without rebuilding (command `SEQ`, field *Loading order* in [`../electrical/hmi/`](../electrical/hmi/)). The order in use is printed at the start of each cycle.
@@ -23,9 +27,9 @@ Comment out `#define ID_BY_SEQUENCE` to use the probe instead, only if the parts
 **Feeder requirements.** Both part types must fit the same feeder, and the blocks must lie with a consistent orientation. The 3D-printed mixed feeder in [`../mechanical/`](../mechanical/) does both.
 
 ### Tray status in robot memory
-The occupied / vacant state of the six tray pockets is kept in memory bits (`MemOn`/`MemSw`, I/O Monitor → Memory). Each part goes to the first vacant pocket of its column, and the bits stay set between runs.
-- `SCAN_TRAY` (on by default): at start, the nozzle touches every pocket with vacuum on and rebuilds the bits. A part already in the tray reads as occupied.
-- A full column stops the run with **error 8002** *before* the part is picked, so it stays in the feeder.
+The occupied / vacant state of the six tray pockets is kept in memory bits (`MemOn`/`MemSw`, I/O Monitor → Memory). Each part goes to the first vacant pocket of its row, and the bits stay set between runs.
+- `SCAN_TRAY` (on by default): at start, the nozzle touches every pocket with vacuum on (`TRAY_SCAN_DZ` = 0.5 mm below the taught tray point) and rebuilds the bits. A part already in the tray reads as occupied.
+- A full row stops the run with **error 8002** *before* the part is picked, so it stays in the feeder.
 - A tray map such as `Token: [X][ ][ ]   Block: [X][X][ ]` is printed at start and end.
 
 ### Operator controls, HMI and recovery (Task 3 electrical)
@@ -52,8 +56,8 @@ for each feeder level, top first:
    MANUAL? ── wait for START (one step)
    air OK? ── no ──→ error 8003
    IdentifyPart: declared order (B / T / -)  [option: corner probe]
-   FreeSlot(type) ── column full ──→ Retract_Safe, Error 8002
-   centred pick (+1 retry 0.5 mm lower)
+   FreeSlot(type) ── row full ──→ Retract_Safe, Error 8002
+   centred pick at PICK_DZ (+1 retry at RETRY_DZ)
       └─ nothing held ──→ empty level, next level
    Align_Block / Align_Token
       └─ part lost ──→ Retract_Safe, Error 8001
@@ -90,6 +94,9 @@ any error → FAULT (vacuum off, 3 beeps every 2 s) → RESET → IDLE
 | `BUZZER_OUT` | **PLACEHOLDER** 9 | `On 9` in the Command window; find the output of the yellow wire |
 | `AIR_OK_IN` | 16 | Only if an air pressure switch is fitted |
 | `MEM_TOKEN`, `MEM_BLOCK` | 0, 8 | Any free memory bits |
+| `TOKEN_PITCH_X/Y`, `BLOCK_PITCH_X/Y` | −30 / 0, +30 / 0 mm | Same values as Task 1. Change both programs together if the tray moves |
+| `PICK_DZ`, `RETRY_DZ` | −0.5, −1.0 mm | Lower in 0.5 mm steps if the bottom part of a full feeder is not sealed |
+| `TRAY_SCAN_DZ` | −0.5 mm | With one part in a pocket, the scan must mark it occupied (Dry test 3) |
 
 ### Dry test (before the full run)
 1. Power Low, MANUAL mode if the I/O box is used. Load the feeder exactly as `PART_SEQ` says and check that the Run window prints the same order.
@@ -101,7 +108,7 @@ any error → FAULT (vacuum off, 3 beeps every 2 s) → RESET → IDLE
 |---|-----------------------------|-----------------|
 | 1 | `BBBTTT`, tray empty | 3 tokens and 3 blocks sorted, map full |
 | 2 | `TBTBTB`, tray empty | same as 1 |
-| 3 | Random order (roll a die, record it) | each part in its column |
+| 3 | Random order (roll a die, record it) | each part in its row |
 | 4 | 4 parts only (feeder not full) | 2 empty levels reported, 4 parts sorted |
 | 5 | 1 token already in tray pocket 0, `TTBB` | scan marks pocket 0; tokens go to pockets 1 and 2 |
 | 6 | 4 blocks + 2 tokens | error 8002 before the 4th block is picked |
@@ -109,7 +116,7 @@ any error → FAULT (vacuum off, 3 beeps every 2 s) → RESET → IDLE
 | 7b | MANUAL (white), green per level | one level per green press |
 | 7c | Abort the program mid-cycle, run `main` again | warning with the interrupted level; tray map restored |
 | 7d | HMI: `SEQ TBTB--`, load 4 parts accordingly, START | 2 tokens + 2 blocks sorted, no rebuild needed |
-| 8 | Feeder loaded differently from the declared order | parts go to the wrong column: shows why the order must be declared carefully |
+| 8 | Feeder loaded differently from the declared order | parts go to the wrong row: shows why the order must be declared carefully |
 
 ## Simulator
 Uncomment `SIM_NO_SENSOR` (and keep `ID_BY_SEQUENCE`) to run in the RC+ simulator (the tray scan then reads every pocket as vacant).

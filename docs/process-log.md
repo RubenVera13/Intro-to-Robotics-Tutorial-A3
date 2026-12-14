@@ -33,7 +33,13 @@ Fixes made in the lab:
 
 After the session: the re-taught `Points.pts` (Tool 1) was copied into every task project and the Task 0 sim projects, `docs/workcell-setup.md` (point table, reach check) and the Task 0 layout (`make_layout.py`) were updated. Task 1 tray offsets use `TOKEN_PITCH_X/Y` / `BLOCK_PITCH_X/Y` again (same −30 / +30 mm), so at the exam only the two tray points and these settings change.
 
-## Lab session 1: _(date)_
+## 2026-12-10: Task 3B tray matched to the taught cell (offline)
+Task 3B (`task3b-sorting-by-type/Sorting`) still used a 2 × 3 tray with the slots along Y (`TRAY_PITCH_Y = -30`), which did not match the tray taught for Task 1 (rows along X, Y 153.5 / 182.4). Changes, not yet run on the robot:
+- Tray slots now use the Task 1 settings `TOKEN_PITCH_X/Y` = −30 / 0 and `BLOCK_PITCH_X/Y` = +30 / 0 (placing and `ScanTray`). Farthest slot 520 mm.
+- Lab lessons from Tasks 1 and 2: pick at `PICK_DZ` = −0.5 mm (retry −1.0 mm), `VAC_SETTLE` 0.8 s, the Task 2 alignment push sequences (entered with `Move`, push at `AccelS 5000`, blocks keep the infeed U angle), normal `AccelS 800`; tray scan 0.5 mm below the taught tray point (`TRAY_SCAN_DZ`).
+- `SimTask3` rebuilt from the new program; Task 0 layout uses one tray (slots along X) for all three tasks; `layout-spec.md` tables regenerated from the 2026-12-10 points.
+
+
 **Goal:** calibrate, run Task 1 and Task 2.
 - [ ] Verify the Tool 1 offset of the vacuum nozzle
 - [ ] Re-teach points, update `docs/workcell-setup.md` and copy `Points.pts` to all three projects
