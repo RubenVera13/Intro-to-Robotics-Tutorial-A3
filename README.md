@@ -28,8 +28,6 @@ Cycle time is ranked across groups (1st 10, 2nd 8, 3rd 6, 4th–8th 4 points). T
 | 0 | [`task0-simulation`](task0-simulation/) | RC+ Simulator layout of the work cell and recorded video of Tasks 1–3 |
 | 1 | [`task1-pick-and-place`](task1-pick-and-place/) | Infeed stack → alignment fixture → tray slots |
 | 2 | [`task2-stacking`](task2-stacking/) | Builds one interleaved stack of 10 blocks and 10 tokens (20 parts) |
-| 3 | [`task3-custom-function`](task3-custom-function/) | Pick and place with vacuum-sensor verification, retry and run report |
-| 2 | [`task2-stacking`](task2-stacking/) | One interleaved stack of blocks and tokens (10 + 10 for the exam) |
 | 3 (selected) | [`task3b-sorting-by-type`](task3b-sorting-by-type/) | Sorting by type: mixed feeder with a declared loading order (settable from the HMI), tokens and blocks sent to separate tray columns, tray status kept in robot memory |
 | 3 (alternative) | [`task3-custom-function`](task3-custom-function/) | Pick and place with vacuum-sensor verification, retry and run report |
 
@@ -68,6 +66,8 @@ Every task folder has its own `README.md` with the flow, the settings to verify 
 All task projects share the same taught points (`Points.pts`). When a point is re-taught in the lab, copy the updated `Points.pts` into every project folder and note it in the [process log](docs/process-log.md).
 
 To run a program in the RC+ Simulator instead of on the robot, see the simulation switches in [`docs/simulation-plan.md`](docs/simulation-plan.md) and revert them before the lab.
+
+The simulator projects in [`task0-simulation/scripts/`](task0-simulation/scripts/) are copies of the lab programs with the same motion plus simulation switches (captions, cycle timer, no-sensor mode for Task 3), so their `Main.prg` differs from the lab version on purpose. The differences are listed in [`task0-simulation/scripts/README.md`](task0-simulation/scripts/README.md). Never copy them to the robot.
 
 ## Videos
 
