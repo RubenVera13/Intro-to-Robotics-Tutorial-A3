@@ -33,24 +33,7 @@ Fixes made in the lab:
 
 After the session: the re-taught `Points.pts` (Tool 1) was copied into every task project and the Task 0 sim projects, `docs/workcell-setup.md` (point table, reach check) and the Task 0 layout (`make_layout.py`) were updated. Task 1 tray offsets use `TOKEN_PITCH_X/Y` / `BLOCK_PITCH_X/Y` again (same −30 / +30 mm), so at the exam only the two tray points and these settings change.
 
-## Lab session 1: _(date)_
-**Goal:** calibrate, run Task 1 and Task 2.
-- [ ] Verify the Tool 1 offset of the vacuum nozzle
-- [ ] Re-teach points, update `docs/workcell-setup.md` and copy `Points.pts` to all three projects
-- [ ] Measure token and block thickness
-- [ ] Task 1 at low power, then at normal speed
-- [ ] Task 2 at low power, then at normal speed
-
-**Notes / changes / problems:**
-
-## Lab session 2: _(date)_
-**Goal:** Task 3 and full rehearsal.
-- [ ] Find the pressure-sensor input bit and set `VAC_IN`
-- [ ] Test Task 3: normal run, empty infeed level, part removed by hand during transport
-- [ ] Run Tasks 1, 2 and 3 end to end
-- [ ] Photos / GIFs into `/media`
-
-**Notes / changes / problems:**
-
-## Final class: _(date)_
-- Results of the three runs:
+## Upcoming
+- **2026-12-15:** Task 1 and Task 2 evaluation (20 min shared, including alignment; the Task 1 tray location is assigned at the exam).
+- **W15:** Task 3 lab test and evaluation (sorting by type, I/O box, HMI), then the Task 3 simulation recording.
+- Add a dated entry above after each session, with the values changed and photos in `/media`.

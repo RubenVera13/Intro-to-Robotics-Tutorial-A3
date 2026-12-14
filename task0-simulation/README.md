@@ -6,8 +6,8 @@
 |---|---|
 | Software | Epson RC+ 5.0 v5.4.7 Simulator, virtual controller |
 | Controller / robot | RC180 / **Epson C3-A600S** (6-axis, 600 mm) |
-| Video | _(YouTube link, unlisted, to be added)_ |
-| Status | Layout spec, run scripts and video kit ready. Layout build, recording and upload pending |
+| Video | Draft of Tasks 1–2: [`video/Task0_simulation_tasks1-2.mp4`](video/Task0_simulation_tasks1-2.mp4) (2 min 15 s, Task 2 at 3x) |
+| Status | Tasks 1 and 2 built and recorded in the Simulator. Task 3 recording pending |
 
 | Task 1 layout | Task 2 / Task 3 layout |
 |---|---|
