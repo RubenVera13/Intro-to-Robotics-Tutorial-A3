@@ -15,11 +15,11 @@ The 600 mm arm length is measured from the Joint #1 axis to the **P point** (int
 |--------|-----------|------------:|------------|
 | Infeed_Token / Infeed_Block | 389.3, 97.3 / 391.5, 70.8 | 401.2 / 397.8 | OK |
 | Align_Token / Align_Block | 387.5, 257.9 / 389.9, 231.9 | 465.5 / 453.7 | OK |
-| Tray_Token slots 0–2 (Task 1, `TOKEN_PITCH_X` −30) | 487.3 → 427.3, 153.5 | 510.9 → 454.1 | OK |
-| Tray_Block slots 0–2 (Task 1, `BLOCK_PITCH_X` +30) | 427.0 → 487.0, 182.4 | 464.3 → 520.0 | OK |
+| Tray_Token slots 0–2 (Task 1, pitch −30 along X) | 487.3 → 427.3, 153.5 | 510.9 → 454.1 | OK |
+| Tray_Block slots 0–2 (Task 1, pitch +30 along X) | 427.0 → 487.0, 182.4 | 464.3 → 520.0 | OK |
 | Task 2 stack (at Tray_Token, up to Z 120) | 487.3, 153.5 | 510.9 | OK, ran on 2026-12-10 |
 
-**At the exam** the tray position is assigned on the day: keep every pocket within about **560 mm** of the robot axis, re-teach `Tray_Token` and `Tray_Block` on slot 0 of each row (with Tool 1), and set `TOKEN_PITCH_X/Y` and `BLOCK_PITCH_X/Y` at the top of the Task 1 `Main.prg` for the direction of the rows. Confirm by jogging to the farthest pocket before running.
+**At the exam** the tray position is assigned on the day: keep every pocket within about **560 mm** of the robot axis, and teach slot 0 and the last slot of each row with Tool 1 (`Tray_Token`/`P8`, `Tray_Block`/`P12`). The Task 1 program computes the pitch vectors from those points, so the tray may be rotated; see the [Task 1 README](../task1-pick-and-place/README.md). Confirm by jogging to the farthest pocket before running.
 
 The earlier analysis with the 2023 demo points (block slot 2 at 616.5 mm, out of range) no longer applies.
 
