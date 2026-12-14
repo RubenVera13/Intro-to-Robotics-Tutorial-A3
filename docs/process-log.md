@@ -33,6 +33,9 @@ Fixes made in the lab:
 
 After the session: the re-taught `Points.pts` (Tool 1) was copied into every task project and the Task 0 sim projects, `docs/workcell-setup.md` (point table, reach check) and the Task 0 layout (`make_layout.py`) were updated. Task 1 tray offsets use `TOKEN_PITCH_X/Y` / `BLOCK_PITCH_X/Y` again (same −30 / +30 mm), so at the exam only the two tray points and these settings change.
 
+## 2026-12-14: Task 1 rotated-tray support
+The Task 1 tray location is assigned at the exam and may not be aligned with the X or Y axis. The fixed pitch constants (`TOKEN_PITCH_X/Y`, `BLOCK_PITCH_X/Y`) were replaced by pitch vectors computed from two taught points per row (`Tray_Token`/`P8`, `Tray_Block`/`P12`), with a 30 ± 3 mm sanity check before any motion. Alternatives considered: entering the pitch by hand from jogged coordinates (slower and error-prone at the exam), and a `Local` coordinate system (more syntax to verify without a compiler). Not yet compiled or run on the robot.
+
 ## Upcoming
 - **2026-12-15:** Task 1 and Task 2 evaluation (20 min shared, including alignment; the Task 1 tray location is assigned at the exam).
 - **W15:** Task 3 lab test and evaluation (sorting by type, I/O box, HMI), then the Task 3 simulation recording.
