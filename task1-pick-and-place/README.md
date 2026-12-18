@@ -6,17 +6,11 @@ Project: [`PickPlace/`](PickPlace/) (open `PickPlace.sprj` in RC+ 5).
 For each token (then each block), starting from the top of the infeed stack:
 1. **Pick**: approach `CLEAR_Z` above the current stack level, move down, vacuum on, retract.
 2. **Align**: release the part in the alignment fixture, push it 5 mm against the fixture walls with the nozzle, pick it again at the reference position.
-3. **Place**: place it in the tray slot `n`, offset from `Tray_Token`/`Tray_Block` by the tray pitch vector. The program computes that vector from two taught points per row, `(last slot − slot 0) / (N − 1)`, so the tray can sit at **any angle**: `Tray_Token` → `P8` for the tokens, `Tray_Block` → `P12` for the blocks. Before moving, it prints both pitch vectors and stops if either spacing differs from 30 mm (`TRAY_PITCH`) by more than 3 mm (`PITCH_TOL`), which catches a mis-taught point.
+3. **Place**: place it in tray slot `n` = `Tray_Token` / `Tray_Block` + `n` × (`*_PITCH_X`, `*_PITCH_Y`). Final values: tokens −30 mm in X, blocks +30 mm in X. Blocks are placed with `U` −50° relative to `Tray_Block`.
 
-> **Tray position at the exam (any orientation):** with Tool 1 active, teach four points in Robot Manager > Jog & Teach, then run. No code changes are needed.
-> 1. `Tray_Token` (P6) on token slot 0 and `P8` on the last token slot (slot 2).
-> 2. `Tray_Block` (P7) on block slot 0 and `P12` on the last block slot (slot 2).
-> 3. If the tray is rotated, jog U on slot 0 until the part edges are parallel to the pocket. Every slot of the row reuses the U and Z of slot 0.
-> 4. Check the printed pitches (≈ 30 mm each), then do the first run at `Power Low`.
+> **Tray position at the exam:** with Tool 1 active, re-teach `Tray_Token` and `Tray_Block` on slot 0 of each row, then set the pitch constants (sign = direction of the row). Keep every pocket within about 560 mm of the robot axis; see the [reach check](../docs/workcell-setup.md#reach-check-c3-a600s).
 >
-> Keep every pocket within about 560 mm of the robot axis; see the [reach check](../docs/workcell-setup.md#reach-check-c3-a600s). For the 2026-12-10 layout, `P8` = (427.257, 153.506, 3.596) and `P12` = (487.014, 182.372, 2.953), with the same U/V/W as slot 0.
->
-> `P8` and `P12` are not in the committed `Points.pts` (RC+ keeps a checksum in that file, so it is not edited by hand). Until they are taught, the program prints the pitch warning and stops before moving.
+> The rotated-tray variant of 2026-12-14 (pitch computed from `P8` / `P12`) was not used at the exam and is no longer in `Main.prg`; it remains in the git history (PR #19).
 
 Infeed level `n` is at `Infeed_* +Z(n × part height)`; level 0 is the taught (bottom) point.
 
@@ -26,4 +20,6 @@ Infeed level `n` is at `Infeed_* +Z(n × part height)`; level 0 is the taught (b
 - Number of parts is explicit (`N_TOKENS = 3`). The demo's `Tokens = 2` with `For … To 0` also picked 3 parts, but less clearly.
 
 ## Test results
-**2026-12-10, Epson C3-A600S / RC180:** 3 tokens and 3 blocks placed on the real robot with the current `Main.prg`. Lab values: `VAC_SETTLE` 0.8 s, `TOKEN_H` / `BLOCK_H` 6 mm, `Speed 100`, `SpeedS 2000`, `AccelS 15000` (5000 during the token alignment push), pick 1 mm below the nominal infeed level. At that time the tray offsets were fixed `#define` pitches (−30 / +30 mm along X); since 2026-12-14 they are computed from `P8` / `P12` (rotated-tray support, not yet run on the robot). Details in the [process log](../docs/process-log.md#2026-12-10-lab-session-tasks-1-and-2-validated-on-the-robot).
+**Final version (exam, December 2026):** the committed `Main.prg` is the final lab-tested program. Values: `VAC_SETTLE` 0.8 s, `TOKEN_H` / `BLOCK_H` 6 mm, `Speed 100`, `Accel 100, 100`, `SpeedS 2000`, `AccelS 15000` (5000 during the token alignment push), pick 1 mm below the nominal infeed level, fixed tray pitches −30 / +30 mm along X, blocks placed at `U` −50°. The token and block alignment pushes were re-tuned in the lab (see `AlignToken` / `AlignBlock`).
+
+**2026-12-10, Epson C3-A600S / RC180:** first complete run, 3 tokens and 3 blocks. Details in the [process log](../docs/process-log.md#2026-12-10-lab-session-tasks-1-and-2-validated-on-the-robot).

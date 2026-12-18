@@ -34,7 +34,7 @@
 ' Position of the bottom part of the stack. Default: the first tray slot.
 ' To use another spot: teach a new point labelled Stack_Base in Robot
 ' Manager and replace Tray_Token below with Stack_Base.
-#define STACK_BASE Tray_Token
+#define STACK_BASE Stack_Base
 ' Slow final approach distance above the stack top (mm)
 #define STACK_APPROACH 15
 ' Linear speed for the final approach (mm/s)
@@ -84,12 +84,12 @@ Function main
 	Do While tokenLevel >= 0 Or blockLevel >= 0
 		If (layer Mod 2 = 0 And blockLevel >= 0) Or tokenLevel < 0 Then
 			PickBlock(blockLevel)
-			AlignBlock
+			' AlignBlock   ' alignment skipped
 			PlaceBlockOnStack(layer)
 			blockLevel = blockLevel - 1
 		Else
 			PickToken(tokenLevel)
-			AlignToken
+			' AlignToken   ' alignment skipped
 			PlaceTokenOnStack(layer)
 			tokenLevel = tokenLevel - 1
 		EndIf

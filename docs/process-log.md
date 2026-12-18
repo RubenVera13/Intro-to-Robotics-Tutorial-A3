@@ -36,6 +36,11 @@ After the session: the re-taught `Points.pts` (Tool 1) was copied into every tas
 ## 2026-12-14: Task 1 rotated-tray support
 The Task 1 tray location is assigned at the exam and may not be aligned with the X or Y axis. The fixed pitch constants (`TOKEN_PITCH_X/Y`, `BLOCK_PITCH_X/Y`) were replaced by pitch vectors computed from two taught points per row (`Tray_Token`/`P8`, `Tray_Block`/`P12`), with a 30 ± 3 mm sanity check before any motion. Alternatives considered: entering the pitch by hand from jogged coordinates (slower and error-prone at the exam), and a `Local` coordinate system (more syntax to verify without a compiler). Not yet compiled or run on the robot.
 
+## 2026-12-18: Final Task 1 / Task 2 code, Task 3 motion update
+- **Task 1 and Task 2:** the final lab-tested `Main.prg` files (exam version) are committed. Task 1 uses fixed tray pitches again (−30 / +30 mm along X, blocks placed at `U` −50°) instead of the rotated-tray calculation of 2026-12-14, and its alignment pushes were re-tuned in the lab. Task 2 builds the stack on a new point `Stack_Base` and skips the alignment fixture.
+- **Task 3 (sorting by type):** the motion layer now uses the lab-proven values: pick 1 mm below nominal, `VAC_SETTLE` 0.8 s, Task 1 alignment sequences, Task 1 tray pitches and block U offset, Task 2 travel plane and Task 2 speeds in AUTO. If no vacuum sensor is wired, `SIM_NO_SENSOR` now also skips the tray scan. Not yet compiled or run on the robot.
+- Still to commit: the lab `Points.pts` containing `Stack_Base`.
+
 ## Upcoming
 - **2026-12-15:** Task 1 and Task 2 evaluation (20 min shared, including alignment; the Task 1 tray location is assigned at the exam).
 - **W15:** Task 3 lab test and evaluation (sorting by type, I/O box, HMI), then the Task 3 simulation recording.

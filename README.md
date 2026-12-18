@@ -11,9 +11,9 @@ Epson exam weighting (70 % of the final exam), from the W13 brief.
 | Item | Points | Deliverable | Where in this repository | Status |
 |------|-------:|-------------|--------------------------|--------|
 | **Task 0** Simulation | 10 | Model and layout for Tasks 1, 2, 3, and a video (due **12/11**) | [`task0-simulation/`](task0-simulation/), plan in [`docs/simulation-plan.md`](docs/simulation-plan.md) | Tasks 1–2 recorded ([draft video](task0-simulation/video/Task0_simulation_tasks1-2.mp4)), Task 3 pending |
-| **Task 1** Pick and place | 10 + 10 | Cycle time (ranked) and code | [`task1-pick-and-place/`](task1-pick-and-place/) | ran on the robot 2026-12-10, [video](https://youtube.com/shorts/xtuRv4Cfico) |
-| **Task 2** Stacking | 10 + 10 | Cycle time (ranked) and code: interleaved stack, 10 tokens + 10 blocks | [`task2-stacking/`](task2-stacking/) | ran on the robot 2026-12-10, [video](https://youtu.be/awt5ldn32R8) |
-| **Task 3** Customized function | 30 | Robot program with memory-based status (feeder, fixture, tray) | [`task3b-sorting-by-type/`](task3b-sorting-by-type/) (selected), [`task3-custom-function/`](task3-custom-function/) (alternative) | code ready, lab test pending |
+| **Task 1** Pick and place | 10 + 10 | Cycle time (ranked) and code | [`task1-pick-and-place/`](task1-pick-and-place/) | final lab-tested code committed, [video](https://youtube.com/shorts/xtuRv4Cfico) |
+| **Task 2** Stacking | 10 + 10 | Cycle time (ranked) and code: interleaved stack, 10 tokens + 10 blocks | [`task2-stacking/`](task2-stacking/) | final lab-tested code committed, [video](https://youtu.be/awt5ldn32R8) |
+| **Task 3** Customized function | 30 | Robot program with memory-based status (feeder, fixture, tray) | [`task3b-sorting-by-type/`](task3b-sorting-by-type/) (selected), [`task3-custom-function/`](task3-custom-function/) (alternative) | code updated with the final Task 1/2 motion values, lab test pending |
 | ↳ Robot gripper | 10 | Vacuum nozzle, pick verification, part identification | [`task3b-sorting-by-type/README.md`](task3b-sorting-by-type/README.md), [`docs/workcell-setup.md`](docs/workcell-setup.md) | |
 | ↳ Mechanical (ME) | 10 | 3D-printed parts: CAD source, STEP, STL, drawings | [`mechanical/`](mechanical/) | in progress |
 | ↳ Electrical (EE) | 10 | I/O map, wiring diagram, operator buttons, HMI/GUI | [`electrical/`](electrical/) | done, lab test pending |
