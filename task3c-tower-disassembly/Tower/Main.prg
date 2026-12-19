@@ -63,6 +63,20 @@
 ' ---- Tower (final Task 2 values)
 ' Point of the tower base. Taught in the lab for Task 2 (Stack_Base).
 ' Copy the lab Points.pts that contains Stack_Base into this folder.
+' TOWER_ON_TRAY: Stack_Base has the coordinates of Tray_Token (token
+' pocket 0, decided 2026-12-19). Token pocket 0 then holds the tower and
+' is never used for a token, and block pocket 2 (28.9 mm from the tower
+' axis) is kept free so a block cannot touch the tower. Both stay marked
+' occupied (X) in the tray status: max 2 tokens + 2 blocks per recipe.
+' Comment out if Stack_Base is a separate spot away from the tray.
+#define TOWER_ON_TRAY
+#ifdef TOWER_ON_TRAY
+#define RES_TOKENS 1
+#define RES_BLOCKS 1
+#else
+#define RES_TOKENS 0
+#define RES_BLOCKS 0
+#endif
 ' (No macro for it: SPEL+ names are case-insensitive, so
 ' "#define STACK_BASE Stack_Base" is a circular macro reference.)
 ' Slow final approach distance above the tower top (mm)
@@ -79,7 +93,11 @@
 ' Default recipe, bottom part first (B = block, T = token). A block at
 ' the bottom gives the most stable base (Task 2). The HMI changes it
 ' with SEQ while the tower is empty; the last recipe is preserved.
+#ifdef TOWER_ON_TRAY
+#define TOWER_SEQ "BTBT"
+#else
 #define TOWER_SEQ "BTBTBT"
+#endif
 ' Seconds the finished tower is shown in AUTO before disassembly
 #define SHOW_TIME 3.0
 ' Uncomment to stop in AUTO when the tower is complete: the next START
@@ -518,6 +536,11 @@ Function ResetJob
 		SetSlot(MEM_TOKEN, i, 0)
 		SetSlot(MEM_BLOCK, i, 0)
 	Next i
+#ifdef TOWER_ON_TRAY
+	' Reserved pockets (see TOWER_ON_TRAY): tower base and its neighbour
+	SetSlot(MEM_TOKEN, 0, 1)
+	SetSlot(MEM_BLOCK, TRAY_SLOTS - 1, 1)
+#endif
 	Print "New job: tower empty, infeeds full (", N_TOKENS, " T / ", N_BLOCKS, " B), tray empty"
 Fend
 
@@ -681,8 +704,8 @@ Function SelfCheck
 				If gSeqCode(i) = PART_BLOCK Then nB = nB + 1 Else nT = nT + 1
 			Next i
 		EndIf
-		If N_TOKENS - gTokLeft <> nT + TRAY_SLOTS - FreeCount(MEM_TOKEN) Then bad = 1
-		If N_BLOCKS - gBlkLeft <> nB + TRAY_SLOTS - FreeCount(MEM_BLOCK) Then bad = 1
+		If N_TOKENS - gTokLeft <> nT + TRAY_SLOTS - FreeCount(MEM_TOKEN) - RES_TOKENS Then bad = 1
+		If N_BLOCKS - gBlkLeft <> nB + TRAY_SLOTS - FreeCount(MEM_BLOCK) - RES_BLOCKS Then bad = 1
 	EndIf
 	If bad = 1 Then
 		Print "ERROR: preserved status not consistent. Clear the cell and RESET (new job)."
