@@ -21,6 +21,11 @@
 ' scanned with the vacuum sensor (SCAN_TRAY).
 ' At the end a run report and a tray map are printed.
 '
+' Motion is taken from the FINAL lab-tested Task 1 / Task 2 programs
+' (2026-12-15): pick 1 mm below the nominal level, Task 1 alignment
+' moves, Task 1 tray pitches (token -30 mm X, block +30 mm X, block
+' placed at U -50 deg), Task 2 travel plane and Task 2 speeds.
+'
 ' Electrical / HMI layer (electrical/README.md in the repository):
 '   - The lab's operator I/O box (W6/W7 slides): green START, red STOP,
 '     orange RESET, blue AUTO, white MANUAL, and a buzzer (USE_IO_BOX,
@@ -44,15 +49,19 @@
 #define VAC_OUT 8
 ' PLACEHOLDER: input bit of the vacuum pressure sensor (1 = part held)
 #define VAC_IN 13
-' Seconds to wait after switching vacuum
-#define VAC_SETTLE 0.5
+' Seconds to wait after switching vacuum (lab value, Tasks 1 and 2)
+#define VAC_SETTLE 0.8
 ' Seconds to wait for the sensor to confirm a part
 #define VAC_TIMEOUT 1.0
-' Extra Z offset on the retry pick (mm, negative = lower)
+' Pick this far below the nominal level so the cup seals (Task 1: -1 mm)
+#define PICK_DZ -1.0
+' Additional Z offset on the retry pick (mm, negative = lower)
 #define RETRY_DZ -0.5
 ' Uncomment to run in the RC+ simulator, where the sensor input never
 ' turns on (every pick then counts as successful). Keep ID_BY_SEQUENCE
-' defined in the simulator.
+' defined in the simulator. Uncomment it ALSO on the real robot if no
+' vacuum sensor is wired: the self-check and the tray scan are then
+' skipped and the tray status comes only from memory.
 ' #define SIM_NO_SENSOR
 
 ' ---- Mixed infeed
@@ -187,18 +196,36 @@
 #define ST_FAULT 3
 
 ' ---- Speeds per mode
-#define AUTO_SPEED 30
+' AUTO = final Task 2 values (20 parts on the robot without a drop)
+#define AUTO_SPEED 70
+#define AUTO_ACCEL 50
+#define AUTO_SPEEDS 500
+#define AUTO_ACCELS 800
+' MANUAL = step mode, always at Power Low
 #define MANUAL_SPEED 10
+#define MANUAL_SPEEDS 100
+#define MANUAL_ACCELS 1000
+' Linear acceleration during the token alignment push (Task 1)
+#define PUSH_ACCELS 5000
 
-' ---- Tray slot pitch (mm)
-#define TRAY_PITCH_X -0.05
-#define TRAY_PITCH_Y -30.0
+' ---- Tray slot pitch (mm per slot), final Task 1 values.
+' Slot n = Tray_Token / Tray_Block + n * pitch. Slot 0 is the taught point.
+#define TOKEN_PITCH_X -30.0
+#define TOKEN_PITCH_Y 0.0
+#define BLOCK_PITCH_X 30.0
+#define BLOCK_PITCH_Y 0.0
+' Block U rotation in the tray relative to Tray_Block (deg, Task 1)
+#define BLOCK_PLACE_DU -50
 
 ' ---- Motion
+' Clearance of the travel plane above the highest object (mm)
 #define CLEAR_Z 50
+' Approach height above the fixture and the tray (mm)
 #define ALIGN_Z 20
 
 Global Integer NToken, NBlock, NMissing
+' Absolute Z of the travel plane between stations (mm), see UpdateTravelZ
+Global Double TravelZ
 Global Integer gState, gLevel
 ' Number of short buzzer beeps still to play (IoTask)
 Global Integer gBeeps
@@ -229,6 +256,7 @@ Function main
 	gLevel = -1
 	gSeq$ = PART_SEQ
 
+	UpdateTravelZ
 	RestoreTray
 	CheckRecovery
 
@@ -295,6 +323,8 @@ Function RunCycle
 	ApplyModeSpeed
 	Tool TOOL_NOZZLE
 	Off VAC_OUT
+	UpdateTravelZ
+	RiseToTravel
 	Go Retract_Safe
 
 	gInCycle = 1
@@ -303,7 +333,9 @@ Function RunCycle
 	SelfCheck
 
 #ifdef SCAN_TRAY
+#ifndef SIM_NO_SENSOR
 	ScanTray
+#endif
 #endif
 	PrintTrayMap
 #ifdef ID_BY_SEQUENCE
@@ -342,6 +374,7 @@ Function RunCycle
 		EndIf
 	Next level
 
+	RiseToTravel
 	Go Retract_Safe
 	gInCycle = 0
 	gLevel = -1
@@ -411,13 +444,44 @@ Function ApplyModeSpeed
 		Power Low
 		Speed MANUAL_SPEED
 		Accel MANUAL_SPEED, MANUAL_SPEED
+		SpeedS MANUAL_SPEEDS
+		AccelS MANUAL_ACCELS
 	Else
-		Power High              ' Use Power Low for the first run after re-teaching points
+		Power High              ' Use MANUAL (Power Low) for the first run after re-teaching points
 		Speed AUTO_SPEED
-		Accel AUTO_SPEED, AUTO_SPEED
+		Accel AUTO_ACCEL, AUTO_ACCEL
+		SpeedS AUTO_SPEEDS
+		AccelS AUTO_ACCELS
 	EndIf
-	SpeedS 500
-	AccelS 5000
+Fend
+
+' Linear acceleration of the current mode (restored after the push)
+Function RestoreAccelS
+	If MemSw(MEM_MODE_AUTO) = 0 Then
+		AccelS MANUAL_ACCELS
+	Else
+		AccelS AUTO_ACCELS
+	EndIf
+Fend
+
+'---------------- Travel plane (from Task 2) ----------------
+' All moves between stations (infeed, fixtures, tray) cross at TravelZ:
+' CLEAR_Z above the highest object in the cell (normally the full mixed
+' infeed). The robot rises vertically, crosses with Go and descends, so
+' a PTP path can never sweep through the infeed or a fixture wall.
+Function UpdateTravelZ
+	Double topZ
+	topZ = CZ(INFEED_MIXED) + (N_LEVELS - 1) * PART_H
+	If CZ(Align_Token) > topZ Then topZ = CZ(Align_Token)
+	If CZ(Align_Block) > topZ Then topZ = CZ(Align_Block)
+	If CZ(Tray_Token) > topZ Then topZ = CZ(Tray_Token)
+	If CZ(Tray_Block) > topZ Then topZ = CZ(Tray_Block)
+	TravelZ = topZ + CLEAR_Z
+Fend
+
+' Rise vertically to the travel plane (never moves down)
+Function RiseToTravel
+	If CZ(Here) < TravelZ Then Move Here :Z(TravelZ)
 Fend
 
 '---------------- Self-diagnosis and unexpected issues ----------------
@@ -809,6 +873,7 @@ Function FreeSlot(memBase As Integer, kind$ As String) As Integer
 	Next i
 	Print "ERROR: ", kind$, " tray full (", TRAY_SLOTS, " slots occupied)"
 	Off VAC_OUT
+	RiseToTravel
 	Go Retract_Safe
 	Error 8002
 Fend
@@ -854,13 +919,13 @@ Function ScanTray
 	Integer i
 	Print "Scanning tray..."
 	For i = 0 To TRAY_SLOTS - 1
-		P_PROBE = Tray_Token +X(TRAY_PITCH_X * i) +Y(TRAY_PITCH_Y * i)
+		P_PROBE = Tray_Token +X(TOKEN_PITCH_X * i) +Y(TOKEN_PITCH_Y * i)
 		If ProbeAt() Then
 			SetSlot(MEM_TOKEN, i, 1)
 		Else
 			SetSlot(MEM_TOKEN, i, 0)
 		EndIf
-		P_PROBE = Tray_Block +X(TRAY_PITCH_X * i) +Y(TRAY_PITCH_Y * i)
+		P_PROBE = Tray_Block +X(BLOCK_PITCH_X * i) +Y(BLOCK_PITCH_Y * i) +U(BLOCK_PLACE_DU)
 		If ProbeAt() Then
 			SetSlot(MEM_BLOCK, i, 1)
 		Else
@@ -871,7 +936,8 @@ Fend
 
 ' Vacuum touch at point P_PROBE: True if the sensor reaches vacuum.
 Function ProbeAt() As Boolean
-	Go P_PROBE +Z(ALIGN_Z) CP
+	RiseToTravel
+	Go P_PROBE :Z(TravelZ)
 	Move P_PROBE +Z(PROBE_DZ)
 	On VAC_OUT
 	Wait Sw(VAC_IN) = 1, PROBE_TIMEOUT
@@ -882,7 +948,7 @@ Function ProbeAt() As Boolean
 	EndIf
 	Off VAC_OUT
 	Wait VAC_SETTLE
-	Move P_PROBE +Z(ALIGN_Z) CP
+	Move P_PROBE :Z(TravelZ)
 Fend
 
 ' Prints the tray as  Token: [X][ ][ ]   Block: [X][X][ ]
@@ -918,6 +984,7 @@ Function CheckHeld(stage$ As String)
 	If Not PartHeld() Then
 		Print "ERROR: part lost ", stage$
 		Off VAC_OUT
+		RiseToTravel
 		Go Retract_Safe
 		Error 8001
 	EndIf
@@ -929,44 +996,56 @@ Fend
 ' the same orientation as in Tasks 1-3.
 Function PickPart(level As Integer, kind As Integer) As Boolean
 	Integer attempt
-	Double dz, u
+	Double dz, u, dy
 
+	' U and retract direction as in the final Task 1 PickToken / PickBlock
 	If kind = PART_BLOCK Then
 		u = CU(Infeed_Block)
+		dy = 1
 	Else
 		u = CU(Infeed_Token)
+		dy = 0
 	EndIf
 
 	PickPart = False
 	For attempt = 1 To 2
 		If attempt = 1 Then dz = 0 Else dz = RETRY_DZ
 		Print "Picking level ", level, ", attempt ", attempt
-		Go INFEED_MIXED :U(u) +Z(CLEAR_Z + level * PART_H) CP
-		Move INFEED_MIXED :U(u) +Z(level * PART_H + dz)
+		RiseToTravel
+		Go INFEED_MIXED :U(u) :Z(TravelZ)
+		Move INFEED_MIXED :U(u) +Z(level * PART_H + PICK_DZ + dz)
 		On VAC_OUT
 		Wait VAC_SETTLE
 		If PartHeld() Then
-			Move INFEED_MIXED :U(u) +X(-1) +Y(1) +Z(CLEAR_Z + level * PART_H) CP
+			Move INFEED_MIXED :U(u) +X(-1) +Y(dy) :Z(TravelZ)
 			PickPart = True
 			Exit Function
 		EndIf
 		Off VAC_OUT
-		Move INFEED_MIXED :U(u) +Z(CLEAR_Z + level * PART_H) CP
+		Wait VAC_SETTLE
+		Move INFEED_MIXED :U(u) +Z(level * PART_H + 10)
 	Next attempt
 	Print "No part detected at infeed level ", level, " - counted as empty"
 	NMissing = NMissing + 1
 Fend
 
 '---------------- Alignment fixture (from Task 3) ----------------
+' Push sequences copied from the FINAL Task 1 program (lab-tested
+' 2026-12-15). Entered from the travel plane, left ALIGN_Z above.
 Function AlignToken
 	Print "Aligning token"
-	Go Align_Token +Z(ALIGN_Z) CP
-	Move Align_Token
+	RiseToTravel
+	Go Align_Token :Z(TravelZ)
+	Move Align_Token +Z(ALIGN_Z) CP
+	Move Align_Token +X(-6)
 	Off VAC_OUT
-	Move Align_Token +X(5)
-	Move Align_Token +X(5) +Z(5) CP
-	Go Align_Token +Z(5) CP
-	Move Align_Token
+	Wait 0.2
+	AccelS PUSH_ACCELS
+	Move Align_Token +Y(9) +X(4)
+	Move Align_Token +Y(7) +Z(3) CP
+	Move Align_Token +Z(8) CP
+	Move Align_Token +Z(-2) +Y(-1)
+	RestoreAccelS
 	On VAC_OUT
 	Wait VAC_SETTLE
 	Move Align_Token +Z(ALIGN_Z) CP
@@ -974,34 +1053,38 @@ Fend
 
 Function AlignBlock
 	Print "Aligning block"
-	Go Align_Block +Z(ALIGN_Z) CP
-	Move Align_Block
+	RiseToTravel
+	Go Align_Block :U(CU(Infeed_Block)) :Z(TravelZ)
+	Move Align_Block :U(CU(Infeed_Block)) +Z(ALIGN_Z) CP
+	Move Align_Block :U(CU(Infeed_Block)) +X(-1) +Y(-2) +Z(-2)
 	Off VAC_OUT
-	Move Align_Block +Y(-5)
-	Move Align_Block +X(5) +Y(-6) CP
-	Move Align_Block +X(5) +Y(-6) +Z(5) CP
-	Go Align_Block +Z(5) CP
-	Move Align_Block
+	Move Align_Block :U(CU(Infeed_Block)) +X(22) CP
+	Move Align_Block :U(CU(Infeed_Block)) +Z(20) CP
+	Move Align_Block :U(CU(Infeed_Block)) +Z(-5) CP
 	On VAC_OUT
 	Wait VAC_SETTLE
-	Move Align_Block +Z(ALIGN_Z) CP
+	Move Align_Block :U(CU(Infeed_Block)) +Z(ALIGN_Z) CP
 Fend
 
 '---------------- Trays (one counter per column) ----------------
 Function PlaceToken(slot As Integer)
 	Print "Placing token in tray slot ", slot
-	Go Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(ALIGN_Z) CP
-	Move Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot)
+	RiseToTravel
+	Go Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot) :Z(TravelZ)
+	Move Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot) +Z(ALIGN_Z) CP
+	Move Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot)
 	Off VAC_OUT
 	Wait VAC_SETTLE
-	Move Tray_Token +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(CLEAR_Z) CP
+	Move Tray_Token +X(TOKEN_PITCH_X * slot) +Y(TOKEN_PITCH_Y * slot) :Z(TravelZ)
 Fend
 
 Function PlaceBlock(slot As Integer)
 	Print "Placing block in tray slot ", slot
-	Go Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(ALIGN_Z) CP
-	Move Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot)
+	RiseToTravel
+	Go Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot) +U(BLOCK_PLACE_DU) :Z(TravelZ)
+	Move Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot) +Z(ALIGN_Z) +U(BLOCK_PLACE_DU) CP
+	Move Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot) +U(BLOCK_PLACE_DU)
 	Off VAC_OUT
 	Wait VAC_SETTLE
-	Move Tray_Block +X(TRAY_PITCH_X * slot) +Y(TRAY_PITCH_Y * slot) +Z(CLEAR_Z) CP
+	Move Tray_Block +X(BLOCK_PITCH_X * slot) +Y(BLOCK_PITCH_Y * slot) +U(BLOCK_PLACE_DU) :Z(TravelZ)
 Fend

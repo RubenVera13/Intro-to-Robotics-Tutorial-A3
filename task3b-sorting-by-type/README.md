@@ -7,8 +7,25 @@ Tokens and blocks are loaded **together, in any order, in one mixed feeder**, an
 
 | Type | Fixture | Tray column | Status bits (robot memory) |
 |------|---------|-------------|----------------------------|
-| Token (round) | `Align_Token` | `Tray_Token` + slot × `TRAY_PITCH_Y` | `MEM_TOKEN` … +2 |
-| Block (20 × 24 mm) | `Align_Block` | `Tray_Block` + slot × `TRAY_PITCH_Y` | `MEM_BLOCK` … +2 |
+| Token (round) | `Align_Token` | `Tray_Token` + slot × (`TOKEN_PITCH_X`, `TOKEN_PITCH_Y`) | `MEM_TOKEN` … +2 |
+| Block (20 × 24 mm) | `Align_Block` | `Tray_Block` + slot × (`BLOCK_PITCH_X`, `BLOCK_PITCH_Y`), `U` + `BLOCK_PLACE_DU` | `MEM_BLOCK` … +2 |
+
+### Motion carried over from the final Task 1 / Task 2 programs
+The motion layer uses only values and sequences that ran on the robot in the final Task 1 and Task 2 programs:
+
+| Item | Value in Task 3 | Source |
+|------|-----------------|--------|
+| Vacuum settle time | `VAC_SETTLE` 0.8 s | Tasks 1 and 2 |
+| Pick depth | `PICK_DZ` −1 mm below the nominal level (retry another −0.5 mm) | Task 1 |
+| Pick retract | `+X(-1)` for tokens, `+X(-1) +Y(1)` for blocks | Task 1 |
+| Alignment pushes | `AlignToken` / `AlignBlock` copied unchanged, `AccelS 5000` during the token push | Task 1 final |
+| Tray pitch | tokens −30 mm X, blocks +30 mm X, blocks at `U` −50° | Task 1 final |
+| Travel plane | `TravelZ` = highest object (full mixed feeder, fixtures, tray) + `CLEAR_Z`; every transfer rises vertically, crosses with `Go`, descends | Task 2 |
+| AUTO speeds | `Speed 70`, `Accel 50, 50`, `SpeedS 500`, `AccelS 800` | Task 2 (20 parts, no drop) |
+| MANUAL speeds | Power Low, `Speed 10`, `SpeedS 100`, `AccelS 1000` | Task 2 `main1` |
+| Point names | `Infeed_Block` (mixed feeder), `Infeed_Token` (only its U), `Align_Token`, `Align_Block`, `Tray_Token`, `Tray_Block`, `Retract_Safe` | all tasks |
+
+Task 3 is not timed, so the slower Task 2 speeds are used. If the Task 3 tray sits in another orientation than in Task 1, re-teach `Tray_Token` / `Tray_Block` on slot 0 and change the four pitch constants.
 
 ### Identification: declared loading order (default)
 The operator declares the loading order, **bottom part first**, one character per level: `B` block, `T` token, `-` empty. The default is `#define PART_SEQ "BTTBTB"`; with the PC HMI the order can be changed before each cycle without rebuilding (command `SEQ`, field *Loading order* in [`../electrical/hmi/`](../electrical/hmi/)). The order in use is printed at the start of each cycle.
@@ -53,7 +70,7 @@ for each feeder level, top first:
    air OK? ── no ──→ error 8003
    IdentifyPart: declared order (B / T / -)  [option: corner probe]
    FreeSlot(type) ── column full ──→ Retract_Safe, Error 8002
-   centred pick (+1 retry 0.5 mm lower)
+   centred pick 1 mm below nominal (+1 retry 0.5 mm lower)
       └─ nothing held ──→ empty level, next level
    Align_Block / Align_Token
       └─ part lost ──→ Retract_Safe, Error 8001
@@ -82,7 +99,8 @@ any error → FAULT (vacuum off, 3 beeps every 2 s) → RESET → IDLE
 |-----------|--------------:|------------------|
 | `PART_SEQ` | `"BTTBTB"` | Loading order of the exam feeder, bottom first (or set it from the HMI) |
 | Part thickness `PART_H` | 6.0 mm | Calipers; tokens and blocks must be equal |
-| `VAC_IN` | **PLACEHOLDER** 13 | I/O Monitor, with and without a part on the nozzle |
+| `VAC_IN` | **PLACEHOLDER** 13 | I/O Monitor, with and without a part on the nozzle. If no vacuum sensor is wired, uncomment `SIM_NO_SENSOR` (tray scan and self-check are then skipped) |
+| Tray pitches | −30 / +30 mm X, `BLOCK_PLACE_DU` −50° | From the final Task 1; check against the Task 3 tray position |
 | `PROBE_DX`, `PROBE_DY`, `PROBE_DZ`, `PROBE_TIMEOUT` | 7.1, 9.1, 0.0 mm, 0.6 s | Only for the optional corner probe |
 | Mixed feeder point | `Infeed_Block` | Bottom part of the mixed stack. For another feeder, teach `Infeed_Mixed` and change `#define INFEED_MIXED` |
 | `N_LEVELS` | 6 | Height of the mixed feeder in parts |
