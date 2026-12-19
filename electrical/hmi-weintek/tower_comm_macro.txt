@@ -1,0 +1,257 @@
+// ===================================================================
+// TowerComm - Weintek EasyBuilder Pro macro for the Task 3C tower cell
+// Repo: electrical/hmi-weintek/  (protocol: PANEL_PROTOCOL.md)
+//
+// Device  : Free Protocol, Ethernet, device name "RC180"
+//           IP = RC180 controller, port 2001 (= TCP/IP port #201)
+// Trigger : Periodical execution, about every 500 ms
+//
+// Each run: (1) sends at most one pending button command and copies
+// the reply to LW-400, (2) sends PANEL, checks the fixed-width reply
+// and decodes it into LW-300.. and the derived words below.
+//
+// Local HMI addresses used (see README.md, section 3):
+//   LB-100..110  command requests, set ON by buttons, cleared here
+//   LB-200       communication OK      LB-201  recipe may be changed
+//   LW-200..202  custom recipe (ASCII input, 6 characters)
+//   LW-300..341  PANEL reply, one word per character (LW-300+pos)
+//   LW-350 tokens left   LW-351 blocks left
+//   LW-352 cycles (32-bit)  LW-354 parts (32-bit)  LW-356 last error
+//   LW-357 error text index  LW-360 failed polls in a row
+//   LW-370..375  tower layer lamps (bottom = LW-370)
+//   LW-400..419  last command reply (ASCII, 40 characters)
+// ===================================================================
+macro_command main()
+char tx[24], rx[64], tmp[64], rcp[6], rep[40]
+short d[42], tw[6]
+short i, n, k, last, cmdno, nlf, tries, code, layers, busy, sl, fails, eidx
+int rlen, total, v32
+bool reqs[11], f, commok, canseq
+
+// ---------------------------------------------------------------
+// 1. One pending button request (lowest address wins)
+// ---------------------------------------------------------------
+GetData(reqs[0], "Local HMI", LB, 100, 11)
+cmdno = -1
+for i = 0 to 10
+	if reqs[i] == true then
+		cmdno = i
+		break
+	end if
+next i
+
+if cmdno >= 0 then
+	reqs[cmdno] = false
+	SetData(reqs[0], "Local HMI", LB, 100, 11)
+
+	if cmdno == 0 then
+		f = StringCopy("START", tx[0])
+	else if cmdno == 1 then
+		f = StringCopy("STOP", tx[0])
+	else if cmdno == 2 then
+		f = StringCopy("RESET", tx[0])
+	else if cmdno == 3 then
+		f = StringCopy("AUTO", tx[0])
+	else if cmdno == 4 then
+		f = StringCopy("MANUAL", tx[0])
+	else if cmdno == 5 then
+		f = StringCopy("CLEARCOUNT", tx[0])
+	else if cmdno == 6 then
+		// custom recipe typed in the ASCII input LW-200 (6 characters)
+		f = StringCopy("SEQ ", tx[0])
+		GetData(rcp[0], "Local HMI", LW, 200, 6)
+		n = 4
+		for i = 0 to 5
+			// stop at the first NUL or space
+			if rcp[i] == 0 or rcp[i] == 32 then
+				break
+			end if
+			tx[n] = rcp[i]
+			n = n + 1
+		next i
+		tx[n] = 0
+	else if cmdno == 7 then
+		f = StringCopy("SEQ BTBTBT", tx[0])
+	else if cmdno == 8 then
+		f = StringCopy("SEQ BBBTTT", tx[0])
+	else if cmdno == 9 then
+		f = StringCopy("SEQ BTB", tx[0])
+	else
+		f = StringCopy("SEQ BTTB", tx[0])
+	end if
+
+	// send the line with CR LF (no empty "flush" read: lab 2026-12-19, the panel kept dropping
+	// and reopening the socket; empty INPORT2 reads are the suspect)
+	// Replies are read with ONE long INPORT2 (400 ms). A second read is done only
+	// if part of a line arrived; an empty read is never repeated.
+	n = StringLength(tx[0])
+	// (EBPro: array index must be a variable or a constant)
+	tx[n] = 13
+	n = n + 1
+	tx[n] = 10
+	n = n + 1
+	OUTPORT(tx[0], "RC180", n)
+
+	// read one reply line (until LF), up to 3 reads
+	total = 0
+	nlf = -1
+	tries = 0
+	while nlf < 0 and tries < 2
+		INPORT2(tmp[0], "RC180", rlen, 400)
+		if rlen > 0 then
+			last = rlen - 1
+			for i = 0 to last
+				if total < 64 then
+					rx[total] = tmp[i]
+					if tmp[i] == 10 and nlf < 0 then
+						nlf = total
+					end if
+					total = total + 1
+				end if
+			next i
+		else
+			break
+		end if
+		tries = tries + 1
+	wend
+
+	// copy the reply text (without CR LF) to LW-400 for the ASCII display
+	for i = 0 to 39
+		rep[i] = 0
+	next i
+	if nlf < 0 then
+		f = StringCopy("NO REPLY", rep[0])
+	else
+		for i = 0 to 39
+			if i >= nlf or rx[i] == 13 then
+				break
+			end if
+			rep[i] = rx[i]
+		next i
+	end if
+	SetData(rep[0], "Local HMI", LW, 400, 40)
+end if
+
+// ---------------------------------------------------------------
+// 2. Poll PANEL and decode it
+// ---------------------------------------------------------------
+f = StringCopy("PANEL", tx[0])
+tx[5] = 13
+tx[6] = 10
+OUTPORT(tx[0], "RC180", 7)
+
+total = 0
+nlf = -1
+tries = 0
+while nlf < 0 and tries < 2
+	INPORT2(tmp[0], "RC180", rlen, 400)
+	if rlen > 0 then
+		last = rlen - 1
+		for i = 0 to last
+			if total < 64 then
+				rx[total] = tmp[i]
+				if tmp[i] == 10 and nlf < 0 then
+					nlf = total
+				end if
+				total = total + 1
+			end if
+		next i
+	else
+		break
+	end if
+	tries = tries + 1
+wend
+
+// valid line: "P" + 41 digits + CR LF  ->  LF at position 43
+commok = false
+if nlf == 43 and rx[0] == 80 and rx[42] == 13 then
+	commok = true
+	for i = 1 to 41
+		if rx[i] < 48 or rx[i] > 57 then
+			commok = false
+		end if
+	next i
+end if
+
+GetData(fails, "Local HMI", LW, 360, 1)
+if commok == false then
+	fails = fails + 1
+	SetData(fails, "Local HMI", LW, 360, 1)
+	if fails >= 3 then
+		f = false
+		SetData(f, "Local HMI", LB, 200, 1)
+		SetData(f, "Local HMI", LB, 201, 1)
+	end if
+else
+	fails = 0
+	SetData(fails, "Local HMI", LW, 360, 1)
+
+	// raw digits: d[pos] = value of character pos (d[0] = 'P')
+	d[0] = 80
+	for i = 1 to 41
+		d[i] = rx[i] - 48
+	next i
+	SetData(d[0], "Local HMI", LW, 300, 42)
+
+	// multi-digit fields
+	k = d[12] * 10 + d[13]
+	SetData(k, "Local HMI", LW, 350, 1)
+	k = d[14] * 10 + d[15]
+	SetData(k, "Local HMI", LW, 351, 1)
+	v32 = d[22] * 10000 + d[23] * 1000 + d[24] * 100 + d[25] * 10 + d[26]
+	SetData(v32, "Local HMI", LW, 352, 1)
+	v32 = d[27] * 10000 + d[28] * 1000 + d[29] * 100 + d[30] * 10 + d[31]
+	SetData(v32, "Local HMI", LW, 354, 1)
+	v32 = d[36] * 10000 + d[37] * 1000 + d[38] * 100 + d[39] * 10 + d[40]
+	k = v32
+	SetData(k, "Local HMI", LW, 356, 1)
+
+	// error text index for the word lamp
+	if v32 == 0 then
+		eidx = 0
+	else if v32 == 8002 then
+		eidx = 1
+	else if v32 == 8003 then
+		eidx = 2
+	else if v32 == 8005 then
+		eidx = 3
+	else if v32 == 8006 then
+		eidx = 4
+	else if v32 == 8008 then
+		eidx = 5
+	else
+		eidx = 6
+	end if
+	SetData(eidx, "Local HMI", LW, 357, 1)
+
+	// tower lamps, bottom layer first:
+	// 0 not in recipe, 1 token planned, 2 block planned,
+	// 3 token placed, 4 block placed, 5 part in transfer
+	layers = d[4]
+	busy = d[34]
+	sl = d[35]
+	for i = 0 to 5
+		k = 6 + i
+		code = d[k]
+		if code == 0 then
+			tw[i] = 0
+		else if i < layers then
+			tw[i] = code + 2
+		else
+			tw[i] = code
+		end if
+		if busy == 1 and i == sl and code <> 0 then
+			tw[i] = 5
+		end if
+	next i
+	SetData(tw[0], "Local HMI", LW, 370, 6)
+
+	// enable bits for the objects
+	SetData(commok, "Local HMI", LB, 200, 1)
+	canseq = false
+	if d[1] == 0 and d[3] == 0 then
+		canseq = true
+	end if
+	SetData(canseq, "Local HMI", LB, 201, 1)
+end if
+end macro_command

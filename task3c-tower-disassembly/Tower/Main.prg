@@ -63,6 +63,20 @@
 ' ---- Tower (final Task 2 values)
 ' Point of the tower base. Taught in the lab for Task 2 (Stack_Base).
 ' Copy the lab Points.pts that contains Stack_Base into this folder.
+' TOWER_ON_TRAY (optional): Stack_Base has the coordinates of Tray_Token
+' (token pocket 0). Token pocket 0 then holds the tower and
+' is never used for a token, and block pocket 2 (28.9 mm from the tower
+' axis) is kept free so a block cannot touch the tower. Both stay marked
+' occupied (X) in the tray status: max 2 tokens + 2 blocks per recipe.
+' Off: on 2026-12-19 Stack_Base was taught as its own point (Rubén).
+' #define TOWER_ON_TRAY
+#ifdef TOWER_ON_TRAY
+#define RES_TOKENS 1
+#define RES_BLOCKS 1
+#else
+#define RES_TOKENS 0
+#define RES_BLOCKS 0
+#endif
 ' (No macro for it: SPEL+ names are case-insensitive, so
 ' "#define STACK_BASE Stack_Base" is a circular macro reference.)
 ' Slow final approach distance above the tower top (mm)
@@ -79,7 +93,11 @@
 ' Default recipe, bottom part first (B = block, T = token). A block at
 ' the bottom gives the most stable base (Task 2). The HMI changes it
 ' with SEQ while the tower is empty; the last recipe is preserved.
+#ifdef TOWER_ON_TRAY
+#define TOWER_SEQ "BTBT"
+#else
 #define TOWER_SEQ "BTBTBT"
+#endif
 ' Seconds the finished tower is shown in AUTO before disassembly
 #define SHOW_TIME 3.0
 ' Uncomment to stop in AUTO when the tower is complete: the next START
@@ -127,7 +145,7 @@
 ' IMPORTANT: Setup > Controller > Configuration > Control Device must be
 ' "PC" for this program (with "Remote I/O" the controller itself reacts
 ' to these inputs).
-' #define USE_IO_BOX
+#define USE_IO_BOX
 ' Input bits (course wiring, VERIFY in the I/O Monitor)
 #define BTN_START 0
 #define BTN_STOP 4
@@ -148,11 +166,13 @@
 #define LAMP_YELLOW 11
 #define LAMP_RED 12
 
-' ---- PC HMI over TCP/IP (electrical/hmi-tower/)
+' ---- PC HMI over TCP/IP (electrical/hmi-tower/) or Weintek touch panel
+' (electrical/hmi-weintek/; Host = panel address). One client at a time.
 ' Uncomment to start the HMI server task. Configure port #201 first:
 ' Setup > System Configuration > Controller > TCP/IP, port 201:
 ' Host = PC address, Port = 2001, Terminator = CRLF, Server mode.
-' #define USE_HMI
+' Lab 2026-12-19: Weintek panel at 192.168.50.2.
+#define USE_HMI
 
 ' ---- Derived switches (do not change)
 #ifdef USE_IO_BOX
@@ -218,6 +238,7 @@ Global Preserve Long gCycles, gPartsMoved
 Global Integer gState
 Global Integer gBeeps
 Global String gSeq$
+Global String gPanel$
 Global Double TravelZ
 
 Function main
@@ -516,6 +537,11 @@ Function ResetJob
 		SetSlot(MEM_TOKEN, i, 0)
 		SetSlot(MEM_BLOCK, i, 0)
 	Next i
+#ifdef TOWER_ON_TRAY
+	' Reserved pockets (see TOWER_ON_TRAY): tower base and its neighbour
+	SetSlot(MEM_TOKEN, 0, 1)
+	SetSlot(MEM_BLOCK, TRAY_SLOTS - 1, 1)
+#endif
 	Print "New job: tower empty, infeeds full (", N_TOKENS, " T / ", N_BLOCKS, " B), tray empty"
 Fend
 
@@ -679,8 +705,8 @@ Function SelfCheck
 				If gSeqCode(i) = PART_BLOCK Then nB = nB + 1 Else nT = nT + 1
 			Next i
 		EndIf
-		If N_TOKENS - gTokLeft <> nT + TRAY_SLOTS - FreeCount(MEM_TOKEN) Then bad = 1
-		If N_BLOCKS - gBlkLeft <> nB + TRAY_SLOTS - FreeCount(MEM_BLOCK) Then bad = 1
+		If N_TOKENS - gTokLeft <> nT + TRAY_SLOTS - FreeCount(MEM_TOKEN) - RES_TOKENS Then bad = 1
+		If N_BLOCKS - gBlkLeft <> nB + TRAY_SLOTS - FreeCount(MEM_BLOCK) - RES_BLOCKS Then bad = 1
 	EndIf
 	If bad = 1 Then
 		Print "ERROR: preserved status not consistent. Clear the cell and RESET (new job)."
@@ -1120,7 +1146,7 @@ Reopen:
 		EndIf
 		Wait 0.02
 	Loop
-	Print "HMI: PC disconnected"
+	Print "HMI: PC disconnected (ChkNet = ", n, ")"
 	GoTo Reopen
 
 NetErr:
@@ -1166,6 +1192,8 @@ Function HmiCommand(cmd$ As String)
 		HmiSetSequence(LTrim$(RTrim$(Mid$(c$, 5, 99))))
 	ElseIf c$ = "STATUS" Then
 		HmiStatus
+	ElseIf c$ = "PANEL" Then
+		HmiPanel
 	ElseIf c$ = "" Then
 		' ignore empty lines
 	Else
@@ -1247,6 +1275,82 @@ Function HmiStatus
 	s$ = s$ + " AIR=NA"
 #endif
 	Print #201, s$
+Fend
+
+' PANEL: the same status as STATUS, as one fixed-width line of digits for
+' a touch panel (Weintek Free Protocol macro, electrical/hmi-weintek/).
+' Character positions (0 = the leading P), see hmi-weintek/PANEL_PROTOCOL.md:
+'  1 state  2 mode  3 phase  4 layers  5 recipe length  6-11 recipe codes
+'  (0 none, 1 token, 2 block)  12-13 tokens left  14-15 blocks left
+'  16-18 token pockets  19-21 block pockets (1 occupied)  22-26 cycles
+'  27-31 parts  32 stop request  33 fault  34 busy  35 layer in transfer
+'  36-40 last error  41 air (0, 1, 2 = no switch)
+Function HmiPanel
+	Integer i, st
+
+	If gState = ST_RUN Then
+		st = 1
+	ElseIf gState = ST_STEP Then
+		st = 2
+	ElseIf gState = ST_FAULT Then
+		st = 3
+	ElseIf gState = ST_RECOVER Then
+		st = 4
+	Else
+		st = 0
+	EndIf
+	gPanel$ = "P"
+	PanelNum(st, 1)
+	PanelNum(MemSw(MEM_MODE_AUTO), 1)
+	PanelNum(gJobPhase, 1)
+	PanelNum(gLayers, 1)
+	PanelNum(gSeqLen, 1)
+	For i = 0 To MAX_LAYERS - 1
+		If i < gSeqLen Then
+			PanelNum(gSeqCode(i), 1)
+		Else
+			PanelNum(0, 1)
+		EndIf
+	Next i
+	PanelNum(gTokLeft, 2)
+	PanelNum(gBlkLeft, 2)
+	For i = 0 To TRAY_SLOTS - 1
+		PanelNum(MemSw(MEM_TOKEN + i), 1)
+	Next i
+	For i = 0 To TRAY_SLOTS - 1
+		PanelNum(MemSw(MEM_BLOCK + i), 1)
+	Next i
+	PanelNum(gCycles, 5)
+	PanelNum(gPartsMoved, 5)
+	PanelNum(MemSw(MEM_REQ_STOP), 1)
+	PanelNum(MemSw(MEM_FAULT), 1)
+	PanelNum(gStepBusy, 1)
+	PanelNum(gStepLayer, 1)
+	PanelNum(gLastErr, 5)
+#ifdef USE_AIR_SWITCH
+	PanelNum(Sw(AIR_OK_IN), 1)
+#else
+	PanelNum(2, 1)
+#endif
+	Print #201, gPanel$
+Fend
+
+' Appends v to gPanel$ as exactly w digits (zero padded, clamped).
+Function PanelNum(v As Long, w As Integer)
+	String t$
+	Long lim, x
+	If w = 1 Then
+		lim = 9
+	ElseIf w = 2 Then
+		lim = 99
+	Else
+		lim = 99999
+	EndIf
+	x = v
+	If x < 0 Then x = 0
+	If x > lim Then x = lim
+	t$ = "00000" + LTrim$(Str$(x))
+	gPanel$ = gPanel$ + Right$(t$, w)
 Fend
 
 '---------------- Reach check (main1) ----------------
