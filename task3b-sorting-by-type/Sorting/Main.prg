@@ -274,7 +274,7 @@ Function main
 	MemOn MEM_REQ_START
 #endif
 
-Supervisor:
+CycleLoop:
 	Do
 #ifdef SUPERVISOR
 		WaitForStart
@@ -303,7 +303,7 @@ Fault:
 	gInCycle = 0
 	gState = ST_IDLE
 	Print "Fault acknowledged. Tray status kept."
-	EResume Supervisor
+	EResume CycleLoop
 #else
 	' No operator interface: stop the program with the original error
 	Error gLastErr

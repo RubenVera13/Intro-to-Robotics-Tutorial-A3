@@ -63,7 +63,8 @@
 ' ---- Tower (final Task 2 values)
 ' Point of the tower base. Taught in the lab for Task 2 (Stack_Base).
 ' Copy the lab Points.pts that contains Stack_Base into this folder.
-#define STACK_BASE Stack_Base
+' (No macro for it: SPEL+ names are case-insensitive, so
+' "#define STACK_BASE Stack_Base" is a circular macro reference.)
 ' Slow final approach distance above the tower top (mm)
 #define STACK_APPROACH 15
 ' Linear speed of the final approach and of the tower pick (mm/s)
@@ -273,7 +274,7 @@ Function main
 	RiseToTravel
 	Go Retract_Safe
 
-Supervisor:
+CycleLoop:
 	Do
 #ifdef SUPERVISOR
 		WaitForStart
@@ -303,7 +304,7 @@ Fault:
 	gStepBusy = 0
 	gState = ST_IDLE
 	Print "Fault acknowledged. START continues the job."
-	EResume Supervisor
+	EResume CycleLoop
 #else
 	Error gLastErr
 #endif
@@ -816,7 +817,7 @@ Function RestoreSpeedS
 Fend
 
 '---------------- Travel plane (from Task 2) ----------------
-' Height of the tower top above STACK_BASE with n layers (mm).
+' Height of the tower top above Stack_Base with n layers (mm).
 Function TowerZ(n As Integer) As Double
 	Integer i, m
 	Double z
@@ -835,7 +836,7 @@ Fend
 ' (full infeeds, finished tower, fixtures, tray).
 Function UpdateTravelZ
 	Double topZ
-	topZ = CZ(STACK_BASE) + TowerZ(gSeqLen)
+	topZ = CZ(Stack_Base) + TowerZ(gSeqLen)
 	If CZ(Infeed_Token) + (N_TOKENS - 1) * TOKEN_H > topZ Then
 		topZ = CZ(Infeed_Token) + (N_TOKENS - 1) * TOKEN_H
 	EndIf
@@ -875,36 +876,36 @@ Function PickBlock(level As Integer)
 Fend
 
 '---------------- Tower (final Task 2 place, mirrored for the pick) ----------------
-' Tokens use the U of STACK_BASE, blocks the U of Align_Block, as in
+' Tokens use the U of Stack_Base, blocks the U of Align_Block, as in
 ' the final Task 2. Picking a block back at the same U returns it to
 ' the fixture with the same orientation as in Task 1.
 Function PlaceOnTower(layer As Integer, kind As Integer)
 	Double z, u
 	z = TowerZ(layer)
-	If kind = PART_BLOCK Then u = CU(Align_Block) Else u = CU(STACK_BASE)
+	If kind = PART_BLOCK Then u = CU(Align_Block) Else u = CU(Stack_Base)
 	RiseToTravel
-	Go STACK_BASE :U(u) :Z(TravelZ)
-	Move STACK_BASE :U(u) +Z(z + STACK_APPROACH)
+	Go Stack_Base :U(u) :Z(TravelZ)
+	Move Stack_Base :U(u) +Z(z + STACK_APPROACH)
 	SpeedS STACK_SPEEDS
-	Move STACK_BASE :U(u) +Z(z + RELEASE_GAP)
+	Move Stack_Base :U(u) +Z(z + RELEASE_GAP)
 	Off VAC_OUT
 	Wait VAC_SETTLE
-	Move STACK_BASE :U(u) +Z(z + STACK_APPROACH)
+	Move Stack_Base :U(u) +Z(z + STACK_APPROACH)
 	RestoreSpeedS
 Fend
 
 Function PickFromTower(layer As Integer, kind As Integer)
 	Double z, u
 	z = TowerZ(layer)
-	If kind = PART_BLOCK Then u = CU(Align_Block) Else u = CU(STACK_BASE)
+	If kind = PART_BLOCK Then u = CU(Align_Block) Else u = CU(Stack_Base)
 	RiseToTravel
-	Go STACK_BASE :U(u) :Z(TravelZ)
-	Move STACK_BASE :U(u) +Z(z + STACK_APPROACH)
+	Go Stack_Base :U(u) :Z(TravelZ)
+	Move Stack_Base :U(u) +Z(z + STACK_APPROACH)
 	SpeedS STACK_SPEEDS
-	Move STACK_BASE :U(u) +Z(z + TOWER_PICK_DZ)
+	Move Stack_Base :U(u) +Z(z + TOWER_PICK_DZ)
 	On VAC_OUT
 	Wait VAC_SETTLE
-	Move STACK_BASE :U(u) +Z(z + STACK_APPROACH)
+	Move Stack_Base :U(u) +Z(z + STACK_APPROACH)
 	RestoreSpeedS
 Fend
 
@@ -1273,10 +1274,10 @@ Function main1
 	Go Infeed_Block :Z(TravelZ)
 	Go Align_Token :Z(TravelZ)
 	Go Align_Block :U(CU(Infeed_Block)) :Z(TravelZ)
-	Go STACK_BASE :Z(TravelZ)
-	Go STACK_BASE :U(CU(Align_Block)) :Z(TravelZ)
-	Move STACK_BASE :U(CU(Align_Block)) +Z(TowerZ(gSeqLen) + STACK_APPROACH)
-	Move STACK_BASE :U(CU(Align_Block)) :Z(TravelZ)
+	Go Stack_Base :Z(TravelZ)
+	Go Stack_Base :U(CU(Align_Block)) :Z(TravelZ)
+	Move Stack_Base :U(CU(Align_Block)) +Z(TowerZ(gSeqLen) + STACK_APPROACH)
+	Move Stack_Base :U(CU(Align_Block)) :Z(TravelZ)
 	For i = 0 To TRAY_SLOTS - 1
 		Go Tray_Token +X(TOKEN_PITCH_X * i) +Y(TOKEN_PITCH_Y * i) :Z(TravelZ)
 		Go Tray_Block +X(BLOCK_PITCH_X * i) +Y(BLOCK_PITCH_Y * i) +U(BLOCK_PLACE_DU) :Z(TravelZ)
