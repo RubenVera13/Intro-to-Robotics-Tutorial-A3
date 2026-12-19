@@ -41,6 +41,13 @@ The Task 1 tray location is assigned at the exam and may not be aligned with the
 - **Task 3 (sorting by type):** the motion layer now uses the lab-proven values: pick 1 mm below nominal, `VAC_SETTLE` 0.8 s, Task 1 alignment sequences, Task 1 tray pitches and block U offset, Task 2 travel plane and Task 2 speeds in AUTO. If no vacuum sensor is wired, `SIM_NO_SENSOR` now also skips the tray scan. Not yet compiled or run on the robot.
 - Still to commit: the lab `Points.pts` containing `Stack_Base`.
 
+## 2026-12-19: Task 3 alternative C, tower build and disassembly
+The cell has no vacuum sensor, so a sensor-free Task 3 was added next to the sorting task (unchanged): [`task3c-tower-disassembly/`](../task3c-tower-disassembly/).
+- The operator types a tower recipe on the HMI (`B`/`T`, up to 6 parts). The robot stacks it on `Stack_Base` with the final Task 2 motion, then takes it apart in reverse, through the alignment fixtures into the tray, with the final Task 1 motion.
+- Status memory: job phase, tower height, infeed stock, tray pockets, recipe, step-in-transfer flag and the cycle / part counters are `Global Preserve` variables, committed after every part. After an E-stop or power cut the program names the one part to put back and continues without repeating or skipping a part. Counters survive RESET. A self-check rejects an impossible saved status (error 8008).
+- Same I/O box, buzzer, stack light and TCP/IP HMI layer as the sorting task; new HMI in [`electrical/hmi-tower/`](../electrical/hmi-tower/) with a tower drawing and a mock controller that rehearses a power cut.
+- Verified: HMI against the mock (scripted test). Not yet compiled or run on the robot; it needs the lab `Points.pts` with `Stack_Base`.
+
 ## Upcoming
 - **2026-12-15:** Task 1 and Task 2 evaluation (20 min shared, including alignment; the Task 1 tray location is assigned at the exam).
 - **W15:** Task 3 lab test and evaluation (sorting by type, I/O box, HMI), then the Task 3 simulation recording.
