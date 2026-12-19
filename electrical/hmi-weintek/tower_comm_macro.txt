@@ -80,8 +80,8 @@ if cmdno >= 0 then
 		f = StringCopy("SEQ BTTB", tx[0])
 	end if
 
-	// flush stale bytes, send the line with CR LF
-	INPORT2(tmp[0], "RC180", rlen, 10)
+	// send the line with CR LF (no empty "flush" read: lab 2026-12-19, the panel kept dropping
+	// and reopening the socket; empty INPORT2 reads are the suspect)
 	n = StringLength(tx[0])
 	// (EBPro: array index must be a variable or a constant)
 	tx[n] = 13
@@ -131,7 +131,6 @@ end if
 // ---------------------------------------------------------------
 // 2. Poll PANEL and decode it
 // ---------------------------------------------------------------
-INPORT2(tmp[0], "RC180", rlen, 10)
 f = StringCopy("PANEL", tx[0])
 tx[5] = 13
 tx[6] = 10
