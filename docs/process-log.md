@@ -48,6 +48,12 @@ The cell has no vacuum sensor, so a sensor-free Task 3 was added next to the sor
 - Same I/O box, buzzer, stack light and TCP/IP HMI layer as the sorting task; new HMI in [`electrical/hmi-tower/`](../electrical/hmi-tower/) with a tower drawing and a mock controller that rehearses a power cut.
 - Verified: HMI against the mock (scripted test). Not yet compiled or run on the robot; it needs the lab `Points.pts` with `Stack_Base`.
 
+## 2026-12-19: tower HMI on the Weintek touch panel
+The lab touch panel (W05 slide 19) is a Weintek HMI, which cannot run the Python HMI. Added [`electrical/hmi-weintek/`](../electrical/hmi-weintek/): an EasyBuilder Pro build guide, screen layout with addresses, and one macro that uses a *Free Protocol (Ethernet)* device to talk to the existing HMI server on port #201.
+- `Main.prg` gets a new HMI command `PANEL` (function `HmiPanel`): the `STATUS` information as one fixed-width line of digits, easy to decode in a panel macro. Nothing else in the job logic changed.
+- Weintek's native Epson driver was not chosen: it relies on Remote Ethernet control, not confirmed for the RC180 / RC+ 5.4.7, and would change how the program is started.
+- Verified: `PANEL` agrees with `STATUS` in the mock over a full job; a Python copy of the macro ran complete jobs against the mock. Not yet compiled in RC+ or EBPro.
+
 ## Upcoming
 - **2026-12-15:** Task 1 and Task 2 evaluation (20 min shared, including alignment; the Task 1 tray location is assigned at the exam).
 - **W15:** Task 3 lab test and evaluation (sorting by type, I/O box, HMI), then the Task 3 simulation recording.

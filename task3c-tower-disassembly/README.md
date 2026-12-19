@@ -76,7 +76,7 @@ Same I/O box, buzzer, stack light and HMI layer as the sorting task ([`../electr
 | AUTO / MANUAL | can be changed between parts |
 | Buzzer | 1 beep AUTO / job done, 2 beeps MANUAL / job already done, 3 beeps every 2 s fault or recovery |
 
-PC HMI: [`../electrical/hmi-tower/`](../electrical/hmi-tower/) (recipe entry, tower drawing, tray map, counters, diagnostics).
+PC HMI: [`../electrical/hmi-tower/`](../electrical/hmi-tower/) (recipe entry, tower drawing, tray map, counters, diagnostics). Weintek touch panel: [`../electrical/hmi-weintek/`](../electrical/hmi-weintek/) (same server, extra `PANEL` command).
 
 Without the I/O box and the HMI, `main` runs the job once and ends. `main2` starts a new job and `main3` clears everything; neither moves the robot.
 

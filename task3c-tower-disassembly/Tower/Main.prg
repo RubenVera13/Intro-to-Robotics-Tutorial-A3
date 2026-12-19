@@ -148,7 +148,8 @@
 #define LAMP_YELLOW 11
 #define LAMP_RED 12
 
-' ---- PC HMI over TCP/IP (electrical/hmi-tower/)
+' ---- PC HMI over TCP/IP (electrical/hmi-tower/) or Weintek touch panel
+' (electrical/hmi-weintek/; Host = panel address). One client at a time.
 ' Uncomment to start the HMI server task. Configure port #201 first:
 ' Setup > System Configuration > Controller > TCP/IP, port 201:
 ' Host = PC address, Port = 2001, Terminator = CRLF, Server mode.
@@ -218,6 +219,7 @@ Global Preserve Long gCycles, gPartsMoved
 Global Integer gState
 Global Integer gBeeps
 Global String gSeq$
+Global String gPanel$
 Global Double TravelZ
 
 Function main
@@ -1166,6 +1168,8 @@ Function HmiCommand(cmd$ As String)
 		HmiSetSequence(LTrim$(RTrim$(Mid$(c$, 5, 99))))
 	ElseIf c$ = "STATUS" Then
 		HmiStatus
+	ElseIf c$ = "PANEL" Then
+		HmiPanel
 	ElseIf c$ = "" Then
 		' ignore empty lines
 	Else
@@ -1247,6 +1251,82 @@ Function HmiStatus
 	s$ = s$ + " AIR=NA"
 #endif
 	Print #201, s$
+Fend
+
+' PANEL: the same status as STATUS, as one fixed-width line of digits for
+' a touch panel (Weintek Free Protocol macro, electrical/hmi-weintek/).
+' Character positions (0 = the leading P), see hmi-weintek/PANEL_PROTOCOL.md:
+'  1 state  2 mode  3 phase  4 layers  5 recipe length  6-11 recipe codes
+'  (0 none, 1 token, 2 block)  12-13 tokens left  14-15 blocks left
+'  16-18 token pockets  19-21 block pockets (1 occupied)  22-26 cycles
+'  27-31 parts  32 stop request  33 fault  34 busy  35 layer in transfer
+'  36-40 last error  41 air (0, 1, 2 = no switch)
+Function HmiPanel
+	Integer i, st
+
+	If gState = ST_RUN Then
+		st = 1
+	ElseIf gState = ST_STEP Then
+		st = 2
+	ElseIf gState = ST_FAULT Then
+		st = 3
+	ElseIf gState = ST_RECOVER Then
+		st = 4
+	Else
+		st = 0
+	EndIf
+	gPanel$ = "P"
+	PanelNum(st, 1)
+	PanelNum(MemSw(MEM_MODE_AUTO), 1)
+	PanelNum(gJobPhase, 1)
+	PanelNum(gLayers, 1)
+	PanelNum(gSeqLen, 1)
+	For i = 0 To MAX_LAYERS - 1
+		If i < gSeqLen Then
+			PanelNum(gSeqCode(i), 1)
+		Else
+			PanelNum(0, 1)
+		EndIf
+	Next i
+	PanelNum(gTokLeft, 2)
+	PanelNum(gBlkLeft, 2)
+	For i = 0 To TRAY_SLOTS - 1
+		PanelNum(MemSw(MEM_TOKEN + i), 1)
+	Next i
+	For i = 0 To TRAY_SLOTS - 1
+		PanelNum(MemSw(MEM_BLOCK + i), 1)
+	Next i
+	PanelNum(gCycles, 5)
+	PanelNum(gPartsMoved, 5)
+	PanelNum(MemSw(MEM_REQ_STOP), 1)
+	PanelNum(MemSw(MEM_FAULT), 1)
+	PanelNum(gStepBusy, 1)
+	PanelNum(gStepLayer, 1)
+	PanelNum(gLastErr, 5)
+#ifdef USE_AIR_SWITCH
+	PanelNum(Sw(AIR_OK_IN), 1)
+#else
+	PanelNum(2, 1)
+#endif
+	Print #201, gPanel$
+Fend
+
+' Appends v to gPanel$ as exactly w digits (zero padded, clamped).
+Function PanelNum(v As Long, w As Integer)
+	String t$
+	Long lim, x
+	If w = 1 Then
+		lim = 9
+	ElseIf w = 2 Then
+		lim = 99
+	Else
+		lim = 99999
+	EndIf
+	x = v
+	If x < 0 Then x = 0
+	If x > lim Then x = lim
+	t$ = "00000" + LTrim$(Str$(x))
+	gPanel$ = gPanel$ + Right$(t$, w)
 Fend
 
 '---------------- Reach check (main1) ----------------
