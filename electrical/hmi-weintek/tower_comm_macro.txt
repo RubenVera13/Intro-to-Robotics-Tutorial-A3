@@ -82,6 +82,8 @@ if cmdno >= 0 then
 
 	// send the line with CR LF (no empty "flush" read: lab 2026-12-19, the panel kept dropping
 	// and reopening the socket; empty INPORT2 reads are the suspect)
+	// Replies are read with ONE long INPORT2 (400 ms). A second read is done only
+	// if part of a line arrived; an empty read is never repeated.
 	n = StringLength(tx[0])
 	// (EBPro: array index must be a variable or a constant)
 	tx[n] = 13
@@ -94,8 +96,8 @@ if cmdno >= 0 then
 	total = 0
 	nlf = -1
 	tries = 0
-	while nlf < 0 and tries < 3
-		INPORT2(tmp[0], "RC180", rlen, 150)
+	while nlf < 0 and tries < 2
+		INPORT2(tmp[0], "RC180", rlen, 400)
 		if rlen > 0 then
 			last = rlen - 1
 			for i = 0 to last
@@ -107,6 +109,8 @@ if cmdno >= 0 then
 					total = total + 1
 				end if
 			next i
+		else
+			break
 		end if
 		tries = tries + 1
 	wend
@@ -139,8 +143,8 @@ OUTPORT(tx[0], "RC180", 7)
 total = 0
 nlf = -1
 tries = 0
-while nlf < 0 and tries < 3
-	INPORT2(tmp[0], "RC180", rlen, 150)
+while nlf < 0 and tries < 2
+	INPORT2(tmp[0], "RC180", rlen, 400)
 	if rlen > 0 then
 		last = rlen - 1
 		for i = 0 to last
@@ -152,6 +156,8 @@ while nlf < 0 and tries < 3
 				total = total + 1
 			end if
 		next i
+	else
+		break
 	end if
 	tries = tries + 1
 wend

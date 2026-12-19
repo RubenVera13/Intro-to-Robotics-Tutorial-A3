@@ -1146,7 +1146,7 @@ Reopen:
 		EndIf
 		Wait 0.02
 	Loop
-	Print "HMI: PC disconnected"
+	Print "HMI: PC disconnected (ChkNet = ", n, ")"
 	GoTo Reopen
 
 NetErr:
