@@ -6,6 +6,7 @@ This folder moves the operator HMI of [`../hmi-tower/`](../hmi-tower/) (Python/T
 
 | File | Purpose |
 |------|---------|
+| [`TowerPanel.emtp`](TowerPanel.emtp) | The built EBPro project (MT8072iP, 800 × 480, EBPro V6.10.02.497): device `RC180`, macro `TowerComm`, operator screen. Open it in EBPro, *Compile*, *Download* |
 | [`tower_comm_macro.txt`](tower_comm_macro.txt) | The only macro of the panel project: sends button commands, polls the robot, fills the screen addresses |
 | [`PANEL_PROTOCOL.md`](PANEL_PROTOCOL.md) | The fixed-width `PANEL` status line the macro decodes |
 | [`screen_layout.png`](screen_layout.png) | Screen drawing (800 × 480) with the address of every object (`make_screen_layout.py` draws it) |
@@ -89,6 +90,14 @@ Use the EBPro version that matches the lab panel (model on the label at the back
 6. **Save, compile** (*Project > Compile*), then test as in section 5 before downloading.
 7. **Download** to the panel (*Project > Download*, Ethernet or USB stick as allowed in the lab).
 
+### Notes from the real build (2026-12-19, lab PC, MT8072iP)
+- Device type in EBPro V6.10 is *Free Protocol > Client* (`FREE_PROTOCOL.e30`), I/F Ethernet, *Settings...* opens the IP/port dialog.
+- The macro compiler rejects expressions as array indices (`tx[n + 1]`, error C34) and as `for` bounds; the macro in this folder already uses helper variables. Result: 0 errors, 27 warnings (uninitialised variables, harmless; *Auto. initialize variables* is ticked).
+- ASCII objects: the number of words is set in the address dialog (the button showing the data type next to *Address*), not on the General tab. LW-200 uses 3 words, LW-400 uses 20 words.
+- Exact position and size of any object: *Properties > Profile* (X, Y, Width, Height).
+- The default font of the template (Bahnschrift) fails to build fonts on this PC; replaced by Arial (*Project > Language & Font > Font Management > Replace*, and Language 1 font = Arial).
+- Built screen: 11 Set Bit buttons (START..CLR CNT enabled by LB-200, recipe buttons by LB-201, confirmation on RESET and CLR CNT), ASCII input LW-200, ASCII display LW-400, bit lamp LB-200, word lamps LW-301/302/303/357, tower lamps LW-370..375, numerics LW-304/350/351/352 (32-bit)/354 (32-bit)/356/360 with text labels. Not built yet: the tray-pocket lamps LW-316..321.
+
 ## 5. Test without the robot
 
 **Protocol and decoding (any PC, no EBPro):**
@@ -113,4 +122,5 @@ The emulator presses SEND (custom recipe `TBBT`), AUTO and START exactly as the 
 
 ## Verified / not verified
 - **Verified (2026-12-19)**: `PANEL` in `tower_mock.py` agrees with `STATUS` field by field over a whole AUTO job; `panel_emulator.py` (same byte logic as the macro) completed custom-recipe and preset jobs against the mock, including the tower lamps and tray pockets.
-- **Not verified**: the SPEL+ `HmiPanel` function has not been compiled on RC+ 5.4.7 yet, and the macro has not been compiled in EBPro (written against the EBPro macro reference: `OUTPORT`, `INPORT2`, `GetData`/`SetData`, `StringCopy`, `StringLength`). Compile both before the lab and fix any syntax message (the macro uses only basic statements).
+- **Verified (2026-12-19, lab PC)**: Tower `Main.prg` with `HmiPanel`, `USE_HMI` and `USE_IO_BOX` builds on RC+ 5.4.7 with no errors; `TowerPanel.emtp` compiles in EBPro V6.10.02.497 with 0 errors.
+- **Not verified**: the panel has not been downloaded or tested against the running controller yet (the panel still held another project).
