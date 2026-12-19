@@ -63,13 +63,13 @@
 ' ---- Tower (final Task 2 values)
 ' Point of the tower base. Taught in the lab for Task 2 (Stack_Base).
 ' Copy the lab Points.pts that contains Stack_Base into this folder.
-' TOWER_ON_TRAY: Stack_Base has the coordinates of Tray_Token (token
-' pocket 0, decided 2026-12-19). Token pocket 0 then holds the tower and
+' TOWER_ON_TRAY (optional): Stack_Base has the coordinates of Tray_Token
+' (token pocket 0). Token pocket 0 then holds the tower and
 ' is never used for a token, and block pocket 2 (28.9 mm from the tower
 ' axis) is kept free so a block cannot touch the tower. Both stay marked
 ' occupied (X) in the tray status: max 2 tokens + 2 blocks per recipe.
-' Comment out if Stack_Base is a separate spot away from the tray.
-#define TOWER_ON_TRAY
+' Off: on 2026-12-19 Stack_Base was taught as its own point (Rubén).
+' #define TOWER_ON_TRAY
 #ifdef TOWER_ON_TRAY
 #define RES_TOKENS 1
 #define RES_BLOCKS 1
