@@ -145,7 +145,7 @@
 ' IMPORTANT: Setup > Controller > Configuration > Control Device must be
 ' "PC" for this program (with "Remote I/O" the controller itself reacts
 ' to these inputs).
-' #define USE_IO_BOX
+#define USE_IO_BOX
 ' Input bits (course wiring, VERIFY in the I/O Monitor)
 #define BTN_START 0
 #define BTN_STOP 4
@@ -171,7 +171,8 @@
 ' Uncomment to start the HMI server task. Configure port #201 first:
 ' Setup > System Configuration > Controller > TCP/IP, port 201:
 ' Host = PC address, Port = 2001, Terminator = CRLF, Server mode.
-' #define USE_HMI
+' Lab 2026-12-19: Weintek panel at 192.168.50.2.
+#define USE_HMI
 
 ' ---- Derived switches (do not change)
 #ifdef USE_IO_BOX
