@@ -68,14 +68,7 @@ The simulator projects in [`task0-simulation/scripts/`](task0-simulation/scripts
 
 Videos are linked, not committed, to keep the repository small (files over ~50 MB do not belong in git).
 
-## Known limitations
 
-- **Task 3 has not yet completed a full job on the real robot.** The program compiles on the lab RC180, the panel link works (COMM, RESET, SEND TOWERS), and the motion reuses the lab-proven Task 1 and Task 2 sequences, but a complete build and disassembly is still to be run.
-- **Disassembly into the tray** (`DISASM_TO_INFEED` off) is untested; `Tray_Block` must be re-taught for the tray as it now stands. The default puts the parts back on the infeeds.
-- **No vacuum sensor** on the cell: picks are open-loop. A dropped part is not detected; the operator stops the job and uses the recovery.
-- **Buzzer unused**: OUT 9 drives a cylinder on the lab cell, so the audible feedback is off; the panel shows state and messages instead.
-- **Local 4** is defined on the lab controller, not in the program. The simulator copy (`SimTask3`) defines an approximate Local 4 derived from points taught in both frames.
-- **Task 0, Task 3:** the simulator project and the layout are ready (`SimTask3`, `layout-top-task3.svg`); the recording is still to be made.
 
 ## Team
 
