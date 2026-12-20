@@ -1,0 +1,29 @@
+// TowerABCD panel watchdog (2026-12-20, Modbus TCP link)
+// The panel is a passive EBPro MODBUS Server (Ethernet, TCP 502). The
+// RC180 task HmiModbus (task3c-tower-disassembly/TowerABCD/Main.prg) reads
+// the buttons and writes every status word itself, and increments the
+// heartbeat LW-360 every cycle (about 0.2 s). This macro has no device I/O:
+// every 1 s it compares LW-360 with the last value (LW-358); after 3 s
+// without change it clears COMM (LB-200) and the enable bits LB-201/202.
+// Periodical execution, time interval 10 x 100 ms.
+macro_command main()
+short beat, last, cnt
+bool f
+GetData(beat, "Local HMI", LW, 360, 1)
+GetData(last, "Local HMI", LW, 358, 1)
+GetData(cnt, "Local HMI", LW, 359, 1)
+if beat == last then
+	cnt = cnt + 1
+	if cnt >= 3 then
+		cnt = 3
+		f = false
+		SetData(f, "Local HMI", LB, 200, 1)
+		SetData(f, "Local HMI", LB, 201, 1)
+		SetData(f, "Local HMI", LB, 202, 1)
+	end if
+else
+	cnt = 0
+end if
+SetData(beat, "Local HMI", LW, 358, 1)
+SetData(cnt, "Local HMI", LW, 359, 1)
+end macro_command

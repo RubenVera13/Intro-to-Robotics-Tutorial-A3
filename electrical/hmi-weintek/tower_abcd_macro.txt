@@ -77,12 +77,12 @@
 // EBPro rule: an array index must be a variable or a constant.
 // ===================================================================
 macro_command main()
-char tx[48], rx[96], tmp[96], rcp[6], rep[40], msg[40], txt[16]
+char tx[48], rx[256], tmp[256], rcp[6], rep[40], msg[40], txt[16]
 short d[65], tw[24], aw[6], cl[4], pat[4], hgt[4], tlen[4], bad[4], st[4]
 short i, j, n, k, m, last, cmdno, nlf, tries, code, busy, sc, sl, fails, eidx, act, c, lay
 short ini, h, pp, want, ntok, nblk, nsel, stt, phs, have, ln, ph, s, ech, nm
 short sm[4]
-int rlen, total, v32
+int rlen, total, v32, ls, pst, fe, ln2, mm
 bool reqs[15], sel[4], ed[4], f, commok, canseq, candis, bv, msgset, merr, vok
 
 // ---------------------------------------------------------------
@@ -383,6 +383,11 @@ if cmdno >= 0 then
 		f = StringCopy("AUTODIS 0", tx[0])
 	end if
 
+	// Resync (lab 2026-12-20, SEND TOWERS -> NO COMM): a late PANEL line can sit
+	// in the receive buffer. Command replies take only the first line that
+	// starts with O(K) or E(RR); the PANEL poll takes the first line that is
+	// P + 64 digits + CR. Other lines are skipped, so the stream cannot stay
+	// shifted. A second INPORT2 only if data arrived but not the wanted line.
 	// send the line with CR LF; replies are read with ONE long INPORT2
 	// (1000 ms since 2026-12-20: the 65-character PANEL line can take
 	// longer than 400 ms on the RC180, an empty read makes EBPro reopen the socket)
@@ -397,16 +402,26 @@ if cmdno >= 0 then
 
 	total = 0
 	nlf = -1
+	pst = -1
+	fe = -1
+	ls = 0
 	tries = 0
-	while nlf < 0 and tries < 2
-		INPORT2(tmp[0], "RC180", rlen, 1000)
+	while pst < 0 and tries < 2
+		INPORT2(tmp[0], "RC180", rlen, 400)
 		if rlen > 0 then
 			last = rlen - 1
 			for i = 0 to last
-				if total < 96 then
+				if total < 256 then
 					rx[total] = tmp[i]
-					if tmp[i] == 10 and nlf < 0 then
-						nlf = total
+					if tmp[i] == 10 then
+						ln2 = total - ls
+						if pst < 0 and ln2 > 0 then
+							if rx[ls] == 79 or rx[ls] == 69 then
+								pst = ls
+								fe = total
+							end if
+						end if
+						ls = total + 1
 					end if
 					total = total + 1
 				end if
@@ -416,6 +431,14 @@ if cmdno >= 0 then
 		end if
 		tries = tries + 1
 	wend
+	// move the wanted line to rx[0] (in place, pst >= 0)
+	if pst >= 0 then
+		nlf = fe - pst
+		for i = 0 to nlf
+			mm = pst + i
+			rx[i] = rx[mm]
+		next i
+	end if
 
 	// reply text (without CR LF) to LW-400 for the ASCII display
 	for i = 0 to 39
@@ -485,16 +508,27 @@ OUTPORT(tx[0], "RC180", 7)
 
 total = 0
 nlf = -1
+pst = -1
+fe = -1
+ls = 0
 tries = 0
-while nlf < 0 and tries < 2
-	INPORT2(tmp[0], "RC180", rlen, 1000)
+while pst < 0 and tries < 2
+	INPORT2(tmp[0], "RC180", rlen, 400)
 	if rlen > 0 then
 		last = rlen - 1
 		for i = 0 to last
-			if total < 96 then
+			if total < 256 then
 				rx[total] = tmp[i]
-				if tmp[i] == 10 and nlf < 0 then
-					nlf = total
+				if tmp[i] == 10 then
+					ln2 = total - ls
+					if ln2 == 66 and pst < 0 then
+						mm = total - 1
+						if rx[ls] == 80 and rx[mm] == 13 then
+							pst = ls
+							fe = total
+						end if
+					end if
+					ls = total + 1
 				end if
 				total = total + 1
 			end if
@@ -504,6 +538,14 @@ while nlf < 0 and tries < 2
 	end if
 	tries = tries + 1
 wend
+// move the wanted line to rx[0] (in place, pst >= 0)
+if pst >= 0 then
+	nlf = fe - pst
+	for i = 0 to nlf
+		mm = pst + i
+		rx[i] = rx[mm]
+	next i
+end if
 
 // valid line: "P" + 64 digits + CR LF  ->  LF at position 66
 commok = false
