@@ -125,7 +125,7 @@ Record the results (and any changed values) in [`../docs/process-log.md`](../doc
 
 ## Variant ABCD: towers at the four corners of a perimeter (v2)
 
-Project: [`TowerABCD/`](TowerABCD/) (open `TowerABCD.sprj`). Same cell, motion, status memory and operator controls as `Tower/`, which stays unchanged. Panel: [`../electrical/hmi-weintek/README_ABCD.md`](../electrical/hmi-weintek/README_ABCD.md) (second screen "TOWERS ABCD", fully in English).
+Project: [`TowerABCD/`](TowerABCD/) (open `TowerABCD.sprj`). Same cell, motion, status memory and operator controls as `Tower/`, which stays unchanged. Panel: [`../electrical/hmi-weintek/README_ABCD.md`](../electrical/hmi-weintek/README_ABCD.md) (second screen "TOWERS_ABCD", opened with the TOWER SETUP key, fully in English).
 
 ```
         TW4 ----- TW3        Stack_Base = centre of the perimeter
@@ -162,6 +162,7 @@ Project: [`TowerABCD/`](TowerABCD/) (open `TowerABCD.sprj`). Same cell, motion, 
 | 2026-12-20 | v2: EBPro macro and whole `TowerPanelABCD.emtp` compiled | passed, 0 errors, 0 warnings |
 | 2026-12-20 | v3 panel: tower status on the main screen, English operator messages, panel-side checks (emulator 59 checks; EBPro compile) | passed, 0 errors |
 | 2026-12-20 | v3 screen 10: compact JOB SUMMARY (towers built, parts placed, tokens/blocks left, jobs done), status block moved off the right edge (emulator 61 checks; EBPro compile) | passed, 0 errors |
+| 2026-12-20 | v3c appearance: tower columns at 150 px pitch, uniform bottom rows, own 6-state lamp pictures (library ones have only 2 states), renamed TOWER SETUP / Stock T / B / CLEAR COUNT (EBPro compile) | passed, 0 errors, 0 warnings |
 | | Download to the MT8072iP | _pending (needs Rubén's OK)_ |
 | | Reach check `main1` (four positions) | _pending_ |
 | | Full job on the robot | _pending_ |
