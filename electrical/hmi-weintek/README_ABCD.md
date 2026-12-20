@@ -63,6 +63,32 @@ python abcd_panel_emulator.py --demo                # terminal 2
 ```
 EBPro *Online simulation*: start `abcd_mock.py`, point device `RC180` temporarily at 127.0.0.1:2001, restore 192.168.50.3 before downloading.
 
+## As built (2026-12-20, `TowerPanelABCD.emtp` in this folder)
+
+`TowerPanelABCD.emtp` (EBPro V6.10.02.497) and its compiled `TowerPanelABCD.exob` are in this folder. They were made from `TowerPanel.emtp` following the steps above. *Compile* reports "Build succeeded", 0 errors and 0 warnings. Differences from the plan above:
+
+- Screen 11 shows the four towers as four **columns A, B, C, D from left to right** (X = 10 / 140 / 270 / 400), bottom layer at the bottom (LW-500 at the bottom of A, LW-518..523 = D). It does not use the top-view corner layout of `screen_abcd.png`.
+- Recipe inputs LW-210 / 213 / 216 / 219 sit under their columns (Y = 310, 120 × 40).
+- Right column: presets LB-107..110 labelled `BT,BT,BT,-`, `BT,TB,B,T`, `BTB,-,TBT,-` and `B,T,B,T`, then ENVIAR TORRES (LB-111, enabled by LB-201).
+- Bottom row: START, STOP, RESET, DESARMAR (LB-112, enabled by LB-202, with confirmation), AUTO SI (LB-113) and AUTO NO (LB-114).
+- Top row: COMM, state, mode and phase lamps. Function key **PANTALLA 1** → screen 10.
+- Screen 10 gets a function key **TORRES ABCD** → screen 11, and its presets are relabelled the same way.
+- Not added yet: numerics LW-380..383, bit lamp LB-203, LW-376 lamp, error-text lamp LW-357.
+- Fonts: Bahnschrift makes the compile fail, so every label uses Arial (set it for **every state** of a function key).
+
 ## Verified / not verified
-- **Verified (2026-12-20, container)**: `abcd_panel_emulator.py --selftest` 34/34 against `abcd_mock.py`: TOWERS from the four inputs, limits (tokens, blocks, length, characters, no tower), presets, SEQ compatibility, build stopping at BUILT, DISASM only at BUILT, order D → A, tray map and counters, AUTODIS, MANUAL step / STOP / AUTO, disassembly to the infeeds, power cut with the IN TRANSFER lamp and recovery without repeating or skipping a part.
-- **Not verified**: the macro has not been compiled in EBPro, screen 11 is not built, the TowerABCD program has not been built in RC+ or run on the robot.
+- **Verified (2026-12-20, container)**: `abcd_panel_emulator.py --selftest` passes 34/34 against `abcd_mock.py`. It covers:
+  - TOWERS from the four inputs, and the limits (tokens, blocks, length, characters, no tower).
+  - Presets and SEQ compatibility.
+  - The build stops at BUILT. DISASM works only at BUILT, in the order D → A.
+  - Tray map and counters, AUTODIS, and MANUAL step / STOP / AUTO.
+  - Disassembly to the infeeds.
+  - Power cut, with the IN TRANSFER lamp, and recovery without repeating or skipping a part.
+- **Verified (2026-12-20, Rubén's PC)**:
+  - TowerABCD *Rebuild* in RC+ 5.4.7: "Build complete, no errors". This was against the virtual controller Sim_T3, because an offline build does not finish.
+  - Macro `TowerABCD` compiled in EBPro with 0 errors.
+  - The whole `TowerPanelABCD` project compiled with 0 errors.
+- **Not verified**:
+  - Download to the MT8072iP. The panel still holds `TowerPanel`.
+  - Communication with the RC180 using the 67-character PANEL line.
+  - TowerABCD on the real controller and robot.
