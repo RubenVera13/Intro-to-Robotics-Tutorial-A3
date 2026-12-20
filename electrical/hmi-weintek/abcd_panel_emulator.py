@@ -222,6 +222,7 @@ class Panel:
             self.LW[380 + c] = cl[c]
         busy, sc, sl = d[54], d[55], d[56]
         ph = d[3]
+        sm = [0, 0, 0, 0]
         for c in range(4):
             codes = [d[8 + c * 5 + j] for j in range(5) if d[8 + c * 5 + j]]
             ln, lay = len(codes), cl[c]
@@ -242,8 +243,15 @@ class Panel:
                 else:
                     s = 2
             self.LW[390 + c] = s
+            if ln:
+                sm[0] += 1
+                sm[3] += ln
+                sm[2] += 0 if s == 2 else min(lay, ln)
+                sm[1] += 1 if s == 3 else 0
             self.ttext[c] = "TW%d " % (c + 1) + (
                 "OFF" if not ln else "".join("T" if x == 1 else "B" for x in codes) + " %d/%d" % (lay, ln))
+        for i in range(4):
+            self.LW[394 + i] = sm[i]
         tw = [0] * 24
         for c in range(4):
             for j in range(5):
@@ -345,6 +353,7 @@ def selftest():
     check(p.LB[202] and not p.LB[201], "LB-202 on, LB-201 off at BUILT")
     check([p.LW[390 + c] for c in range(4)] == [3] * 4 and p.ttext[0] == "TW1 TBTBT 5/5",
           "screen 10: every tower BUILT, TW1 5/5")
+    check([p.LW[394 + i] for i in range(4)] == [4, 4, 20, 20], "summary: 4/4 towers built, 20/20 parts")
     p.press(111)
     check(p.msg == "Towers already built: DISASSEMBLE first" and p.LB[205],
           "SEND TOWERS at BUILT: message, nothing sent")
@@ -380,6 +389,7 @@ def selftest():
     check(p.msg == "Towers accepted: press START" and not p.LB[205], "message: towers accepted")
     check(p.ttext == ["TW1 TT 0/2", "TW2 BBB 0/3", "TW3 BTBT 0/4", "TW4 T 0/1"]
           and [p.LW[390 + c] for c in range(4)] == [1] * 4, "screen 10: tower texts, status TO BUILD")
+    check([p.LW[394 + i] for i in range(4)] == [4, 0, 0, 10], "summary: 0/4 towers built, 0/10 parts")
     p.select(pat=["ALL-T"] * 4, hgt=[5] * 4)
     p.reply = ""
     p.press(111)

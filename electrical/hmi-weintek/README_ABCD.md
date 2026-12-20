@@ -102,6 +102,7 @@ Accepted commands give `Towers accepted: press START` or `Disassembling: TW4 fir
 | LW-370..374, LW-376 | word | screen 10 tower = the active tower, LW-376 its index | Word lamps on screen 10 |
 | LW-380..383 | word | parts placed at TW1..TW4 | none (optional numeric) |
 | LW-390..393 | word | status of TW1..TW4 (table above) | Word lamp, 6 states (screen 10) |
+| LW-394..397 | word | job summary: towers in the job, towers built, parts on the towers, parts in the job | Numeric (screen 10, JOB SUMMARY) |
 | LW-400..419 | ASCII | raw reply of the last command | none |
 | LW-420..439 | ASCII | operator message | ASCII display (screens 10 and 11) |
 | LW-440 + 8c | ASCII | tower text, e.g. `TW1 TBTBT 3/5` | ASCII display, 7 words (screen 10) |
@@ -120,7 +121,11 @@ Screen 11 (`TOWERS_ABCD`, 800 × 480), columns TW1..TW4 at X = 10 / 140 / 270 / 
 - Right column: presets ALT x5, SOLID x5, ALT x3, TW1+TW3, then SEND TOWERS.
 - Bottom row: START, STOP, RESET, DISASSEMBLE, AUTO-DIS ON, AUTO-DIS OFF.
 
-Screen 10 (v3): top row and counters as before, error lamp LW-357, **TOWER STATUS** block on the right (status lamps LW-390..393 at X 512, 130 × 40, texts LW-440/448/456/464 at X 644, Y = 120 / 165 / 210 / 255), message line LW-420 with the MESSAGE / ERROR lamp LB-205, bottom buttons. Function key **TOWERS ABCD** → screen 11. The single-tower SEQ field, SEND SEQ and the screen-10 tower column were removed.
+Screen 10 (v3): top row, error lamp LW-357 and last error number LW-356. Below them two blocks on the same rows (Y = 145 / 190 / 235 / 280, height 40):
+- **JOB SUMMARY** (left, X 15..265): `Towers built` LW-395 / LW-394, `Parts placed` LW-396 / LW-397, `Left T / B` LW-350 / LW-351 (2-digit numerics, X 150 and 215, width 50), `Jobs done` LW-352 (32-bit, width 115). Layers built (LW-304), parts moved (LW-354) and failed polls (LW-360) are no longer shown on screen 10 (still written by the macro).
+- **TOWER STATUS** (X 301..588): status lamps LW-390..393 (130 × 40) and tower texts LW-440/448/456/464 (155 × 40, X 433), so the block keeps about 200 px away from the right edge.
+
+Then the message line LW-420 with the MESSAGE / ERROR lamp LB-205 and the bottom buttons. Function key **TOWERS ABCD** → screen 11. The single-tower SEQ field, SEND SEQ and the screen-10 tower column were removed.
 
 *Project > Compile*: "Build succeeded", 0 errors, 0 warnings. Fonts: Bahnschrift makes the compile fail, so every label uses Arial (set it for **every state**).
 
@@ -135,6 +140,6 @@ python abcd_panel_emulator.py --demo                # terminal 2
 EBPro *Online simulation*: start `abcd_mock.py`, point device `RC180` temporarily at 127.0.0.1:2001, restore 192.168.50.3 before downloading.
 
 ## Verified / not verified
-- **Verified (2026-12-20, container)**: `abcd_panel_emulator.py --selftest` passes 59/59 against `abcd_mock.py` (v3 messages and tower status included).
+- **Verified (2026-12-20, container)**: `abcd_panel_emulator.py --selftest` passes 61/61 against `abcd_mock.py` (v3 messages and tower status included).
 - **Verified (2026-12-20, Rubén's PC)**: TowerABCD v2 *Rebuild* in RC+ 5.4.7 (virtual controller Sim_T3): no errors. Macro `TowerABCD` v3 and the whole `TowerPanelABCD.emtp` compiled in EBPro: 0 errors, 0 warnings. Earlier versions are kept on the Desktop as `TowerPanelABCD_v1.emtp` and `TowerPanelABCD_v2.emtp`.
 - **Not verified**: download to the MT8072iP (the panel still holds `TowerPanel`), communication with the RC180 using the 65-character PANEL line, the job on the real robot.

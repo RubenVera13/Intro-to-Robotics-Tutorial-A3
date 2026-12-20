@@ -60,6 +60,7 @@
 //   LW-357 error text index  LW-360 failed polls in a row
 //   LW-370..374  lamps of the active corner (screen 10), LW-376 its index
 //   LW-380..383  layers placed at TW1..TW4
+//   LW-394..397  job summary: towers in job, towers built, parts on towers, parts in job
 //   LW-500..523  tower lamps, tower c layer l = LW-500 + 6c + l (l = 0..4;
 //                LW-505/511/517/523 stay 0)
 //                0 none, 1 token planned, 2 block planned,
@@ -80,6 +81,7 @@ char tx[48], rx[96], tmp[96], rcp[6], rep[40], msg[40], txt[16]
 short d[65], tw[24], aw[6], cl[4], pat[4], hgt[4], tlen[4], bad[4], st[4]
 short i, j, n, k, m, last, cmdno, nlf, tries, code, busy, sc, sl, fails, eidx, act, c, lay
 short ini, h, pp, want, ntok, nblk, nsel, stt, phs, have, ln, ph, s, ech, nm
+short sm[4]
 int rlen, total, v32
 bool reqs[15], sel[4], ed[4], f, commok, canseq, candis, bv, msgset, merr, vok
 
@@ -588,6 +590,9 @@ else
 	busy = d[54]
 	sc = d[55]
 	ph = d[3]
+	for i = 0 to 3
+		sm[i] = 0
+	next i
 	for c = 0 to 3
 		ln = 0
 		for j = 0 to 4
@@ -630,6 +635,22 @@ else
 			end if
 		end if
 		st[c] = s
+		// summary: towers in job, towers built, parts placed, parts in job
+		if ln > 0 then
+			sm[0] = sm[0] + 1
+			sm[3] = sm[3] + ln
+			pp = lay
+			if pp > ln then
+				pp = ln
+			end if
+			if s == 2 then
+				pp = 0
+			end if
+			sm[2] = sm[2] + pp
+			if s == 3 then
+				sm[1] = sm[1] + 1
+			end if
+		end if
 		for i = 0 to 15
 			txt[i] = 0
 		next i
@@ -666,6 +687,7 @@ else
 		SetData(txt[0], "Local HMI", LW, k, 16)
 	next c
 	SetData(st[0], "Local HMI", LW, 390, 4)
+	SetData(sm[0], "Local HMI", LW, 394, 4)
 
 	// tower lamps of the four corners:
 	// 0 not in recipe, 1 token planned, 2 block planned,
