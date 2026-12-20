@@ -165,7 +165,7 @@
 ' Input level of STOP while it is pressed (1 = normally open button)
 #define STOP_PRESSED 1
 ' Buzzer of the I/O box (yellow wire). PLACEHOLDER output bit.
-#define USE_BUZZER
+' #define USE_BUZZER   ' OFF 2026-12-20: OUT 9 drives a cylinder on this cell (Ruben)
 #define BUZZER_OUT 9
 ' Optional pressure switch on the compressed-air supply (1 = air OK)
 ' #define USE_AIR_SWITCH
