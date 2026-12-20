@@ -15,7 +15,7 @@ Team A3's work for the Epson part of the W13 final exam: three robot programs fo
 
 ```
 .
-├── README.md                        <- you are here (grading map, how to run)
+├── README.md                        <- you are here (overview, how to run)
 ├── task0-simulation/                <- TASK 0: simulator layout, simulator projects, video
 ├── task1-pick-and-place/
 │   └── PickPlace/                   <- TASK 1: RC+ 5 project (open PickPlace.sprj)
