@@ -1410,7 +1410,7 @@ NetErr:
 Fend
 
 Function HmiCommand(cmd$ As String)
-	String ch$
+	String c$
 	c$ = UCase$(LTrim$(RTrim$(cmd$)))
 	If c$ = "START" Then
 		MemOn MEM_REQ_START
