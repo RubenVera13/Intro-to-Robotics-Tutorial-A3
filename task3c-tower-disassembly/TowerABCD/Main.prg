@@ -264,9 +264,10 @@ Global Integer gBeeps
 Global String gSeq$
 Global String gPanel$
 Global String gReply$
-Global Integer gMbTx(299), gMbRx(299), gMbBit(31)
+Global Integer gMbTx(299), gMbRx(299), gMbBit(31)
+
 Global Long gMbReg(129)
-Global Integer gMbId, gMbBeat
+Global Integer gMbId, gMbBeat, gMbStage
 Global String gFld$(3)
 Global Double TravelZ
 
@@ -702,9 +703,14 @@ Function SplitTowers(s$ As String) As Integer
 			n = n + 1
 			Exit Do
 		EndIf
-		If n < N_CORNERS Then gFld$(n) = Left$(r$, p - 1)
+		If n < N_CORNERS And p > 1 Then gFld$(n) = Left$(r$, p - 1)
 		n = n + 1
-		r$ = Mid$(r$, p + 1, 99)
+		' 2026-12-20: never ask Mid$ for characters past the end (RC+ 2371)
+		If p >= Len(r$) Then
+			r$ = ""
+		Else
+			r$ = Mid$(r$, p + 1, Len(r$) - p)
+		EndIf
 	Loop
 	For i = 0 To N_CORNERS - 1
 		CleanField(i)
@@ -1502,9 +1508,18 @@ Function HmiCommand(cmd$ As String)
 		gAutoDis = 0
 		HmiSay("OK AUTODIS 0")
 	ElseIf Left$(c$, 7) = "TOWERS " Then
-		HmiSetTowers(Mid$(c$, 8, 99), True)
+		gMbStage = 60
+		If Len(c$) > 7 Then
+			HmiSetTowers(Mid$(c$, 8, Len(c$) - 7), True)
+		Else
+			HmiSetTowers(",,,", True)
+		EndIf
 	ElseIf Left$(c$, 4) = "SEQ " Then
-		HmiSetTowers(LTrim$(RTrim$(Mid$(c$, 5, 99))) + ",,,", False)
+		If Len(c$) > 4 Then
+			HmiSetTowers(LTrim$(RTrim$(Mid$(c$, 5, Len(c$) - 4))) + ",,,", False)
+		Else
+			HmiSetTowers(",,,", False)
+		EndIf
 	ElseIf c$ = "STATUS" Then
 		HmiStatus
 	ElseIf c$ = "PANEL" Then
@@ -1524,7 +1539,9 @@ Function HmiSetTowers(s$ As String, isTowers As Boolean)
 		HmiSay("ERR BUSY")
 		Exit Function
 	EndIf
+	gMbStage = 61
 	n = SplitTowers(s$)
+	gMbStage = 62
 	If n <> N_CORNERS Then
 		HmiSay("ERR TOWERS_FORMAT")
 		Exit Function
@@ -1551,13 +1568,17 @@ Function HmiSetTowers(s$ As String, isTowers As Boolean)
 				r$ = r$ + gFld$(c)
 			EndIf
 		Next c
+		gMbStage = 63
 		If isTowers Then
 			HmiSay("OK TOWERS " + r$)
 		Else
 			HmiSay("OK SEQ " + r$)
 		EndIf
+		gMbStage = 64
 		SetTowers
+		gMbStage = 65
 		UpdateTravelZ
+		gMbStage = 66
 		Print "HMI: towers A/B/C/D set to ", gSeq$
 	EndIf
 Fend
@@ -1815,7 +1836,8 @@ MbOpen:
 	Print "HMI: Modbus link lost - reconnecting"
 	GoTo MbOpen
 MbErr:
-	Print "HMI: Modbus error ", Err, " - reconnecting"
+	' Erl = program line, stage = last step of MbCycle reached (diagnosis)
+	Print "HMI: Modbus error ", Err, " line ", Erl, " stage ", gMbStage, " - reconnecting"
 	EResume MbOpen
 Fend
 
@@ -2003,6 +2025,7 @@ Function MbCycle As Integer
 
 	MbCycle = 0
 	' ---- 1. buttons LB-100..114 and tower selection LB-120..123
+	gMbStage = 10
 	r = MbReadCoils(100, 24)
 	If r = 0 Then Exit Function
 	If r = 2 Then
@@ -2022,6 +2045,7 @@ Function MbCycle As Integer
 	EndIf
 
 	' ---- 2. tower setup LW-200..238
+	gMbStage = 20
 	r = MbReadRegs(200, 39)
 	If r = 0 Then Exit Function
 	If r = 2 Then
@@ -2074,6 +2098,7 @@ Function MbCycle As Integer
 	EndIf
 
 	' ---- 3. recipe of every tower (bottom part first)
+	gMbStage = 30
 	ntok = 0
 	nblk = 0
 	For c = 0 To 3
@@ -2129,6 +2154,7 @@ Function MbCycle As Integer
 	If MbWriteRegs(240, 2) = 0 Then Exit Function
 
 	' ---- 4. check SEND TOWERS / DISASSEMBLE, then run the command
+	gMbStage = 40
 	msgset = 0
 	merr = 0
 	msg$ = ""
@@ -2233,7 +2259,9 @@ Function MbCycle As Integer
 			t$ = "AUTODIS 0"
 		EndIf
 		gReply$ = ""
+		gMbStage = 41
 		HmiCommand(t$)
+		gMbStage = 42
 		msgset = 1
 		If Left$(gReply$, 2) = "OK" Then
 			If cmd = 11 Or cmd = 6 Then
@@ -2264,18 +2292,28 @@ Function MbCycle As Integer
 	EndIf
 	If msgset = 1 Then
 		' LW-400 reply (40 characters), LW-420 message (40 characters)
+		gMbStage = 43
 		MbText(gReply$, 0, 20)
 		MbText(msg$, 20, 20)
+		gMbStage = 44
 		If MbWriteRegs(400, 40) = 0 Then Exit Function
 		gMbBit(0) = merr
 		If MbWriteCoils(205, 1) = 0 Then Exit Function
 	EndIf
 
 	' ---- 5. status: the PANEL line, decoded as the macro did
+	gMbStage = 50
 	HmiPanel
+	gMbStage = 51
+	If Len(gPanel$) < 65 Then
+		Print "HMI: short PANEL line (", Len(gPanel$), " characters)"
+		MbCycle = 1
+		Exit Function
+	EndIf
 	For i = 1 To 64
 		mD(i) = Asc(Mid$(gPanel$, i + 1, 1)) - 48
 	Next i
+	gMbStage = 52
 	' LW-301..305
 	gMbReg(0) = mD(1)
 	gMbReg(1) = mD(2)
@@ -2393,7 +2431,9 @@ Function MbCycle As Integer
 			Next j
 			t$ = t$ + " " + LTrim$(Str$(lay)) + "/" + LTrim$(Str$(ln))
 		EndIf
+		gMbStage = 53
 		MbText(t$, 20 + 8 * c, 8)
+		gMbStage = 54
 		' lamps of the tower: 0 none, 1 T planned, 2 B planned, 3 T, 4 B, 5 moving
 		For j = 0 To 5
 			k = c * 6 + j
