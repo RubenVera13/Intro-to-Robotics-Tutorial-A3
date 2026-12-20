@@ -267,7 +267,7 @@ Global String gReply$
 Global Integer gMbTx(299), gMbRx(299), gMbBit(31)
 
 Global Long gMbReg(129)
-Global Integer gMbId, gMbBeat, gMbStage
+Global Integer gMbId, gMbBeat, gMbStage, gMbErrCnt, gMbFirst
 Global String gFld$(3)
 Global Double TravelZ
 
@@ -1827,6 +1827,9 @@ MbOpen:
 	opened = True
 	WaitNet #201
 	Print "HMI: Modbus link to the panel open (", MB_HOST, ":", MB_PORT, ")"
+	' first cycle clears the old message / ERROR lamp left on the panel
+	gMbFirst = 1
+	gMbErrCnt = 0
 	Do
 		If MbCycle = 0 Then Exit Do
 		Wait 0.1
@@ -2288,6 +2291,30 @@ Function MbCycle As Integer
 			EndIf
 		EndIf
 	EndIf
+	' ERROR lamp LB-205 (lab 2026-12-20: it stayed on with "No error"):
+	' a rejected command lights it for about 10 s, then the message is
+	' cleared; a controller fault (state FAULT or an error code) keeps it on.
+	If msgset = 1 Then
+		If merr = 1 Then
+			gMbErrCnt = 100
+		Else
+			gMbErrCnt = 0
+		EndIf
+	ElseIf gMbFirst = 1 Then
+		msgset = 1
+		gReply$ = ""
+		msg$ = ""
+	ElseIf gMbErrCnt > 0 Then
+		gMbErrCnt = gMbErrCnt - 1
+		If gMbErrCnt = 0 Then
+			msgset = 1
+			gReply$ = ""
+			msg$ = ""
+		EndIf
+	EndIf
+	gMbFirst = 0
+	merr = 0
+	If gMbErrCnt > 0 Or gState = ST_FAULT Or gLastErr <> 0 Then merr = 1
 	If msgset = 1 Then
 		' LW-400 reply (40 characters), LW-420 message (40 characters)
 		gMbStage = 43
@@ -2295,8 +2322,6 @@ Function MbCycle As Integer
 		MbText(msg$, 20, 20)
 		gMbStage = 44
 		If MbWriteRegs(400, 40) = 0 Then Exit Function
-		gMbBit(0) = merr
-		If MbWriteCoils(205, 1) = 0 Then Exit Function
 	EndIf
 
 	' ---- 5. status: the PANEL line, decoded as the macro did
@@ -2497,7 +2522,8 @@ Function MbCycle As Integer
 	If mD(1) = 0 And mD(3) = 2 Then gMbBit(2) = 1
 	gMbBit(3) = mD(63)
 	gMbBit(4) = mD(64)
-	If MbWriteCoils(200, 5) = 0 Then Exit Function
+	gMbBit(5) = merr
+	If MbWriteCoils(200, 6) = 0 Then Exit Function
 	MbCycle = 1
 Fend
 #endif
