@@ -689,29 +689,27 @@ Fend
 
 ' Splits "a,b,c,d" into gFld$(0..3). Returns the number of fields.
 Function SplitTowers(s$ As String) As Integer
-	Integer i, n, p
-	String r$
+	' 2026-12-20 lab: no InStr here. On RC+ 5.4 InStr does not return 0
+	' when the comma is missing (-1), so the old loop never ended
+	' (error 2371 in Left$, then 2243 overflow of n). Plain character scan.
+	Integer i, n, L
+	String ch$
 	For i = 0 To N_CORNERS - 1
 		gFld$(i) = ""
 	Next i
-	r$ = s$
 	n = 0
-	Do
-		p = InStr(r$, ",")
-		If p = 0 Then
-			If n < N_CORNERS Then gFld$(n) = r$
-			n = n + 1
-			Exit Do
-		EndIf
-		If n < N_CORNERS And p > 1 Then gFld$(n) = Left$(r$, p - 1)
-		n = n + 1
-		' 2026-12-20: never ask Mid$ for characters past the end (RC+ 2371)
-		If p >= Len(r$) Then
-			r$ = ""
-		Else
-			r$ = Mid$(r$, p + 1, Len(r$) - p)
-		EndIf
-	Loop
+	L = Len(s$)
+	If L > 0 Then
+		For i = 1 To L
+			ch$ = Mid$(s$, i, 1)
+			If ch$ = "," Then
+				n = n + 1
+			ElseIf n < N_CORNERS Then
+				gFld$(n) = gFld$(n) + ch$
+			EndIf
+		Next i
+	EndIf
+	n = n + 1
 	For i = 0 To N_CORNERS - 1
 		CleanField(i)
 	Next i
