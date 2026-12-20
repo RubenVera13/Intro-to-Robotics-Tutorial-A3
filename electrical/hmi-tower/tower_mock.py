@@ -21,7 +21,8 @@ import socket
 import threading
 import time
 
-from tower_protocol import N_BLOCKS, N_TOKENS, TRAY_SLOTS, build_status, check_seq
+from tower_protocol import (N_BLOCKS, N_TOKENS, TRAY_SLOTS, build_panel, build_status,
+                            check_seq)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRESERVED = ("seq", "phase", "layers", "tok_left", "blk_left", "tray_t", "tray_b",
@@ -109,6 +110,8 @@ class Cell:
                 return "OK SEQ " + seq
             if cmd == "STATUS":
                 return self.status()
+            if cmd == "PANEL":
+                return self.panel()
             if cmd == "":
                 return None
             return "ERR UNKNOWN_COMMAND"
@@ -121,6 +124,13 @@ class Cell:
             "".join("X" if s else "-" for s in self.tray_b),
             self.cycles, self.parts, int(self.req_stop),
             int(self.state in ("FAULT", "RECOVER")), self.busy, self.err)
+
+    def panel(self):
+        return build_panel(
+            self.state, self.auto, self.phase, self.layers, self.seq,
+            self.tok_left, self.blk_left, self.tray_t, self.tray_b,
+            self.cycles, self.parts, int(self.req_stop),
+            int(self.state in ("FAULT", "RECOVER")), self.busy, self.step_layer, self.err)
 
     # ---- program logic (main task)
     def wait_for(self, *names):

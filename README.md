@@ -49,7 +49,7 @@ Cycle time is ranked across groups (1st 10, 2nd 8, 3rd 6, 4th–8th 4 points). T
 ├── task3-custom-function/
 │   └── Custom/                   <- TASK 3 (alternative): RC+ 5 project (open Custom.sprj)
 ├── mechanical/                   <- ME: CAD source, STEP, STL, drawings of 3D-printed parts
-├── electrical/                   <- EE: I/O map, wiring diagram, HMI/GUI (hmi/ sorting, hmi-tower/ tower)
+├── electrical/                   <- EE: I/O map, wiring diagram, HMI/GUI (hmi/ sorting, hmi-tower/ tower PC, hmi-weintek/ tower touch panel)
 ├── docs/
 │   ├── workcell-setup.md         <- cell layout, nozzle TCP offset, taught points, robot I/O
 │   ├── simulation-plan.md        <- Task 0 plan: simulator, layout, shot list, schedule

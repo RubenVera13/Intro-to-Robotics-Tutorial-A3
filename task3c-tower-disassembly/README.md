@@ -76,7 +76,7 @@ Same I/O box, buzzer, stack light and HMI layer as the sorting task ([`../electr
 | AUTO / MANUAL | can be changed between parts |
 | Buzzer | 1 beep AUTO / job done, 2 beeps MANUAL / job already done, 3 beeps every 2 s fault or recovery |
 
-PC HMI: [`../electrical/hmi-tower/`](../electrical/hmi-tower/) (recipe entry, tower drawing, tray map, counters, diagnostics).
+PC HMI: [`../electrical/hmi-tower/`](../electrical/hmi-tower/) (recipe entry, tower drawing, tray map, counters, diagnostics). Weintek touch panel: [`../electrical/hmi-weintek/`](../electrical/hmi-weintek/) (same server, extra `PANEL` command).
 
 Without the I/O box and the HMI, `main` runs the job once and ends. `main2` starts a new job and `main3` clears everything; neither moves the robot.
 
@@ -122,3 +122,37 @@ Record the results (and any changed values) in [`../docs/process-log.md`](../doc
 | | Reach check `main1` | _pending_ |
 | | Full job on the robot | _pending_ |
 | | E-stop / power-cut recovery on the robot | _pending_ |
+
+## Variant ABCD: towers at the four corners of a perimeter
+
+Project: [`TowerABCD/`](TowerABCD/) (open `TowerABCD.sprj`). Same cell, motion, status memory and operator controls as `Tower/`, which stays unchanged. Panel: [`../electrical/hmi-weintek/README_ABCD.md`](../electrical/hmi-weintek/README_ABCD.md) (second screen "Torres ABCD").
+
+```
+        D ------- C          Stack_Base = centre of the perimeter
+        |    +    |          corner = Stack_Base + (DX, DY) in Local 4
+        A ------- B          default square, 60 mm side (CORNER_x_DX/DY)
+```
+
+1. **Choose.** On the panel the operator types one recipe per corner (bottom part first, `B`/`T`, empty = no tower) or presses a preset, then ENVIAR TORRES (`TOWERS BT,T,-,BB`). All towers together: 1 to 6 parts, at most 3 tokens and 3 blocks.
+2. **Build.** START builds corner A, then B, C, D, each tower bottom up (final Task 2 infeed pick and tower place).
+3. **Built.** The run stops with the towers standing (screen 2 shows every layer). DESARMAR (or START) takes them apart; RESET starts a new job instead (remove the towers by hand and refill the infeeds). With AUTO-DESARMAR on (`AUTODIS 1`) the towers are shown 3 s and taken apart in the same run.
+4. **Disassemble.** Corner D first, each tower top down, into the tray through the fixtures (final Task 1), or with `#define DISASM_TO_INFEED` back on top of the infeed stacks, after which the cell is ready for the next job without refilling.
+
+| Changed item | Tower | TowerABCD |
+|--------------|-------|-----------|
+| Recipe | `gSeqCode(5)`, one tower | `gCSeq(23)` = 4 corners × 6 layers, `gCLen(3)`, `gCLay(3)` (Global Preserve) |
+| Interrupted step | layer | corner + layer (`gStepCorner`, `gStepLayer`); the recovery message names both |
+| After the build | AUTO continues after 3 s | stops at BUILT unless `gAutoDis = 1` (preserved, HMI) |
+| Memory bits of the towers | 24–29 | 24–47 (corner c layer l = 24 + 6c + l) |
+| HMI commands | | `TOWERS a,b,c,d`, `DISASM`, `AUTODIS 0/1`; `SEQ x` = tower at A only |
+| PANEL line | 42 characters | 67 characters ([ABCD_PROTOCOL.md](../electrical/hmi-weintek/ABCD_PROTOCOL.md)) |
+| `INIT_MARK` | 4242 | 4343: the first start re-initialises the preserved status |
+
+**Lab steps.** Copy `TowerABCD/` to `C:\EpsonRC50\Projects\`, open, *Rebuild*. Run `main3` once, then `main1` (Power Low, no part): it visits the four corners at the travel plane and 15 mm above a 6-layer tower at each. Check that the nozzle holder clears the other corners; if not, enlarge the square (`CORNER_x_DX/DY`) or move `Stack_Base`. First full job in MANUAL with towers `BT,T,-,BB`. Disassembly into the tray needs `Tray_Block` re-taught for the vertical tray (open item); until then use `DISASM_TO_INFEED` or only build.
+
+| Date | Test | Result |
+|------|------|--------|
+| 2026-12-20 | Panel emulator + controller mock, 34 scripted checks (recipes, limits, build, DISASM, AUTODIS, MANUAL, STOP, to-infeed, power cut and recovery) | passed |
+| | Build in RC+ 5.4.7 | _pending_ |
+| | Reach check `main1` (four corners) | _pending_ |
+| | Full job on the robot | _pending_ |

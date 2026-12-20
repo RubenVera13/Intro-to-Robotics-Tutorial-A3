@@ -1,7 +1,7 @@
-ENVT0100,LM:2026/12/10 02:17:26:265,DS:0000002430,CS:14675,MA:0C-9D-92-BE-71-76,EI:           
+ENVT0100,LM:2026/12/19 08:31:56:419,DS:0000002651,CS:18502,MA:10-B6-76-1F-7F-0E,EI:           
 sVersion="1.0.0"
 nDisplayMode=4
-nNumberOfPoints=11
+nNumberOfPoints=12
 Point1 {
 	nNumber=0
 	sLabel="HOME"
@@ -96,13 +96,13 @@ Point6 {
 	nNumber=6
 	sLabel="Tray_Token"
 	sDescription=""
-	rX=487.257
-	rY=153.506
-	rZ=3.596
-	rU=0.001
+	rX=248.892
+	rY=10.294
+	rZ=-77.476
+	rU=-89.999
 	rV=0
 	rW=0
-	nLocal=0
+	nLocal=4
 	nHand=1
 	nElbow=1
 	nWrist=1
@@ -147,6 +147,24 @@ Point8 {
 	bSimVisible=False
 }
 Point9 {
+	nNumber=9
+	sLabel="Stack_Base"
+	sDescription=""
+	rX=320.027
+	rY=131.516
+	rZ=-87.18
+	rU=-89.999
+	rV=0
+	rW=0
+	nLocal=4
+	nHand=1
+	nElbow=1
+	nWrist=1
+	nJ4Flag=0
+	nJ6Flag=0
+	bSimVisible=False
+}
+Point10 {
 	nNumber=10
 	sLabel="Retract_Safe"
 	sDescription=""
@@ -164,7 +182,7 @@ Point9 {
 	nJ6Flag=0
 	bSimVisible=False
 }
-Point10 {
+Point11 {
 	nNumber=11
 	sLabel="Retract_Align"
 	sDescription=""
@@ -182,7 +200,7 @@ Point10 {
 	nJ6Flag=0
 	bSimVisible=False
 }
-Point11 {
+Point12 {
 	nNumber=13
 	sLabel="P_0"
 	sDescription=""
