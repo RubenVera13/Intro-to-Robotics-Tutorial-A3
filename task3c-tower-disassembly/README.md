@@ -123,37 +123,43 @@ Record the results (and any changed values) in [`../docs/process-log.md`](../doc
 | | Full job on the robot | _pending_ |
 | | E-stop / power-cut recovery on the robot | _pending_ |
 
-## Variant ABCD: towers at the four corners of a perimeter
+## Variant ABCD: towers at the four corners of a perimeter (v2)
 
-Project: [`TowerABCD/`](TowerABCD/) (open `TowerABCD.sprj`). Same cell, motion, status memory and operator controls as `Tower/`, which stays unchanged. Panel: [`../electrical/hmi-weintek/README_ABCD.md`](../electrical/hmi-weintek/README_ABCD.md) (second screen "Torres ABCD").
+Project: [`TowerABCD/`](TowerABCD/) (open `TowerABCD.sprj`). Same cell, motion, status memory and operator controls as `Tower/`, which stays unchanged. Panel: [`../electrical/hmi-weintek/README_ABCD.md`](../electrical/hmi-weintek/README_ABCD.md) (second screen "TOWERS ABCD", fully in English).
 
 ```
-        D ------- C          Stack_Base = centre of the perimeter
-        |    +    |          corner = Stack_Base + (DX, DY) in Local 4
-        A ------- B          default square, 60 mm side (CORNER_x_DX/DY)
+        TW4 ----- TW3        Stack_Base = centre of the perimeter
+         |    +    |         tower position = Stack_Base + (DX, DY) in Local 4
+        TW1 ----- TW2        default square, 60 mm side (CORNER_x_DX/DY)
 ```
 
-1. **Choose.** On the panel the operator types one recipe per corner (bottom part first, `B`/`T`, empty = no tower) or presses a preset, then ENVIAR TORRES (`TOWERS BT,T,-,BB`). All towers together: 1 to 6 parts, at most 3 tokens and 3 blocks.
-2. **Build.** START builds corner A, then B, C, D, each tower bottom up (final Task 2 infeed pick and tower place).
-3. **Built.** The run stops with the towers standing (screen 2 shows every layer). DESARMAR (or START) takes them apart; RESET starts a new job instead (remove the towers by hand and refill the infeeds). With AUTO-DESARMAR on (`AUTODIS 1`) the towers are shown 3 s and taken apart in the same run.
-4. **Disassemble.** Corner D first, each tower top down, into the tray through the fixtures (final Task 1), or with `#define DISASM_TO_INFEED` back on top of the infeed stacks, after which the cell is ready for the next job without refilling.
+**Naming.** The four towers are **TW1..TW4**, built in that order at corners A..D (TW1 = A at (-30, -30), TW2 = B at (+30, -30), TW3 = C at (+30, +30), TW4 = D at (-30, +30) mm from `Stack_Base` in Local 4). A recipe is written bottom part first with `T` (token) and `B` (block), e.g. `TBTBT`.
 
-| Changed item | Tower | TowerABCD |
+1. **Choose.** On screen 2 the operator switches each tower ON or OFF (TW1..TW4 toggles), picks its composition (ALT-T, ALT-B, ALL-T, ALL-B or CUSTOM) and its height (1..5 layers), or presses a preset (ALT x5, SOLID x5, ALT x3, TW1+TW3). The panel writes the recipes and SEND TOWERS sends `TOWERS TBTBT,BTBTB,TBTBT,BTBTB` (`-` = tower off). Limits: at most **5 parts per tower** and, all towers together, **10 tokens and 10 blocks** (20 parts).
+2. **Build.** START builds TW1, then TW2, TW3, TW4, each tower bottom up (final Task 2 infeed pick and tower place).
+3. **Built.** The run stops with the towers standing (screen 2 shows every layer). DISASSEMBLE (or START) takes them apart; RESET starts a new job instead. With AUTO-DIS ON (`AUTODIS 1`) the towers are shown 3 s and taken apart in the same run.
+4. **Disassemble.** TW4 first, each tower top down. Default (v2): back on top of the infeed stacks (`#define DISASM_TO_INFEED`), after which the cell is ready for the next job without refilling. Comment the define out to disassemble into the tray through the fixtures (needs `Tray_Block` re-taught for the vertical tray).
+
+| Changed item | Tower | TowerABCD v2 |
 |--------------|-------|-----------|
-| Recipe | `gSeqCode(5)`, one tower | `gCSeq(23)` = 4 corners × 6 layers, `gCLen(3)`, `gCLay(3)` (Global Preserve) |
-| Interrupted step | layer | corner + layer (`gStepCorner`, `gStepLayer`); the recovery message names both |
+| Recipe | `gSeqCode(5)`, one tower | `gCSeq(23)` = 4 towers × stride 6 (5 layers used), `gCLen(3)`, `gCLay(3)` (Global Preserve) |
+| Parts | 3 tokens + 3 blocks | `N_TOKENS 10`, `N_BLOCKS 10`, `MAX_LAYERS 5`, `MAX_PARTS 20` |
+| Interrupted step | layer | tower + layer (`gStepCorner`, `gStepLayer`); the recovery message names both |
 | After the build | AUTO continues after 3 s | stops at BUILT unless `gAutoDis = 1` (preserved, HMI) |
-| Memory bits of the towers | 24–29 | 24–47 (corner c layer l = 24 + 6c + l) |
-| HMI commands | | `TOWERS a,b,c,d`, `DISASM`, `AUTODIS 0/1`; `SEQ x` = tower at A only |
-| PANEL line | 42 characters | 67 characters ([ABCD_PROTOCOL.md](../electrical/hmi-weintek/ABCD_PROTOCOL.md)) |
-| `INIT_MARK` | 4242 | 4343: the first start re-initialises the preserved status |
+| Memory bits of the towers | 24–29 | 24–47 (tower c layer l = 24 + 6c + l) |
+| HMI commands | | `TOWERS a,b,c,d`, `DISASM`, `AUTODIS 0/1`; `SEQ x` = TW1 only |
+| PANEL line | 42 characters | 65 characters, v2 ([ABCD_PROTOCOL.md](../electrical/hmi-weintek/ABCD_PROTOCOL.md)) |
+| `INIT_MARK` | 4242 | 4545: the first start re-initialises the preserved status |
 
-**Lab steps.** Copy `TowerABCD/` to `C:\EpsonRC50\Projects\`, open, *Rebuild*. Run `main3` once, then `main1` (Power Low, no part): it visits the four corners at the travel plane and 15 mm above a 6-layer tower at each. Check that the nozzle holder clears the other corners; if not, enlarge the square (`CORNER_x_DX/DY`) or move `Stack_Base`. First full job in MANUAL with towers `BT,T,-,BB`. Disassembly into the tray needs `Tray_Block` re-taught for the vertical tray (open item); until then use `DISASM_TO_INFEED` or only build.
+**Lab steps.** Copy `TowerABCD/` to `C:\EpsonRC50\Projects\`, open, *Rebuild*. Run `main3` once, then `main1` (Power Low, no part): it visits the four positions at the travel plane and 15 mm above a 5-layer tower at each. Check that the nozzle holder clears the other towers; if not, enlarge the square (`CORNER_x_DX/DY`) or move `Stack_Base`. First full job in MANUAL with preset ALT x3 (6 T + 6 B), then ALT x5 (10 T + 10 B). Load 10 tokens and 10 blocks in the infeeds.
 
 | Date | Test | Result |
 |------|------|--------|
-| 2026-12-20 | Panel emulator + controller mock, 34 scripted checks (recipes, limits, build, DISASM, AUTODIS, MANUAL, STOP, to-infeed, power cut and recovery) | passed |
-| 2026-12-20 | Build in RC+ 5.4.7 (Rebuild against virtual controller Sim_T3) | passed, no errors |
-| 2026-12-20 | EBPro: macro `TowerABCD` + project `TowerPanelABCD.emtp` with screen 11 compiled | passed, 0 errors |
-| | Reach check `main1` (four corners) | _pending_ |
+| 2026-12-20 | v1: panel emulator + controller mock, 34 scripted checks | passed |
+| 2026-12-20 | v1: build in RC+ 5.4.7 (Sim_T3) and EBPro compile | passed, 0 errors |
+| 2026-12-20 | v2: panel emulator + controller mock, 50 scripted checks (defaults, 20-part build and disassembly to the infeeds, selection, patterns, limits, CUSTOM, presets, SEQ, AUTODIS, MANUAL, tray mode, power cut) | passed |
+| 2026-12-20 | v2: Rebuild in RC+ 5.4.7 (Sim_T3) | passed, no errors |
+| 2026-12-20 | v2: EBPro macro and whole `TowerPanelABCD.emtp` compiled | passed, 0 errors, 0 warnings |
+| | Download to the MT8072iP | _pending (needs Rubén's OK)_ |
+| | Reach check `main1` (four positions) | _pending_ |
 | | Full job on the robot | _pending_ |

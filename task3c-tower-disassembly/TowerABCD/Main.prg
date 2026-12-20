@@ -13,8 +13,14 @@
 '      shows them SHOW_TIME seconds and continues),
 '   3. DISASSEMBLE (button on the HMI, or START): takes the towers apart
 '      in reverse order (D, C, B, A, each from the top down) and puts each
-'      part in the tray (aligned in its fixture, final Task 1 motion) or,
-'      with DISASM_TO_INFEED, back on top of its infeed stack.
+'      part back on top of its infeed stack (DISASM_TO_INFEED, default
+'      since v2: 20 parts do not fit the 3 + 3 tray pockets) or, with
+'      DISASM_TO_INFEED off, in the tray (at most 3 T + 3 B in total).
+' v2 (2026-12-20): towers of 1 to 5 layers, all towers together up to
+' 10 tokens + 10 blocks (the full infeeds). On the HMI the towers are
+' named TW1..TW4 (TW1 = corner A, TW2 = B, TW3 = C, TW4 = D); the panel
+' composes each recipe from a pattern (ALT-T, ALT-B, ALL-T, ALL-B or a
+' typed CUSTOM recipe) and a height, and sends the usual TOWERS line.
 ' Status memory ("use memory to save status", W13 brief): every
 ' committed step is written to Global Preserve variables (phase, layers
 ' of every corner, parts left in each infeed, tray pockets, recipes,
@@ -45,8 +51,8 @@
 
 ' ---- Parts and infeeds (final Task 1 / Task 2 values)
 ' Parts loaded in each infeed stack at the start of a job (levels 0..N-1)
-#define N_TOKENS 3
-#define N_BLOCKS 3
+#define N_TOKENS 10
+#define N_BLOCKS 10
 ' Part thickness (mm)
 #define TOKEN_H 6
 #define BLOCK_H 6
@@ -87,17 +93,18 @@
 ' Pick depth below the computed top of a tower part (mm, Task 1: -1)
 #define TOWER_PICK_DZ -1.0
 ' Maximum layers of one tower, and of all towers together. All parts
-' come from the infeeds (3 T + 3 B) and go back to the tray (3 + 3
-' pockets) or the infeeds, so 6 parts in total is the limit.
-#define MAX_LAYERS 6
-#define MAX_PARTS 6
+' come from the infeeds (10 T + 10 B) and go back to the infeeds, so
+' 4 towers x 5 layers = 20 parts is the limit. The token / block limit
+' (10 each) is checked separately. Storage keeps a stride of 6 per corner.
+#define MAX_LAYERS 5
+#define MAX_PARTS 20
 ' Default towers (A, B, C, D), bottom part first, "-" = no tower.
 ' The HMI changes them with TOWERS while no tower is built; the last
 ' choice is preserved.
-#define DEF_A "BT"
-#define DEF_B "TB"
-#define DEF_C "BT"
-#define DEF_D "TB"
+#define DEF_A "TBTBT"
+#define DEF_B "BTBTB"
+#define DEF_C "TBTBT"
+#define DEF_D "BTBTB"
 ' Seconds the finished towers are shown in AUTO before an automatic
 ' disassembly (only with AUTO-DISASSEMBLE on, HMI command AUTODIS 1)
 #define SHOW_TIME 3.0
@@ -111,8 +118,8 @@
 ' stacks instead of the tray (no tray, no fixture). The cell is then
 ' back at its start state after the disassembly, and a new job can be
 ' started at once without refilling the infeeds or emptying the tray.
-' Use it while Tray_Block is not re-taught for the vertical tray.
-' #define DISASM_TO_INFEED
+' Default since v2: 20 parts do not fit the tray (3 + 3 pockets).
+#define DISASM_TO_INFEED
 
 ' ---- Tray (final Task 1 values)
 #define TRAY_SLOTS 3
@@ -224,7 +231,7 @@
 ' Marker written once the preserved status has been initialised.
 ' Different from the Tower project (4242): the preserved variables are
 ' laid out differently, so the first start initialises them again.
-#define INIT_MARK 4343
+#define INIT_MARK 4545
 
 ' ---- Status kept by the controller across power-off
 ' (bClearGlobalPreserves=False in TowerABCD.sprj)
@@ -721,14 +728,25 @@ Function CheckFields As Integer
 		CheckFields = 1
 		Exit Function
 	EndIf
-	If nT > gTokLeft Or nT > FreeCount(MEM_TOKEN) Then
+	If nT > gTokLeft Then
 		CheckFields = 3
 		Exit Function
 	EndIf
-	If nB > gBlkLeft Or nB > FreeCount(MEM_BLOCK) Then
+	If nB > gBlkLeft Then
 		CheckFields = 4
 		Exit Function
 	EndIf
+#ifndef DISASM_TO_INFEED
+	' Disassembly into the tray: every part needs a free pocket
+	If nT > FreeCount(MEM_TOKEN) Then
+		CheckFields = 3
+		Exit Function
+	EndIf
+	If nB > FreeCount(MEM_BLOCK) Then
+		CheckFields = 4
+		Exit Function
+	EndIf
+#endif
 	CheckFields = 0
 Fend
 
@@ -1563,19 +1581,19 @@ Function HmiStatus
 	Print #201, s$
 Fend
 
-' PANEL: the status as one fixed-width line of 67 characters (P + 66
+' PANEL (v2): the status as one fixed-width line of 65 characters (P + 64
 ' digits) for the Weintek panel (macro electrical/hmi-weintek/
 ' tower_abcd_macro.txt). Positions (0 = the leading P), see
 ' electrical/hmi-weintek/ABCD_PROTOCOL.md:
-'  1 state  2 mode  3 phase  4 parts placed  5 parts in the recipes
-'  6-29 recipe codes, corner c layer l at 6 + 6c + l (0 none, 1 token, 2 block)
-'  30-33 layers placed at A, B, C, D  34-35 tokens left  36-37 blocks left
-'  38-40 token pockets  41-43 block pockets  44-48 cycles  49-53 parts moved
-'  54 stop request  55 fault  56 busy  57 corner in transfer  58 layer in transfer
-'  59-63 last error  64 air (0, 1, 2 = no switch)  65 auto-disassemble
-'  66 disassembly destination (0 tray, 1 infeed)
+'  1 state  2 mode  3 phase  4-5 parts placed  6-7 parts in the recipes
+'  8-27 recipe codes, corner c layer l at 8 + 5c + l (0 none, 1 token, 2 block)
+'  28-31 layers placed at A, B, C, D  32-33 tokens left  34-35 blocks left
+'  36-38 token pockets  39-41 block pockets  42-46 cycles  47-51 parts moved
+'  52 stop request  53 fault  54 busy  55 corner in transfer  56 layer in transfer
+'  57-61 last error  62 air (0, 1, 2 = no switch)  63 auto-disassemble
+'  64 disassembly destination (0 tray, 1 infeed)
 Function HmiPanel
-	Integer i, st
+	Integer c, i, st
 
 	If gState = ST_RUN Then
 		st = 1
@@ -1592,11 +1610,13 @@ Function HmiPanel
 	PanelNum(st, 1)
 	PanelNum(MemSw(MEM_MODE_AUTO), 1)
 	PanelNum(gJobPhase, 1)
-	PanelNum(gLayers, 1)
-	PanelNum(gSeqLen, 1)
-	For i = 0 To 6 * N_CORNERS - 1
-		PanelNum(gCSeq(i), 1)
-	Next i
+	PanelNum(gLayers, 2)
+	PanelNum(gSeqLen, 2)
+	For c = 0 To N_CORNERS - 1
+		For i = 0 To MAX_LAYERS - 1
+			PanelNum(gCSeq(6 * c + i), 1)
+		Next i
+	Next c
 	For i = 0 To N_CORNERS - 1
 		PanelNum(gCLay(i), 1)
 	Next i
@@ -1666,7 +1686,7 @@ Function main1
 	Off VAC_OUT
 	If gInit <> INIT_MARK Then FactoryInit
 	UpdateTravelZ
-	' Worst case: a 6-layer tower at every corner
+	' Worst case: a MAX_LAYERS tower at every corner
 	zt = MAX_LAYERS * BLOCK_H
 	If MAX_LAYERS * TOKEN_H > zt Then zt = MAX_LAYERS * TOKEN_H
 	If CZ(Stack_Base) + zt + CLEAR_Z > TravelZ Then TravelZ = CZ(Stack_Base) + zt + CLEAR_Z
