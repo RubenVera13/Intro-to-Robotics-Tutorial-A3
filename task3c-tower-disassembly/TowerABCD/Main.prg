@@ -181,6 +181,14 @@
 ' Port #201: Host = panel address, Port = 2001, Terminator = CRLF.
 ' Lab 2026-12-19: Weintek panel at 192.168.50.2, controller 192.168.50.3.
 #define USE_HMI
+' ---- Modbus TCP link (2026-12-20, replaces the text protocol + panel macro):
+' the panel runs the EBPro MODBUS Server (TCP 502, unit 1, 4x n+1 = LW-n,
+' 0x n+1 = LB-n) and task HmiModbus is the client on port #201. Port #201
+' is set at run time by SetNet (Host 192.168.50.2, Port 502). Comment the
+' next line to go back to HmiServer (panel as client on TCP 2001).
+#define USE_MODBUS_HMI
+#define MB_HOST "192.168.50.2"
+#define MB_PORT 502
 
 ' ---- Derived switches (do not change)
 #ifdef USE_IO_BOX
@@ -255,6 +263,10 @@ Global Integer gState
 Global Integer gBeeps
 Global String gSeq$
 Global String gPanel$
+Global String gReply$
+Global Integer gMbTx(299), gMbRx(299), gMbBit(31)
+Global Long gMbReg(129)
+Global Integer gMbId, gMbBeat
 Global String gFld$(3)
 Global Double TravelZ
 
@@ -283,7 +295,11 @@ Function main
 	Xqt IoTask
 #endif
 #ifdef USE_HMI
+#ifdef USE_MODBUS_HMI
+	Xqt HmiModbus
+#else
 	Xqt HmiServer
+#endif
 #endif
 
 	PrintJob
@@ -1443,16 +1459,16 @@ Function HmiCommand(cmd$ As String)
 	c$ = UCase$(LTrim$(RTrim$(cmd$)))
 	If c$ = "START" Then
 		MemOn MEM_REQ_START
-		Print #201, "OK START"
+		HmiSay("OK START")
 	ElseIf c$ = "STOP" Then
 		MemOn MEM_REQ_STOP
-		Print #201, "OK STOP"
+		HmiSay("OK STOP")
 	ElseIf c$ = "RESET" Then
 		If gState = ST_IDLE Or gState = ST_FAULT Or gState = ST_RECOVER Then
 			MemOn MEM_REQ_RESET
-			Print #201, "OK RESET"
+			HmiSay("OK RESET")
 		Else
-			Print #201, "ERR BUSY"
+			HmiSay("ERR BUSY")
 		EndIf
 	ElseIf c$ = "AUTO" Or c$ = "MANUAL" Then
 		If c$ = "AUTO" Then
@@ -1462,29 +1478,29 @@ Function HmiCommand(cmd$ As String)
 			MemOff MEM_MODE_AUTO
 			gBeeps = 2
 		EndIf
-		Print #201, "OK ", c$
+		HmiSay("OK " + c$)
 	ElseIf c$ = "CLEARCOUNT" Then
 		If gState = ST_IDLE Then
 			gCycles = 0
 			gPartsMoved = 0
 			Print "HMI: counters cleared"
-			Print #201, "OK CLEARCOUNT"
+			HmiSay("OK CLEARCOUNT")
 		Else
-			Print #201, "ERR BUSY"
+			HmiSay("ERR BUSY")
 		EndIf
 	ElseIf c$ = "DISASM" Then
 		If gState = ST_IDLE And gJobPhase = PH_BUILT Then
 			MemOn MEM_REQ_START
-			Print #201, "OK DISASM"
+			HmiSay("OK DISASM")
 		Else
-			Print #201, "ERR NOT_BUILT"
+			HmiSay("ERR NOT_BUILT")
 		EndIf
 	ElseIf c$ = "AUTODIS 1" Or c$ = "AUTODIS ON" Then
 		gAutoDis = 1
-		Print #201, "OK AUTODIS 1"
+		HmiSay("OK AUTODIS 1")
 	ElseIf c$ = "AUTODIS 0" Or c$ = "AUTODIS OFF" Then
 		gAutoDis = 0
-		Print #201, "OK AUTODIS 0"
+		HmiSay("OK AUTODIS 0")
 	ElseIf Left$(c$, 7) = "TOWERS " Then
 		HmiSetTowers(Mid$(c$, 8, 99), True)
 	ElseIf Left$(c$, 4) = "SEQ " Then
@@ -1496,7 +1512,7 @@ Function HmiCommand(cmd$ As String)
 	ElseIf c$ = "" Then
 		' ignore empty lines
 	Else
-		Print #201, "ERR UNKNOWN_COMMAND"
+		HmiSay("ERR UNKNOWN_COMMAND")
 	EndIf
 Fend
 
@@ -1505,23 +1521,23 @@ Function HmiSetTowers(s$ As String, isTowers As Boolean)
 	Integer chk, n, c
 	String r$
 	If gState <> ST_IDLE Or gJobPhase <> PH_EMPTY Then
-		Print #201, "ERR BUSY"
+		HmiSay("ERR BUSY")
 		Exit Function
 	EndIf
 	n = SplitTowers(s$)
 	If n <> N_CORNERS Then
-		Print #201, "ERR TOWERS_FORMAT"
+		HmiSay("ERR TOWERS_FORMAT")
 		Exit Function
 	EndIf
 	chk = CheckFields
 	If chk = 1 Then
-		Print #201, "ERR SEQ_LENGTH"
+		HmiSay("ERR SEQ_LENGTH")
 	ElseIf chk = 2 Then
-		Print #201, "ERR SEQ_CHAR"
+		HmiSay("ERR SEQ_CHAR")
 	ElseIf chk = 3 Then
-		Print #201, "ERR SEQ_TOKENS"
+		HmiSay("ERR SEQ_TOKENS")
 	ElseIf chk = 4 Then
-		Print #201, "ERR SEQ_BLOCKS"
+		HmiSay("ERR SEQ_BLOCKS")
 	Else
 		' Reply FIRST (lab 2026-12-20): the Preserve writes, TravelZ and the
 		' console line took long enough that the panel read an empty reply
@@ -1536,9 +1552,9 @@ Function HmiSetTowers(s$ As String, isTowers As Boolean)
 			EndIf
 		Next c
 		If isTowers Then
-			Print #201, "OK TOWERS ", r$
+			HmiSay("OK TOWERS " + r$)
 		Else
-			Print #201, "OK SEQ ", r$
+			HmiSay("OK SEQ " + r$)
 		EndIf
 		SetTowers
 		UpdateTravelZ
@@ -1602,7 +1618,7 @@ Function HmiStatus
 #else
 	s$ = s$ + " AIR=NA"
 #endif
-	Print #201, s$
+	HmiSay(s$)
 Fend
 
 ' PANEL (v2): the status as one fixed-width line of 65 characters (P + 64
@@ -1671,7 +1687,7 @@ Function HmiPanel
 #else
 	PanelNum(0, 1)
 #endif
-	Print #201, gPanel$
+	HmiSay(gPanel$)
 Fend
 
 ' Appends v to gPanel$ as exactly w digits (zero padded, clamped).
@@ -1756,3 +1772,684 @@ Function main3
 	FactoryInit
 	PrintJob
 Fend
+
+'---------------- HMI reply (text protocol or Modbus) ----------------
+' Replies of HmiCommand. Modbus link: kept in gReply$ for the panel's
+' reply line; text protocol: sent on port #201 as before.
+Function HmiSay(s$ As String)
+	gReply$ = s$
+#ifndef USE_MODBUS_HMI
+	Print #201, s$
+#endif
+Fend
+
+'---------------- Modbus TCP client for the Weintek panel ----------------
+' 2026-12-20: replaces HmiServer + the EBPro Free Protocol macro. The panel
+' is a passive MODBUS Server (EBPro driver, TCP 502, unit 1). Every 0.1 s
+' this task reads the buttons and the tower setup of the panel, runs the
+' commands with HmiCommand and writes every status word the macro used to
+' write (same LB / LW addresses, see electrical/hmi-weintek/README_ABCD.md).
+' Heartbeat LW-360 (+1 per cycle): the panel watchdog macro clears LB-200
+' (COMM) when it stops changing.
+' Modbus addresses: PDU address = LW / LB number (4x 1 = LW-0, 0x 1 = LB-0).
+#ifdef USE_MODBUS_HMI
+Function HmiModbus
+	Boolean opened
+	opened = False
+	OnErr GoTo MbErr
+	SetNet #201, MB_HOST, MB_PORT, CRLF, NONE, 0
+MbOpen:
+	If opened Then
+		opened = False
+		CloseNet #201
+	EndIf
+	Wait 1.0
+	OpenNet #201 As Client
+	opened = True
+	WaitNet #201
+	Print "HMI: Modbus link to the panel open (", MB_HOST, ":", MB_PORT, ")"
+	Do
+		If MbCycle = 0 Then Exit Do
+		Wait 0.1
+	Loop
+	Print "HMI: Modbus link lost - reconnecting"
+	GoTo MbOpen
+MbErr:
+	Print "HMI: Modbus error ", Err, " - reconnecting"
+	EResume MbOpen
+Fend
+
+' One request/response. gMbTx(7..) holds the PDU (pduLen bytes), the
+' answer PDU must have respLen bytes. 1 = OK, 0 = link problem.
+Function MbXfer(pduLen As Integer, respLen As Integer) As Integer
+	Integer n, need, k
+	MbXfer = 0
+	' drop anything late from an earlier request
+	n = ChkNet(201)
+	If n < 0 Then Exit Function
+	If n > 0 Then
+		If n > 300 Then n = 300
+		ReadBin #201, gMbRx(), n
+	EndIf
+	gMbId = gMbId + 1
+	If gMbId > 30000 Then gMbId = 1
+	gMbTx(0) = Int(gMbId / 256)
+	gMbTx(1) = gMbId Mod 256
+	gMbTx(2) = 0
+	gMbTx(3) = 0
+	gMbTx(4) = 0
+	gMbTx(5) = pduLen + 1
+	gMbTx(6) = 1
+	WriteBin #201, gMbTx(), 7 + pduLen
+	need = 7 + respLen
+	TmReset 3
+	Do
+		n = ChkNet(201)
+		If n < 0 Then Exit Function
+		If n >= need Then Exit Do
+		' exception answer: 9 bytes, function code + 128
+		If n >= 9 And Tmr(3) > 0.3 Then Exit Do
+		If Tmr(3) > 1.5 Then
+			Print "HMI: Modbus timeout (function ", gMbTx(7), ")"
+			Exit Function
+		EndIf
+		Wait 0.005
+	Loop
+	If n > need Then n = need
+	ReadBin #201, gMbRx(), n
+	k = gMbRx(0) * 256 + gMbRx(1)
+	If k <> gMbId Or gMbRx(7) <> gMbTx(7) Then
+		Print "HMI: Modbus answer rejected (function ", gMbRx(7), ", id ", k, ")"
+		' keep the link: a wrong answer is not a broken socket
+		MbXfer = 2
+		Exit Function
+	EndIf
+	MbXfer = 1
+Fend
+
+Function MbReadCoils(addr As Integer, qty As Integer) As Integer
+	Integer i, b, nb, r
+	gMbTx(7) = 1
+	gMbTx(8) = Int(addr / 256)
+	gMbTx(9) = addr Mod 256
+	gMbTx(10) = 0
+	gMbTx(11) = qty
+	nb = Int((qty + 7) / 8)
+	r = MbXfer(5, 2 + nb)
+	MbReadCoils = r
+	If r <> 1 Then Exit Function
+	For i = 0 To qty - 1
+		b = gMbRx(9 + Int(i / 8))
+		gMbBit(i) = Int(b / MbPow2(i Mod 8)) Mod 2
+	Next i
+Fend
+
+Function MbReadRegs(addr As Integer, qty As Integer) As Integer
+	Integer i, r
+	gMbTx(7) = 3
+	gMbTx(8) = Int(addr / 256)
+	gMbTx(9) = addr Mod 256
+	gMbTx(10) = 0
+	gMbTx(11) = qty
+	r = MbXfer(5, 2 + 2 * qty)
+	MbReadRegs = r
+	If r <> 1 Then Exit Function
+	For i = 0 To qty - 1
+		gMbReg(i) = gMbRx(9 + 2 * i) * 256 + gMbRx(10 + 2 * i)
+	Next i
+Fend
+
+' Writes gMbReg(0..qty-1) to LW-addr.. (values 0..65535 as 16-bit words)
+Function MbWriteRegs(addr As Integer, qty As Integer) As Integer
+	Integer i
+	Long v
+	gMbTx(7) = 16
+	gMbTx(8) = Int(addr / 256)
+	gMbTx(9) = addr Mod 256
+	gMbTx(10) = 0
+	gMbTx(11) = qty
+	gMbTx(12) = 2 * qty
+	For i = 0 To qty - 1
+		v = gMbReg(i)
+		If v < 0 Then v = v + 65536
+		gMbTx(13 + 2 * i) = Int(v / 256) Mod 256
+		gMbTx(14 + 2 * i) = v Mod 256
+	Next i
+	MbWriteRegs = MbXfer(6 + 2 * qty, 5)
+Fend
+
+' Writes gMbBit(0..qty-1) to LB-addr..
+Function MbWriteCoils(addr As Integer, qty As Integer) As Integer
+	Integer i, nb, k
+	nb = Int((qty + 7) / 8)
+	gMbTx(7) = 15
+	gMbTx(8) = Int(addr / 256)
+	gMbTx(9) = addr Mod 256
+	gMbTx(10) = 0
+	gMbTx(11) = qty
+	gMbTx(12) = nb
+	For i = 0 To nb - 1
+		gMbTx(13 + i) = 0
+	Next i
+	For i = 0 To qty - 1
+		If gMbBit(i) <> 0 Then
+			k = 13 + Int(i / 8)
+			gMbTx(k) = gMbTx(k) + MbPow2(i Mod 8)
+		EndIf
+	Next i
+	MbWriteCoils = MbXfer(6 + nb, 5)
+Fend
+
+Function MbPow2(n As Integer) As Integer
+	Integer i, p
+	p = 1
+	For i = 1 To n
+		p = p * 2
+	Next i
+	MbPow2 = p
+Fend
+
+' Puts text t$ (up to 2 * nw characters, first character in the low
+' byte, as EBPro ASCII objects read it) into gMbReg(start..start+nw-1).
+Function MbText(t$ As String, start As Integer, nw As Integer)
+	Integer i, lo, hi, L
+	L = Len(t$)
+	For i = 0 To nw - 1
+		lo = 0
+		hi = 0
+		If 2 * i + 1 <= L Then lo = Asc(Mid$(t$, 2 * i + 1, 1))
+		If 2 * i + 2 <= L Then hi = Asc(Mid$(t$, 2 * i + 2, 1))
+		gMbReg(start + i) = hi * 256 + lo
+	Next i
+Fend
+
+' Reads up to 6 characters from words w(0..2) of gMbReg starting at start.
+Function MbRecipe$(start As Integer) As String
+	Integer i, c
+	Long w
+	String t$
+	t$ = ""
+	For i = 0 To 5
+		w = gMbReg(start + Int(i / 2))
+		If w < 0 Then w = w + 65536
+		If i Mod 2 = 0 Then
+			c = w Mod 256
+		Else
+			c = Int(w / 256) Mod 256
+		EndIf
+		If c = 0 Or c = 32 Then Exit For
+		t$ = t$ + Chr$(c)
+	Next i
+	MbRecipe$ = UCase$(t$)
+Fend
+
+' One panel cycle. 1 = OK, 0 = link lost.
+Function MbCycle As Integer
+	Integer i, c, j, k, r, cmd, pp, h, ln, lay, s, act, busy, sc, sl, eidx
+	Integer ntok, nblk, nsel, vok, merr, msgset, preset, st
+	Integer sel(3), pat(3), hgt(3), tlen(3), bad(3), ed(3), d(64), cl(3), stt(3), sm(3), tw(23)
+	Long v
+	String rc$(3), tx$, msg$, t$, ch$, old$
+
+	MbCycle = 0
+	' ---- 1. buttons LB-100..114 and tower selection LB-120..123
+	r = MbReadCoils(100, 24)
+	If r = 0 Then Exit Function
+	If r = 2 Then
+		MbCycle = 1
+		Exit Function
+	EndIf
+	cmd = -1
+	For i = 0 To 14
+		If gMbBit(i) = 1 And cmd < 0 Then cmd = i
+	Next i
+	For c = 0 To 3
+		sel(c) = gMbBit(20 + c)
+	Next c
+	If cmd >= 0 Then
+		gMbBit(0) = 0
+		If MbWriteCoils(100 + cmd, 1) = 0 Then Exit Function
+	EndIf
+
+	' ---- 2. tower setup LW-200..238
+	r = MbReadRegs(200, 39)
+	If r = 0 Then Exit Function
+	If r = 2 Then
+		MbCycle = 1
+		Exit Function
+	EndIf
+	For c = 0 To 3
+		pat(c) = gMbReg(30 + c)
+		hgt(c) = gMbReg(34 + c)
+		rc$(c) = MbRecipe$(10 + 3 * c)
+	Next c
+	tx$ = MbRecipe$(0)
+	' defaults once (LW-238 = 4545) and presets LB-107..110
+	preset = 0
+	If cmd >= 7 And cmd <= 10 Then preset = 1
+	If gMbReg(38) <> 4545 Then preset = 1
+	If preset = 1 Then
+		For c = 0 To 3
+			sel(c) = 1
+			hgt(c) = 5
+		Next c
+		pat(0) = 0
+		pat(1) = 1
+		pat(2) = 0
+		pat(3) = 1
+		If cmd = 8 Then
+			pat(0) = 2
+			pat(1) = 3
+			pat(2) = 2
+			pat(3) = 3
+		ElseIf cmd = 9 Then
+			For c = 0 To 3
+				hgt(c) = 3
+			Next c
+		ElseIf cmd = 10 Then
+			sel(1) = 0
+			sel(3) = 0
+		EndIf
+		For c = 0 To 3
+			gMbBit(c) = sel(c)
+		Next c
+		If MbWriteCoils(120, 4) = 0 Then Exit Function
+		For c = 0 To 3
+			gMbReg(c) = pat(c)
+			gMbReg(4 + c) = hgt(c)
+		Next c
+		gMbReg(8) = 4545
+		If MbWriteRegs(230, 9) = 0 Then Exit Function
+		If cmd >= 7 And cmd <= 10 Then cmd = -1
+	EndIf
+
+	' ---- 3. recipe of every tower (bottom part first)
+	ntok = 0
+	nblk = 0
+	For c = 0 To 3
+		h = hgt(c)
+		If h < 1 Then h = 1
+		If h > 5 Then h = 5
+		If pat(c) <> 4 Then
+			old$ = rc$(c)
+			t$ = ""
+			If sel(c) = 1 Then
+				For i = 0 To h - 1
+					If pat(c) = 2 Then
+						t$ = t$ + "T"
+					ElseIf pat(c) = 3 Then
+						t$ = t$ + "B"
+					ElseIf (i Mod 2) = pat(c) Then
+						t$ = t$ + "T"
+					Else
+						t$ = t$ + "B"
+					EndIf
+				Next i
+			EndIf
+			rc$(c) = t$
+			If t$ <> old$ Then
+				MbText(t$, 0, 3)
+				If MbWriteRegs(210 + 3 * c, 3) = 0 Then Exit Function
+			EndIf
+		EndIf
+		ed(c) = 0
+		If sel(c) = 1 And pat(c) = 4 And gState = ST_IDLE And gJobPhase = PH_EMPTY Then ed(c) = 1
+		tlen(c) = 0
+		bad(c) = 0
+		If sel(c) = 1 Then
+			tlen(c) = Len(rc$(c))
+			For i = 1 To tlen(c)
+				ch$ = Mid$(rc$(c), i, 1)
+				If ch$ = "T" Then
+					ntok = ntok + 1
+				ElseIf ch$ = "B" Then
+					nblk = nblk + 1
+				Else
+					bad(c) = 1
+				EndIf
+			Next i
+		EndIf
+	Next c
+	For c = 0 To 3
+		gMbBit(c) = ed(c)
+	Next c
+	If MbWriteCoils(130, 4) = 0 Then Exit Function
+	gMbReg(0) = ntok
+	gMbReg(1) = nblk
+	If MbWriteRegs(240, 2) = 0 Then Exit Function
+
+	' ---- 4. check SEND TOWERS / DISASSEMBLE, then run the command
+	msgset = 0
+	merr = 0
+	msg$ = ""
+	If gState = ST_RUN Then
+		st = 1
+	ElseIf gState = ST_STEP Then
+		st = 2
+	ElseIf gState = ST_FAULT Then
+		st = 3
+	ElseIf gState = ST_RECOVER Then
+		st = 4
+	Else
+		st = 0
+	EndIf
+	If cmd = 11 Or cmd = 12 Then
+		vok = 1
+		If st <> 0 Then
+			vok = 0
+			msg$ = "Robot busy: wait until it is IDLE"
+		ElseIf cmd = 12 Then
+			If gJobPhase <> PH_BUILT Then
+				vok = 0
+				msg$ = "Nothing to disassemble: build first"
+			EndIf
+		ElseIf gJobPhase = PH_BUILT Then
+			vok = 0
+			msg$ = "Towers already built: DISASSEMBLE first"
+		ElseIf gJobPhase <> PH_EMPTY And gJobPhase <> PH_DONE Then
+			vok = 0
+			msg$ = "Towers in progress: START or RESET"
+		ElseIf gJobPhase = PH_DONE Then
+			vok = 0
+			msg$ = "Job done: press RESET for a new job"
+		Else
+			nsel = 0
+			For c = 0 To 3
+				If sel(c) = 1 Then
+					nsel = nsel + 1
+					If vok = 1 Then
+						If bad(c) = 1 Then
+							vok = 0
+							msg$ = "TW" + LTrim$(Str$(c + 1)) + ": use only T and B"
+						ElseIf tlen(c) > 5 Then
+							vok = 0
+							msg$ = "TW" + LTrim$(Str$(c + 1)) + ": max 5 parts per tower"
+						ElseIf tlen(c) = 0 Then
+							vok = 0
+							msg$ = "TW" + LTrim$(Str$(c + 1)) + " is ON but its recipe is empty"
+						EndIf
+					EndIf
+				EndIf
+			Next c
+			If vok = 1 And nsel = 0 Then
+				vok = 0
+				msg$ = "No tower selected"
+			EndIf
+			If vok = 1 And ntok > gTokLeft Then
+				vok = 0
+				msg$ = "Not enough tokens: need " + LTrim$(Str$(ntok)) + ", have " + LTrim$(Str$(gTokLeft))
+			EndIf
+			If vok = 1 And nblk > gBlkLeft Then
+				vok = 0
+				msg$ = "Not enough blocks: need " + LTrim$(Str$(nblk)) + ", have " + LTrim$(Str$(gBlkLeft))
+			EndIf
+		EndIf
+		If vok = 0 Then
+			msgset = 1
+			merr = 1
+			cmd = -1
+		EndIf
+	EndIf
+	If cmd >= 0 Then
+		If cmd = 0 Then
+			t$ = "START"
+		ElseIf cmd = 1 Then
+			t$ = "STOP"
+		ElseIf cmd = 2 Then
+			t$ = "RESET"
+		ElseIf cmd = 3 Then
+			t$ = "AUTO"
+		ElseIf cmd = 4 Then
+			t$ = "MANUAL"
+		ElseIf cmd = 5 Then
+			t$ = "CLEARCOUNT"
+		ElseIf cmd = 6 Then
+			t$ = "SEQ " + tx$
+		ElseIf cmd = 11 Then
+			t$ = "TOWERS "
+			For c = 0 To 3
+				If c > 0 Then t$ = t$ + ","
+				If sel(c) = 1 And rc$(c) <> "" Then
+					t$ = t$ + rc$(c)
+				Else
+					t$ = t$ + "-"
+				EndIf
+			Next c
+		ElseIf cmd = 12 Then
+			t$ = "DISASM"
+		ElseIf cmd = 13 Then
+			t$ = "AUTODIS 1"
+		Else
+			t$ = "AUTODIS 0"
+		EndIf
+		gReply$ = ""
+		HmiCommand(t$)
+		msgset = 1
+		If Left$(gReply$, 2) = "OK" Then
+			If cmd = 11 Or cmd = 6 Then
+				msg$ = "Towers accepted: press START"
+			ElseIf cmd = 12 Then
+				msg$ = "Disassembling: TW4 first"
+			Else
+				msg$ = gReply$
+			EndIf
+		Else
+			merr = 1
+			If gReply$ = "ERR BUSY" Then
+				msg$ = "Robot busy: wait until it is IDLE"
+			ElseIf gReply$ = "ERR NOT_BUILT" Then
+				msg$ = "Nothing to disassemble: build first"
+			ElseIf gReply$ = "ERR SEQ_TOKENS" Then
+				msg$ = "Controller: not enough tokens"
+			ElseIf gReply$ = "ERR SEQ_BLOCKS" Then
+				msg$ = "Controller: not enough blocks"
+			ElseIf gReply$ = "ERR SEQ_LENGTH" Then
+				msg$ = "Controller: recipe empty or too long"
+			ElseIf gReply$ = "ERR SEQ_CHAR" Then
+				msg$ = "Controller: use only T and B"
+			Else
+				msg$ = gReply$
+			EndIf
+		EndIf
+	EndIf
+	If msgset = 1 Then
+		' LW-400 reply (40 characters), LW-420 message (40 characters)
+		MbText(gReply$, 0, 20)
+		MbText(msg$, 20, 20)
+		If MbWriteRegs(400, 40) = 0 Then Exit Function
+		gMbBit(0) = merr
+		If MbWriteCoils(205, 1) = 0 Then Exit Function
+	EndIf
+
+	' ---- 5. status: the PANEL line, decoded as the macro did
+	HmiPanel
+	For i = 1 To 64
+		d(i) = Asc(Mid$(gPanel$, i + 1, 1)) - 48
+	Next i
+	' LW-301..305
+	gMbReg(0) = d(1)
+	gMbReg(1) = d(2)
+	gMbReg(2) = d(3)
+	gMbReg(3) = d(4) * 10 + d(5)
+	gMbReg(4) = d(6) * 10 + d(7)
+	If MbWriteRegs(301, 5) = 0 Then Exit Function
+	' LW-316..321 tray pockets
+	For i = 0 To 5
+		gMbReg(i) = d(36 + i)
+	Next i
+	If MbWriteRegs(316, 6) = 0 Then Exit Function
+	' LW-332..334 stop request, fault, busy
+	gMbReg(0) = d(52)
+	gMbReg(1) = d(53)
+	gMbReg(2) = d(54)
+	If MbWriteRegs(332, 3) = 0 Then Exit Function
+	gMbReg(0) = d(62)
+	If MbWriteRegs(341, 1) = 0 Then Exit Function
+	' LW-350..357: left T/B, cycles (32-bit), parts (32-bit), error, text index
+	gMbReg(0) = gTokLeft
+	gMbReg(1) = gBlkLeft
+	v = gCycles
+	gMbReg(2) = v Mod 65536
+	gMbReg(3) = Int(v / 65536)
+	v = gPartsMoved
+	gMbReg(4) = v Mod 65536
+	gMbReg(5) = Int(v / 65536)
+	v = gLastErr
+	gMbReg(6) = v
+	If v = 0 Then
+		eidx = 0
+	ElseIf v = 8002 Then
+		eidx = 1
+	ElseIf v = 8003 Then
+		eidx = 2
+	ElseIf v = 8005 Then
+		eidx = 3
+	ElseIf v = 8006 Then
+		eidx = 4
+	ElseIf v = 8008 Then
+		eidx = 5
+	Else
+		eidx = 6
+	EndIf
+	gMbReg(7) = eidx
+	If MbWriteRegs(350, 8) = 0 Then Exit Function
+	' LW-360 heartbeat for the panel watchdog
+	gMbBeat = gMbBeat + 1
+	If gMbBeat > 9999 Then gMbBeat = 1
+	gMbReg(0) = gMbBeat
+	If MbWriteRegs(360, 1) = 0 Then Exit Function
+
+	' towers: layers placed, status, summary, texts, lamps
+	busy = d(54)
+	sc = d(55)
+	sl = d(56)
+	For i = 0 To 3
+		sm(i) = 0
+	Next i
+	For c = 0 To 3
+		cl(c) = d(28 + c)
+		ln = 0
+		For j = 0 To 4
+			If d(8 + c * 5 + j) <> 0 Then ln = ln + 1
+		Next j
+		lay = cl(c)
+		s = 0
+		If ln > 0 Then
+			If d(3) = 0 Then
+				s = 1
+			ElseIf d(3) = 1 Then
+				If lay >= ln Then
+					s = 3
+				ElseIf lay > 0 Then
+					s = 5
+				Else
+					s = 1
+				EndIf
+				If busy = 1 And sc = c Then s = 5
+			ElseIf d(3) = 2 Then
+				s = 3
+			ElseIf d(3) = 3 Then
+				If lay = 0 Then
+					s = 2
+				ElseIf lay < ln Then
+					s = 4
+				Else
+					s = 3
+				EndIf
+				If busy = 1 And sc = c Then s = 4
+			Else
+				s = 2
+			EndIf
+			sm(0) = sm(0) + 1
+			sm(3) = sm(3) + ln
+			pp = lay
+			If pp > ln Then pp = ln
+			If s = 2 Then pp = 0
+			sm(2) = sm(2) + pp
+			If s = 3 Then sm(1) = sm(1) + 1
+		EndIf
+		stt(c) = s
+		' text "TW1 TBTBT 3/5" or "TW2 OFF" (16 characters = 8 words)
+		t$ = "TW" + LTrim$(Str$(c + 1)) + " "
+		If ln = 0 Then
+			t$ = t$ + "OFF"
+		Else
+			For j = 0 To ln - 1
+				If d(8 + c * 5 + j) = 1 Then
+					t$ = t$ + "T"
+				Else
+					t$ = t$ + "B"
+				EndIf
+			Next j
+			t$ = t$ + " " + LTrim$(Str$(lay)) + "/" + LTrim$(Str$(ln))
+		EndIf
+		MbText(t$, 20 + 8 * c, 8)
+		' lamps of the tower: 0 none, 1 T planned, 2 B planned, 3 T, 4 B, 5 moving
+		For j = 0 To 5
+			k = c * 6 + j
+			tw(k) = 0
+			If j < 5 Then
+				r = d(8 + c * 5 + j)
+				If r <> 0 Then
+					If j < lay Then
+						tw(k) = r + 2
+					Else
+						tw(k) = r
+					EndIf
+					If busy = 1 And c = sc And j = sl Then tw(k) = 5
+				EndIf
+			EndIf
+		Next j
+	Next c
+	' LW-380..383 layers, LW-390..393 status, LW-394..397 summary (one block 380..397)
+	For i = 0 To 17
+		gMbReg(i) = 0
+	Next i
+	For c = 0 To 3
+		gMbReg(c) = cl(c)
+		gMbReg(10 + c) = stt(c)
+		gMbReg(14 + c) = sm(c)
+	Next c
+	If MbWriteRegs(380, 4) = 0 Then Exit Function
+	For i = 0 To 7
+		gMbReg(i) = gMbReg(10 + i)
+	Next i
+	If MbWriteRegs(390, 8) = 0 Then Exit Function
+	' LW-440..471 tower texts (built above in gMbReg(20..51))
+	For i = 0 To 31
+		gMbReg(i) = gMbReg(20 + i)
+	Next i
+	If MbWriteRegs(440, 32) = 0 Then Exit Function
+	' LW-500..523 tower lamps
+	For i = 0 To 23
+		gMbReg(i) = tw(i)
+	Next i
+	If MbWriteRegs(500, 24) = 0 Then Exit Function
+	' LW-370..375 lamps of the active corner, LW-376 its index
+	act = 0
+	If busy = 1 Then
+		act = sc
+	Else
+		For c = 0 To 3
+			If cl(c) > 0 Then act = c
+		Next c
+	EndIf
+	If act > 3 Then act = 3
+	For j = 0 To 5
+		gMbReg(j) = tw(act * 6 + j)
+	Next j
+	gMbReg(6) = act
+	If MbWriteRegs(370, 7) = 0 Then Exit Function
+	' LB-200..204: COMM, towers may be changed, may be disassembled,
+	' auto-disassemble, disassembly to the infeeds
+	gMbBit(0) = 1
+	gMbBit(1) = 0
+	If d(1) = 0 And d(3) = 0 Then gMbBit(1) = 1
+	gMbBit(2) = 0
+	If d(1) = 0 And d(3) = 2 Then gMbBit(2) = 1
+	gMbBit(3) = d(63)
+	gMbBit(4) = d(64)
+	If MbWriteCoils(200, 5) = 0 Then Exit Function
+	MbCycle = 1
+Fend
+#endif
