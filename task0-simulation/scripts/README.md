@@ -1,11 +1,12 @@
 # Task 0: simulation run scripts
 
-Two complete RC+ projects, for Tasks 1 and 2, for the **RC+ Simulator only**. Each is a copy of the lab program with the motion left unchanged and a few simulation switches added, so the simulated path is the path the real robot will run.
+Three complete RC+ projects, one per task, for the **RC+ Simulator only**. Each is a copy of the lab program with the motion left unchanged and a few simulation switches added, so the simulated path is the path the real robot will run.
 
 | Project | Based on | Entry point | Changes from the lab program |
 |---|---|---|---|
 | [`SimTask1/`](SimTask1/) | `task1-pick-and-place/PickPlace` (lab version of 2026-12-10: tray slots along X, −30 / +30 mm) | `main` | Step captions, cycle timer, `SimAttach` / `SimDetach` hooks |
 | [`SimTask2/`](SimTask2/) | `task2-stacking/Stacking` (lab version of 2026-12-10, 10 + 10 parts) | `main1` (reach check), then `main` | Same additions |
+| [`SimTask3/`](SimTask3/) | `task3-tower-build-disassembly/TowerABCD` (2026-12-20, Modbus version, lab points) | `main` (then `main1` for the reach check) | `USE_IO_BOX`, `USE_HMI`, `USE_MODBUS_HMI` off, so `main` builds the default towers and disassembles them in one run; `SIM_FRESH_START` (new job at every run), `SIM_VIDEO` (cycle time), `SIM_LOCAL4` (defines Local 4: `Local 4, XY(491.72, -91.90, 72.27, 89.29)`, derived from the infeed points taught in Local 0 on 2026-12-19 and in Local 4 on 2026-12-20). Not yet built in RC+: report any error on the `Local` line |
 
 **Never copy these projects to the lab USB.** On the real robot the switches would ignore the vacuum sensor and the probe result.
 
