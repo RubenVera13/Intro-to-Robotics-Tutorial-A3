@@ -7,10 +7,10 @@ This is the team's customized Task 3. The folder holds two RC+ 5 projects:
 | [`TowerABCD/`](TowerABCD/) (open `TowerABCD.sprj`) | **Final exam version** | Up to four towers (TW1 to TW4) at the corners of a square around `Stack_Base`, chosen on the Weintek touch panel (which towers, composition, height up to 5 parts, 10 tokens + 10 blocks in total), built and optionally disassembled back to the infeeds. Panel link over Modbus TCP. See [Variant ABCD](#variant-abcd-towers-at-the-four-corners-of-a-perimeter-v2) below and [`../electrical/hmi-weintek/README_ABCD.md`](../electrical/hmi-weintek/README_ABCD.md). |
 | [`Tower/`](Tower/) (open `Tower.sprj`) | First version, compiled on the lab RC180 on 2026-12-19 | One tower on `Stack_Base` from a recipe of up to 6 parts, disassembled into the tray. The sections below describe it; TowerABCD keeps the same motion, status memory and operator controls. |
 
-Both projects carry the points taught in the lab (`Points.pts`, `Stack_Base` = P9 in Local 4). The sorting task that was planned first is kept for reference in [`../task3-alternatives/`](../task3-alternatives/).
+Both projects carry the points taught in the lab (`Points.pts`, `Stack_Base` = P9 in Local 4).
 
 ## Concept
-The operator types a **tower recipe** on the PC HMI, for example `BTBTBT` (block, token, block, ... bottom part first). One START then:
+The operator types a **tower recipe** on the HMI, for example `BTBTBT` (block, token, block, ... bottom part first). One START then:
 
 1. **Build.** Each part is taken from the top of its infeed stack (`Infeed_Block` or `Infeed_Token`) and stacked on `Stack_Base` in the order of the recipe.
 2. **Disassemble.** The tower is taken apart from the top down, in reverse order. Each part is aligned in its fixture and placed in the next vacant pocket of its tray column.
@@ -72,7 +72,7 @@ The Run window and the HMI (`STATE=RECOVER`) name the layer and the part type.
 **Self-diagnosis.** Before each run, `SelfCheck` verifies that the saved status describes a possible cell. Every part that left an infeed must be either on the tower or in the tray, and every counter must be in range. If not, the run stops with error 8008 and RESET starts a new job.
 
 ## Operator controls
-Same I/O box, buzzer, stack light and HMI layer as the sorting task ([`../electrical/README.md`](../electrical/README.md)). Same input bits, same `#define` switches (`USE_IO_BOX`, `USE_BUZZER`, `USE_LAMPS`, `USE_AIR_SWITCH`, `USE_HMI`).
+Lab I/O box and Weintek touch panel ([`../electrical/README.md`](../electrical/README.md)). Same input bits, same `#define` switches (`USE_IO_BOX`, `USE_BUZZER`, `USE_LAMPS`, `USE_AIR_SWITCH`, `USE_HMI`).
 
 | Control | Action |
 |---------|--------|
@@ -83,7 +83,7 @@ Same I/O box, buzzer, stack light and HMI layer as the sorting task ([`../electr
 | AUTO / MANUAL | can be changed between parts |
 | Buzzer | 1 beep AUTO / job done, 2 beeps MANUAL / job already done, 3 beeps every 2 s fault or recovery |
 
-PC HMI: [`../electrical/hmi-tower/`](../electrical/hmi-tower/) (recipe entry, tower drawing, tray map, counters, diagnostics). Weintek touch panel: [`../electrical/hmi-weintek/`](../electrical/hmi-weintek/) (same server, extra `PANEL` command).
+Weintek touch panel: [`../electrical/hmi-weintek/`](../electrical/hmi-weintek/) (same server, extra `PANEL` command).
 
 Without the I/O box and the HMI, `main` runs the job once and ends. `main2` starts a new job and `main3` clears everything; neither moves the robot.
 

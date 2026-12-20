@@ -10,13 +10,12 @@ Team A3's work for the Epson part of the W13 final exam: three robot programs fo
 | 1 | [`task1-pick-and-place`](task1-pick-and-place/) | Infeed stack → alignment fixture → tray slots |
 | 2 | [`task2-stacking`](task2-stacking/) | One interleaved stack of 10 blocks and 10 tokens (20 parts) on `Stack_Base` |
 | 3 | [`task3-tower-build-disassembly`](task3-tower-build-disassembly/) | The operator chooses up to four towers (TW1–TW4, at the corners of a square), their composition and height on the Weintek touch panel; the robot builds them and can take them apart again. Every step is saved in `Global Preserve` memory, so the job continues without repeating or skipping a part after STOP, E-stop or a power cut |
-| 3 (not selected) | [`task3-alternatives`](task3-alternatives/) | Earlier Task 3 designs kept as design history: sorting by type, vacuum-check with retry |
 
 ## Repository structure
 
 ```
 .
-├── README.md                        <- you are here (grading map, how to run)
+├── README.md                        <- you are here (overview, how to run)
 ├── task0-simulation/                <- TASK 0: simulator layout, simulator projects, video
 ├── task1-pick-and-place/
 │   └── PickPlace/                   <- TASK 1: RC+ 5 project (open PickPlace.sprj)
@@ -25,9 +24,8 @@ Team A3's work for the Epson part of the W13 final exam: three robot programs fo
 ├── task3-tower-build-disassembly/
 │   ├── TowerABCD/                   <- TASK 3 final: RC+ 5 project (open TowerABCD.sprj)
 │   └── Tower/                       <- TASK 3 first version (one tower)
-├── task3-alternatives/              <- Task 3 designs that were not selected
-├── mechanical/                      <- ME: printed STL files, CAD source, STEP, drawings
-├── electrical/                      <- EE: I/O map, wiring diagram, Weintek panel (hmi-weintek/), PC HMIs
+├── mechanical/                      <- ME: STL files of the printed parts
+├── electrical/                      <- EE: I/O map, wiring diagram, Weintek touch panel (hmi-weintek/)
 ├── docs/
 │   ├── workcell-setup.md            <- cell layout, nozzle TCP offset, taught points, robot I/O
 │   ├── simulation-plan.md           <- Task 0 plan: simulator, layout, shot list

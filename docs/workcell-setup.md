@@ -67,7 +67,7 @@ Re-taught in the lab on **2026-12-10** with **Tool 1** active (file timestamp 20
 | Cylinder X in / out | Input | 10 / 11 | IOLabels.dat (not used) |
 | Gripper open | Input | 12 | IOLabels.dat (not used with the nozzle) |
 | Lab I/O box: green START / red STOP / blue AUTO / white MANUAL / orange RESET | Input | 0 / 4 / 5 / 6 / 7 (pins 2, 6, 7, 8, 9) | Course remote-input numbers; **VERIFY** cable positions. Control Device = PC |
-| Air pressure switch (optional) | Input | 16 (pin 35) | Task 3B, not fitted yet |
-| I/O box buzzer (yellow wire) | Output | 9 (pin 30) | **PLACEHOLDER**, Task 3B |
+| Air pressure switch (optional) | Input | 16 (pin 35) | Task 3, optional, not fitted |
+| I/O box buzzer (yellow wire) | Output | 9 (pin 30) | not used: OUT 9 drives a cylinder in the lab cell |
 
 Complete Task 3 electrical design (I/O box, memory bits, wiring diagram, HMI): [`electrical/README.md`](../electrical/README.md).

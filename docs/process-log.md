@@ -45,7 +45,7 @@ The Task 1 tray location is assigned at the exam and may not be aligned with the
 The cell has no vacuum sensor, so a sensor-free Task 3 was added next to the sorting task (unchanged): [`task3-tower-build-disassembly/`](../task3-tower-build-disassembly/).
 - The operator types a tower recipe on the HMI (`B`/`T`, up to 6 parts). The robot stacks it on `Stack_Base` with the final Task 2 motion, then takes it apart in reverse, through the alignment fixtures into the tray, with the final Task 1 motion.
 - Status memory: job phase, tower height, infeed stock, tray pockets, recipe, step-in-transfer flag and the cycle / part counters are `Global Preserve` variables, committed after every part. After an E-stop or power cut the program names the one part to put back and continues without repeating or skipping a part. Counters survive RESET. A self-check rejects an impossible saved status (error 8008).
-- Same I/O box, buzzer, stack light and TCP/IP HMI layer as the sorting task; new HMI in [`electrical/hmi-tower/`](../electrical/hmi-tower/) with a tower drawing and a mock controller that rehearses a power cut.
+- Same I/O box, buzzer, stack light and TCP/IP HMI layer as the sorting task; new PC HMI (later replaced by the Weintek panel and removed from the repository) with a tower drawing and a mock controller that rehearses a power cut.
 - Verified: HMI against the mock (scripted test). Not yet compiled or run on the robot; it needs the lab `Points.pts` with `Stack_Base`.
 
 ## 2026-12-19: tower HMI on the Weintek touch panel
@@ -63,9 +63,10 @@ The lab touch panel (W05 slide 19) is a Weintek HMI, which cannot run the Python
 - **Verified in the lab:** COMM OK, RESET and SEND TOWERS accepted, tower status shown on the panel. Still to do: a complete build and disassembly on the robot, and a video.
 
 ## 2026-12-20: Repository organized for grading
-- Task 3 folders renamed: the selected tower task is `task3-tower-build-disassembly/`; the sorting and vacuum-check designs moved to `task3-alternatives/`.
+- Task 3 folders renamed: the selected tower task is `task3-tower-build-disassembly/`; the Task 3 designs that were not selected (sorting by type, vacuum check) and the PC HMIs were removed; the Weintek panel is the only HMI.
 - `task2-stacking/Stacking/Points.pts` now contains `Stack_Base` (P9, Local 4, taught in the lab on 2026-12-19), which the final Task 2 program needs.
 - The two parts printed for the cell were added to `mechanical/printed/`.
+- Wiring diagram renamed `electrical/wiring/task3_wiring.*` (no vacuum sensor on the cell, buzzer unused) and `electrical/README.md` rewritten for the tower task.
 
 ## Upcoming
 - **Tuesday 2026-12-22:** GitHub evaluation.

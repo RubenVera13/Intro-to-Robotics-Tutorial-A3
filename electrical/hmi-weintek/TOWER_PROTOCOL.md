@@ -1,6 +1,6 @@
 # Tower HMI protocol (controller port #201)
 
-Same transport as the sorting HMI ([`../hmi/PROTOCOL.md`](../hmi/PROTOCOL.md)): TCP, the **controller is the server** (`OpenNet #201 As Server` in task `HmiServer` of [`task3-tower-build-disassembly/Tower/Main.prg`](../../task3-tower-build-disassembly/Tower/Main.prg)), ASCII, one command per line terminated by CR LF, exactly one reply line per command, case-insensitive.
+Transport: TCP, the **controller is the server** (`OpenNet #201 As Server` in task `HmiServer` of [`task3-tower-build-disassembly/Tower/Main.prg`](../../task3-tower-build-disassembly/Tower/Main.prg)), ASCII, one command per line terminated by CR LF, exactly one reply line per command, case-insensitive.
 
 ## Commands
 
@@ -13,7 +13,7 @@ Same transport as the sorting HMI ([`../hmi/PROTOCOL.md`](../hmi/PROTOCOL.md)): 
 | `SEQ <recipe>` | New tower recipe, bottom part first, 1–6 characters `B`/`T`. Only in `IDLE` with `PHASE=EMPTY`. Stored in preserved memory | `OK SEQ <recipe>` or `ERR BUSY` / `ERR SEQ_LENGTH` / `ERR SEQ_CHAR` / `ERR SEQ_TOKENS` / `ERR SEQ_BLOCKS` |
 | `CLEARCOUNT` | Cycle and part counters to 0, only in `IDLE` | `OK CLEARCOUNT` or `ERR BUSY` |
 | `STATUS` | none | status line, see below |
-| `PANEL` | none | the same status as one fixed-width line of digits for the Weintek touch panel, see [`../hmi-weintek/PANEL_PROTOCOL.md`](../hmi-weintek/PANEL_PROTOCOL.md) |
+| `PANEL` | none | the same status as one fixed-width line of digits for the Weintek touch panel, see [`PANEL_PROTOCOL.md`](PANEL_PROTOCOL.md) |
 | anything else | none | `ERR UNKNOWN_COMMAND` |
 
 `ERR SEQ_TOKENS` / `ERR SEQ_BLOCKS`: the recipe needs more parts of that type than are left in the infeed or than there are free pockets in its tray column (3 each).

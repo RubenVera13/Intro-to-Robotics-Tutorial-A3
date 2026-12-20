@@ -2,7 +2,7 @@
 
 ![Screen layout](screen_layout.png)
 
-This folder moves the operator HMI of [`../hmi-tower/`](../hmi-tower/) (Python/Tkinter on a PC) onto the lab's **Weintek touch panel** (W05 Challenge, slide 19, "HMI: create the button on touch screen"). A Weintek panel cannot run Python, so the screen is rebuilt in **EasyBuilder Pro (EBPro)** and one macro does the communication.
+This folder holds the operator HMI of the first tower version on the lab's **Weintek touch panel** (W05 Challenge, slide 19, "HMI: create the button on touch screen"). A Weintek panel cannot run Python, so the screen is rebuilt in **EasyBuilder Pro (EBPro)** and one macro does the communication.
 
 | File | Purpose |
 |------|---------|
@@ -11,6 +11,8 @@ This folder moves the operator HMI of [`../hmi-tower/`](../hmi-tower/) (Python/T
 | [`PANEL_PROTOCOL.md`](PANEL_PROTOCOL.md) | The fixed-width `PANEL` status line the macro decodes |
 | [`screen_layout.png`](screen_layout.png) | Screen drawing (800 × 480) with the address of every object (`make_screen_layout.py` draws it) |
 | [`panel_emulator.py`](panel_emulator.py) | Python copy of the macro, to test the protocol and the decoding without a panel |
+| [`TOWER_PROTOCOL.md`](TOWER_PROTOCOL.md) | Text commands of the controller's HMI server on port #201 (`Tower/Main.prg`) |
+| [`tower_mock.py`](tower_mock.py) / [`tower_protocol.py`](tower_protocol.py) | Controller stand-in for testing the panel without the robot (power cut included) |
 
 ## 1. Chosen route and why
 
@@ -29,7 +31,7 @@ This folder moves the operator HMI of [`../hmi-tower/`](../hmi-tower/) (Python/T
    decode -> LW-300.. LB-200..                  MEM_REQ_* bits, Global Preserve status
 ```
 
-The controller accepts **one** client on port #201: the panel replaces the PC HMI (`tower_hmi.py`); do not run both at the same time. The I/O box buttons keep working in parallel.
+The controller accepts **one** client on port #201: do not connect a second client at the same time. The I/O box buttons keep working in parallel.
 
 ## 2. Controller side (RC+ 5.4.7)
 
@@ -102,7 +104,7 @@ Use the EBPro version that matches the lab panel (model on the label at the back
 
 **Protocol and decoding (any PC, no EBPro):**
 ```bash
-cd electrical/hmi-tower && python tower_mock.py --fresh --part-time 0.3    # terminal 1
+cd electrical/hmi-weintek && python tower_mock.py --fresh --part-time 0.3    # terminal 1
 cd electrical/hmi-weintek && python panel_emulator.py --demo                 # terminal 2
 ```
 The emulator presses SEND (custom recipe `TBBT`), AUTO and START exactly as the macro would, then prints the decoded panel addresses every 0.5 s until the job is `DONE`.
@@ -118,7 +120,7 @@ The emulator presses SEND (custom recipe `TBBT`), AUTO and START exactly as the 
 2. Controller set up as in section 2; run `main`.
 3. Panel: COMM OK turns green within a second; the status words follow the I/O box.
 4. Check every button once in MANUAL at Power Low (one part per START), then a full AUTO cycle.
-5. If COMM stays red: wrong IP/port on either side, port #201 Host not set to the panel IP, `USE_HMI` not defined, or the PC HMI is still connected (one client only).
+5. If COMM stays red: wrong IP/port on either side, port #201 Host not set to the panel IP, `USE_HMI` not defined, or another client is still connected (one client only).
 
 ## Verified / not verified
 - **Verified (2026-12-19)**: `PANEL` in `tower_mock.py` agrees with `STATUS` field by field over a whole AUTO job; `panel_emulator.py` (same byte logic as the macro) completed custom-recipe and preset jobs against the mock, including the tower lamps and tray pockets.

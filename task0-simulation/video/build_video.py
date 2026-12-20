@@ -100,7 +100,7 @@ def main():
             ("card", "task2-card.png", None, None),
             ("clip", "task2", "Task 2: interfolded stack, 10 blocks + 10 tokens", a.speed2),
             ("card", "task3-card.png", None, None),
-            ("clip", "task3", "Task 3: sorting by type, tray status kept in robot memory bits", a.speed3),
+            ("clip", "task3", "Task 3: tower build and disassembly, status kept in robot memory", a.speed3),
             ("card", "end-card.png", None, None)]
 
     tmp = tempfile.mkdtemp(prefix="task0_")

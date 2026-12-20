@@ -1,4 +1,4 @@
-"""Shared definitions of the Task 3C tower HMI protocol (see PROTOCOL.md).
+"""Shared definitions of the Task 3C tower HMI protocol (see TOWER_PROTOCOL.md).
 
 The robot controller (SPEL+ task HmiServer in
 task3-tower-build-disassembly/Tower/Main.prg, port #201) is the TCP server.

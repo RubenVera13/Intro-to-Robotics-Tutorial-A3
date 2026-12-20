@@ -63,22 +63,11 @@ The robot picks the top part first (level 2 = `T1_Token3`) and places it in tray
 | `T2_Token1` … `T2_Token10` | cylinder | Ø 20 × 6 | 468.69, −83.80 | 8.60 + 6 × (n − 1) |
 | `T2_Block1` … `T2_Block10` | box | 20 × 24 × 6 | 469.84, −109.23 | 8.61 + 6 × (n − 1) |
 
-The 2 × 3 tray (token column X 519.7, block column X 552.6, pitch Y −30) is used as in Task 3B. The stack is built in tray token slot 0 (`STACK_BASE = Tray_Token`, X 519.7, Y 67.2), 20 parts and 120 mm high. Run `main1` (reach check) once before `main`.
+The 2 × 3 tray (token column X 519.7, block column X 552.6, pitch Y −30) is used. The stack is built in tray token slot 0 (`STACK_BASE = Tray_Token`, X 519.7, Y 67.2), 20 parts and 120 mm high. Run `main1` (reach check) once before `main`.
 
-### Task 3 layout (Task 3B sorting by type, mixed feeder)
+### Task 3 layout
 
-| Object | Type | Size (mm) | Centre X, Y | Centre Z |
-|---|---|---|---|---|
-| `Tray` | box | 72.9 × 102.2 × 10 | 536.13, 38.27 | −4.73 |
-| `Infeed_WallY` | box | 30 × 4 × 41 | 469.84, −123.73 | 26.10 |
-| `T3_L0_Block` | box | 20 × 24 × 6 | 469.84, −109.23 | 8.61 |
-| `T3_L1_Token` | cylinder | Ø 20 × 6 | 469.84, −109.23 | 14.61 |
-| `T3_L2_Token` | cylinder | Ø 20 × 6 | 469.84, −109.23 | 20.61 |
-| `T3_L3_Block` | box | 20 × 24 × 6 | 469.84, −109.23 | 26.61 |
-| `T3_L4_Token` | cylinder | Ø 20 × 6 | 469.84, −109.23 | 32.61 |
-| `T3_L5_Block` | box | 20 × 24 × 6 | 469.84, −109.23 | 38.61 |
-
-The mixed stack follows `PART_SEQ = "BTTBTB"` (bottom first), the same string as in `SimTask3`. Do not place the token parts of Tasks 1 and 2 in this layout. The wall is on −Y instead of +X so that the optional vacuum corner probe (`PROBE_DX`/`PROBE_DY` ≈ +7/+9 mm, off by default since PR #7) would not hit it: it puts the 8 mm nozzle past the +X edge of the block. When the 3D-printed mixed feeder exists, replace these primitives with its STEP/STL file.
+Task 3 (tower build and disassembly, `TowerABCD`): simulation not yet recorded. It uses the same table, infeeds, fixtures and tray as Task 1, plus `Stack_Base` (Local 4) with the four tower positions at ±30 mm.
 
 ## 5. Making the parts follow the nozzle (SimSet)
 

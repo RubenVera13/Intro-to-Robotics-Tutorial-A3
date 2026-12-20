@@ -58,10 +58,9 @@ A virtual controller has no vacuum sensor or buttons, so `Wait Sw(...)` would bl
 |---|---|---|
 | Task 1, Task 2 | none | they only use `Wait VAC_SETTLE` |
 | Task 2 | run `main1` (reach check) first | confirms every stack layer is reachable in the model |
-| Task 3 `Custom` | uncomment `#define SIM_NO_SENSOR` | every pick counts as held |
-| Task 3B `Sorting` | uncomment `#define SIM_NO_SENSOR` **and** `#define ID_BY_SEQUENCE`, set `PART_SEQ` to match the parts placed in the model (for example `"BTTBTB"`), and keep `USE_IO_BOX` commented out | otherwise every probe reads TOKEN and the START button wait never ends |
+| Task 3 `TowerABCD` | keep `USE_IO_BOX` and `USE_MODBUS_HMI` commented out in the simulator copy | there are no buttons or panel on a virtual controller |
 
-Recommendation: film **Task 3B (sorting)** as the Task 3 layout, since it also shows the memory-based tray status the brief asks for ("use memory to save status"); the printed tray map in the Run window is a good caption shot.
+Task 3 layout: the tower task (`TowerABCD`), which also shows the memory-based status the brief asks for ("use memory to save status").
 
 ---
 
@@ -81,7 +80,7 @@ Then convert to MP4 (HandBrake or `ffmpeg -i in.avi -c:v libx264 -crf 23 out.mp4
 | 3 | 10 s | Robot Manager: Tool 1 and point list | "Nozzle TCP = Tool 1, points from Points.pts" |
 | 4 | 45 s | **Task 1** full cycle (real time; long stretches at 2×) | "Task 1: infeed → alignment fixture → tray" |
 | 5 | 60 s | **Task 2**: first 4 layers real time, rest at 4×, end on a close-up of the 20-part stack | "Task 2: interfolding, 10 tokens + 10 blocks" |
-| 6 | 50 s | **Task 3B**: mixed infeed, sorting, Run window with tray map | "Task 3: sorting by type, tray status in memory bits" |
+| 6 | 50 s | **Task 3**: towers built at the four corners, then disassembled | "Task 3: tower build and disassembly, status in robot memory" |
 | 7 | 10 s | Collision check on / no collisions, cycle times | "Cycle time T1 = …, T2 = …, T3 = …" |
 | 8 | 5 s | End card | GitHub repo URL |
 
