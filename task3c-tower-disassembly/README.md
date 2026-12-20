@@ -153,6 +153,7 @@ Project: [`TowerABCD/`](TowerABCD/) (open `TowerABCD.sprj`). Same cell, motion, 
 | Date | Test | Result |
 |------|------|--------|
 | 2026-12-20 | Panel emulator + controller mock, 34 scripted checks (recipes, limits, build, DISASM, AUTODIS, MANUAL, STOP, to-infeed, power cut and recovery) | passed |
-| | Build in RC+ 5.4.7 | _pending_ |
+| 2026-12-20 | Build in RC+ 5.4.7 (Rebuild against virtual controller Sim_T3) | passed, no errors |
+| 2026-12-20 | EBPro: macro `TowerABCD` + project `TowerPanelABCD.emtp` with screen 11 compiled | passed, 0 errors |
 | | Reach check `main1` (four corners) | _pending_ |
 | | Full job on the robot | _pending_ |
