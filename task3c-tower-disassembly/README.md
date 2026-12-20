@@ -160,6 +160,7 @@ Project: [`TowerABCD/`](TowerABCD/) (open `TowerABCD.sprj`). Same cell, motion, 
 | 2026-12-20 | v2: panel emulator + controller mock, 50 scripted checks (defaults, 20-part build and disassembly to the infeeds, selection, patterns, limits, CUSTOM, presets, SEQ, AUTODIS, MANUAL, tray mode, power cut) | passed |
 | 2026-12-20 | v2: Rebuild in RC+ 5.4.7 (Sim_T3) | passed, no errors |
 | 2026-12-20 | v2: EBPro macro and whole `TowerPanelABCD.emtp` compiled | passed, 0 errors, 0 warnings |
+| 2026-12-20 | v3 panel: tower status on the main screen, English operator messages, panel-side checks (emulator 59 checks; EBPro compile) | passed, 0 errors |
 | | Download to the MT8072iP | _pending (needs Rubén's OK)_ |
 | | Reach check `main1` (four positions) | _pending_ |
 | | Full job on the robot | _pending_ |

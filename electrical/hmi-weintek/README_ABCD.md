@@ -1,14 +1,14 @@
-# Weintek panel for the ABCD towers, v2 (second screen "TOWERS ABCD")
+# Weintek panel for the ABCD towers, v3 (second screen "TOWERS ABCD")
 
 Panel side of [`task3c-tower-disassembly/TowerABCD/`](../../task3c-tower-disassembly/TowerABCD/). The operator chooses which towers to build (**TW1..TW4**), the composition and height of each one, starts the build, sees the four towers grow on the screen, and disassembles them when wanted. Same route as the Tower panel ([`README.md`](README.md)): EBPro Free Protocol device `RC180`, one periodic macro, controller port #201. All screen texts are in English.
 
 | File | Purpose |
 |------|---------|
 | [`TowerPanelABCD.emtp`](TowerPanelABCD.emtp) / [`.exob`](TowerPanelABCD.exob) | EBPro V6.10.02.497 project and compiled download file (v2) |
-| [`tower_abcd_macro.txt`](tower_abcd_macro.txt) | Macro `TowerABCD` v2 (tower selection, composition, PANEL decoding) |
+| [`tower_abcd_macro.txt`](tower_abcd_macro.txt) | Macro `TowerABCD` v3 (tower selection, composition, panel-side checks, English messages, tower status, PANEL decoding) |
 | [`ABCD_PROTOCOL.md`](ABCD_PROTOCOL.md) | Commands `TOWERS`, `DISASM`, `AUTODIS` and the 65-character `PANEL` line (v2) |
 | [`abcd_mock.py`](abcd_mock.py) | Controller stand-in that runs the TowerABCD v2 job logic (power cut included) |
-| [`abcd_panel_emulator.py`](abcd_panel_emulator.py) | Python copy of the macro; `--selftest` runs 50 scripted checks against the mock |
+| [`abcd_panel_emulator.py`](abcd_panel_emulator.py) | Python copy of the macro; `--selftest` runs 59 scripted checks against the mock |
 | [`screen_abcd.png`](screen_abcd.png) | v1 planning drawing (top view); the as-built screen is described below |
 
 The Tower project and `TowerPanel.emtp` stay unchanged. The ABCD panel only talks to the TowerABCD program, so download the panel project that matches the program on the controller.
@@ -45,19 +45,53 @@ The height (1..5, numeric input LW-234..237) cuts the pattern. A tower that is O
 | ALT x3 | LB-109 | TW1..TW4 ON, ALT-T / ALT-B / ALT-T / ALT-B, 3 layers | 6 T + 6 B |
 | TW1+TW3 | LB-110 | TW1 and TW3 only, ALT-T, 5 layers | 6 T + 4 B |
 
+## Screen 10 (main screen): tower status and messages (v3)
+
+The main screen shows every tower in one row: a status lamp and a text with the recipe and the progress.
+
+| Status lamp LW-390..393 | Meaning |
+|---|---|
+| 0 NO TOWER | tower not in the job |
+| 1 TO BUILD | recipe sent, nothing placed yet |
+| 2 DISASSEMBLED | taken apart (parts back in the infeeds or the tray) |
+| 3 BUILT | all parts placed |
+| 4 DISASSEMBLING | being taken apart (part in transfer or partly removed) |
+| 5 BUILDING | being built (part in transfer or partly placed) |
+
+The tower text (LW-440 + 8c, 7 words shown) reads e.g. `TW1 TBTBT 3/5` (recipe, parts placed / parts) or `TW2 OFF`.
+
+**Operator messages** (LW-420, shown on screen 10 and screen 11; lamp LB-205 MESSAGE / ERROR on screen 10). SEND TOWERS and DISASSEMBLE always react, and the macro checks the request before it sends anything:
+
+| Situation | Message (nothing is sent) |
+|---|---|
+| no PANEL reply | `No connection to the controller` |
+| controller not IDLE | `Robot busy: wait until it is IDLE` |
+| towers standing (phase BUILT) | `Towers already built: DISASSEMBLE first` |
+| job stopped half way | `Towers in progress: START or RESET` |
+| job ended in the tray (DONE) | `Job done: press RESET for a new job` |
+| CUSTOM with another letter | `TW2: use only T and B` (t / b are accepted) |
+| CUSTOM longer than 5 | `TW1: max 5 parts per tower` |
+| tower ON with an empty recipe | `TW3 is ON but its recipe is empty` |
+| all towers OFF | `No tower selected` |
+| more tokens / blocks than left in the infeeds | `Not enough tokens: need 12, have 10` |
+| DISASSEMBLE when nothing is built | `Nothing to disassemble: build first` |
+
+Accepted commands give `Towers accepted: press START` or `Disassembling: TW4 first`. Controller refusals are translated (`Controller: not enough tokens`, ... for the tray mode limits), anything else shows the controller reply as it is. The raw reply stays in LW-400.
+
 ## Addresses
 
 | Address | Type | Meaning | Object on screen 11 |
 |---------|------|---------|--------|
 | LB-100..102 | bit | START / STOP / RESET | Set Bit |
 | LB-107..110 | bit | presets above | Set Bit, enabled by LB-201 |
-| LB-111 | bit | SEND TOWERS: `TOWERS <TW1>,<TW2>,<TW3>,<TW4>` | Set Bit, enabled by LB-201 |
-| LB-112 | bit | DISASSEMBLE (`DISASM`) | Set Bit, enabled by LB-202 |
+| LB-111 | bit | SEND TOWERS: `TOWERS <TW1>,<TW2>,<TW3>,<TW4>` | Set Bit, always enabled (macro checks) |
+| LB-112 | bit | DISASSEMBLE (`DISASM`) | Set Bit, confirmation, always enabled (macro checks) |
 | LB-113 / LB-114 | bit | AUTO-DIS ON / AUTO-DIS OFF (`AUTODIS 1/0`) | Set Bit |
 | LB-120..123 | bit | TW1..TW4 selected | Toggle switch "TWn OFF / TWn ON" |
 | LB-130..133 | bit | recipe field of TWn editable (selected, CUSTOM, towers may be changed) | written by the macro |
 | LB-200 / 201 / 202 | bit | comm OK / towers may be changed (IDLE + EMPTY) / may be disassembled (IDLE + BUILT) | enable bits |
 | LB-203 / 204 | bit | auto-disassemble on / disassembly goes to the infeeds | written by the macro |
+| LB-205 | bit | operator message is an error | Bit lamp MESSAGE / ERROR (screen 10) |
 | LW-210 / 213 / 216 / 219 | ASCII, 3 words | recipe of TW1..TW4 (composed by the macro unless CUSTOM) | ASCII input |
 | LW-230..233 | word | composition pattern of TW1..TW4 | Multi-state switch, 5 states |
 | LW-234..237 | word | height of TW1..TW4 (1..5) | Numeric input |
@@ -67,6 +101,10 @@ The height (1..5, numeric input LW-234..237) cuts the pattern. A tower that is O
 | LW-301..305, 316..321, 332..334, 341, 350..357, 360, 400 | word | status words as in [`README.md`](README.md) | top row lamps, message line |
 | LW-370..374, LW-376 | word | screen 10 tower = the active tower, LW-376 its index | Word lamps on screen 10 |
 | LW-380..383 | word | parts placed at TW1..TW4 | none (optional numeric) |
+| LW-390..393 | word | status of TW1..TW4 (table above) | Word lamp, 6 states (screen 10) |
+| LW-400..419 | ASCII | raw reply of the last command | none |
+| LW-420..439 | ASCII | operator message | ASCII display (screens 10 and 11) |
+| LW-440 + 8c | ASCII | tower text, e.g. `TW1 TBTBT 3/5` | ASCII display, 7 words (screen 10) |
 | LW-600..664 | word | raw PANEL digits (diagnostics) | none |
 
 Word-lamp states for the tower lamps: 0 nothing planned (`-`), 1 token planned, 2 block planned, 3 TOKEN OK, 4 BLOCK OK, 5 `>> MOVING`.
@@ -82,7 +120,7 @@ Screen 11 (`TOWERS_ABCD`, 800 × 480), columns TW1..TW4 at X = 10 / 140 / 270 / 
 - Right column: presets ALT x5, SOLID x5, ALT x3, TW1+TW3, then SEND TOWERS.
 - Bottom row: START, STOP, RESET, DISASSEMBLE, AUTO-DIS ON, AUTO-DIS OFF.
 
-Screen 10 keeps its status page and the single-tower SEQ field. Its function key is **TOWERS ABCD** → screen 11. The old v1 presets and the 6th tower lamp were removed (5 lamps LW-370..374 remain).
+Screen 10 (v3): top row and counters as before, error lamp LW-357, **TOWER STATUS** block on the right (status lamps LW-390..393 at X 512, 130 × 40, texts LW-440/448/456/464 at X 644, Y = 120 / 165 / 210 / 255), message line LW-420 with the MESSAGE / ERROR lamp LB-205, bottom buttons. Function key **TOWERS ABCD** → screen 11. The single-tower SEQ field, SEND SEQ and the screen-10 tower column were removed.
 
 *Project > Compile*: "Build succeeded", 0 errors, 0 warnings. Fonts: Bahnschrift makes the compile fail, so every label uses Arial (set it for **every state**).
 
@@ -97,6 +135,6 @@ python abcd_panel_emulator.py --demo                # terminal 2
 EBPro *Online simulation*: start `abcd_mock.py`, point device `RC180` temporarily at 127.0.0.1:2001, restore 192.168.50.3 before downloading.
 
 ## Verified / not verified
-- **Verified (2026-12-20, container)**: `abcd_panel_emulator.py --selftest` passes 50/50 against `abcd_mock.py`.
-- **Verified (2026-12-20, Rubén's PC)**: TowerABCD v2 *Rebuild* in RC+ 5.4.7 (virtual controller Sim_T3): no errors. Macro `TowerABCD` v2 and the whole `TowerPanelABCD.emtp` compiled in EBPro: 0 errors. The v1 project is kept on the Desktop as `TowerPanelABCD_v1.emtp`.
+- **Verified (2026-12-20, container)**: `abcd_panel_emulator.py --selftest` passes 59/59 against `abcd_mock.py` (v3 messages and tower status included).
+- **Verified (2026-12-20, Rubén's PC)**: TowerABCD v2 *Rebuild* in RC+ 5.4.7 (virtual controller Sim_T3): no errors. Macro `TowerABCD` v3 and the whole `TowerPanelABCD.emtp` compiled in EBPro: 0 errors, 0 warnings. Earlier versions are kept on the Desktop as `TowerPanelABCD_v1.emtp` and `TowerPanelABCD_v2.emtp`.
 - **Not verified**: download to the MT8072iP (the panel still holds `TowerPanel`), communication with the RC180 using the 65-character PANEL line, the job on the real robot.
