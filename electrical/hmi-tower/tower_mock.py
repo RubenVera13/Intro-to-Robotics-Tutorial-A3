@@ -1,7 +1,7 @@
 """Stand-in for the Epson controller running the Task 3C tower program.
 
 It listens like port #201 of the controller (HmiServer task in
-task3c-tower-disassembly/Tower/Main.prg) and reproduces the job logic:
+task3-tower-build-disassembly/Tower/Main.prg) and reproduces the job logic:
 recipe (SEQ), BUILD -> BUILT -> DISASM -> DONE, AUTO / MANUAL step mode,
 cycle STOP, RESET (new job / acknowledge), CLEARCOUNT, and the
 "Global Preserve" status memory, which is kept in mock_state.json so that

@@ -33,7 +33,7 @@ Options of the mock: `--feeder BTB-TT` (loading order, bottom first), `--fault-l
 ## 2. Use it with the controller
 1. **Network.** In the lab the controllers are reached over the lab Wi-Fi/Ethernet, as in the W6/W7 slides "Remote Connect: Ethernet": join the robot's network (for example *EPSON Robot 4*). The slides show Robot 4 at **192.168.50.3** (mask 255.255.255.0); check the address of your robot in RC+ under Setup > Controller > Configuration. That is the address to give `hmi_app.py`.
 2. **Port #201.** In RC+: Setup > System Configuration > Controller > TCP/IP, port **201**: *Host Name/IP* = the PC's address, *TCP/IP Port* = **2001**, *Terminator* = **CRLF**, *Protocol* = TCP. Apply and restart the controller if asked.
-3. **Program.** In `task3b-sorting-by-type/Sorting/Main.prg` uncomment `#define USE_HMI`, rebuild, and run `main`. The Run window prints `HMI: waiting for the PC on port #201`.
+3. **Program.** In `task3-alternatives/sorting-by-type/Sorting/Main.prg` uncomment `#define USE_HMI`, rebuild, and run `main`. The Run window prints `HMI: waiting for the PC on port #201`.
 4. **PC.** `python hmi_app.py --host <controller IP>`, then **Connect**. The Run window prints `HMI: PC connected` and the HMI shows `IDLE`.
 5. If the HMI shows **NO LINK**, the program is not running, the E-stop is active, port #201 is set up differently, or a firewall blocks the connection (test with `ping`, then with PuTTY Raw on port 2001 and the command `STATUS`).
 

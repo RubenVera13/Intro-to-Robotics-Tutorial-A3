@@ -1,6 +1,13 @@
-# Task 3 (variant C): Tower build and disassembly
+# Task 3 (selected): Tower build and disassembly
 
-Project: [`Tower/`](Tower/) (open `Tower.sprj` in RC+ 5). This is a sensor-free alternative to the sorting task in [`../task3b-sorting-by-type/`](../task3b-sorting-by-type/), which is unchanged.
+This is the team's customized Task 3. The folder holds two RC+ 5 projects:
+
+| Project | Status | What it does |
+|---------|--------|--------------|
+| [`TowerABCD/`](TowerABCD/) (open `TowerABCD.sprj`) | **Final exam version** | Up to four towers (TW1 to TW4) at the corners of a square around `Stack_Base`, chosen on the Weintek touch panel (which towers, composition, height up to 5 parts, 10 tokens + 10 blocks in total), built and optionally disassembled back to the infeeds. Panel link over Modbus TCP. See [Variant ABCD](#variant-abcd-towers-at-the-four-corners-of-a-perimeter-v2) below and [`../electrical/hmi-weintek/README_ABCD.md`](../electrical/hmi-weintek/README_ABCD.md). |
+| [`Tower/`](Tower/) (open `Tower.sprj`) | First version, compiled on the lab RC180 on 2026-12-19 | One tower on `Stack_Base` from a recipe of up to 6 parts, disassembled into the tray. The sections below describe it; TowerABCD keeps the same motion, status memory and operator controls. |
+
+Both projects carry the points taught in the lab (`Points.pts`, `Stack_Base` = P9 in Local 4). The sorting task that was planned first is kept for reference in [`../task3-alternatives/`](../task3-alternatives/).
 
 ## Concept
 The operator types a **tower recipe** on the PC HMI, for example `BTBTBT` (block, token, block, ... bottom part first). One START then:

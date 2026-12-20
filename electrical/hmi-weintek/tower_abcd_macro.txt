@@ -2,7 +2,7 @@
 // TowerABCD - Weintek EasyBuilder Pro macro for the Task 3C ABCD cell
 // (towers at the four corners of a perimeter)
 // Repo: electrical/hmi-weintek/  (protocol: ABCD_PROTOCOL.md)
-// Controller program: task3c-tower-disassembly/TowerABCD/Main.prg
+// Controller program: task3-tower-build-disassembly/TowerABCD/Main.prg
 //
 // Device  : Free Protocol, Ethernet, device name "RC180"
 //           IP = RC180 controller, port 2001 (= TCP/IP port #201)

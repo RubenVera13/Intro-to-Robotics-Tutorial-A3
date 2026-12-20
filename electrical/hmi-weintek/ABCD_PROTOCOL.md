@@ -1,6 +1,6 @@
 # TowerABCD HMI protocol, v2 (controller port #201)
 
-Server: task `HmiServer` in [`task3c-tower-disassembly/TowerABCD/Main.prg`](../../task3c-tower-disassembly/TowerABCD/Main.prg).
+Server: task `HmiServer` in [`task3-tower-build-disassembly/TowerABCD/Main.prg`](../../task3-tower-build-disassembly/TowerABCD/Main.prg).
 
 Transport is the same as in [`../hmi-tower/PROTOCOL.md`](../hmi-tower/PROTOCOL.md):
 - TCP; the controller is the server on port #201 (TCP 2001).

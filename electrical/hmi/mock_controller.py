@@ -1,7 +1,7 @@
 """Stand-in for the Epson controller, for testing the HMI without the robot.
 
 It listens like port #201 of the controller (HmiServer task in
-task3b-sorting-by-type/Sorting/Main.prg) and reproduces the cell logic:
+task3-alternatives/sorting-by-type/Sorting/Main.prg) and reproduces the cell logic:
 IDLE -> START -> one cycle over the feeder levels (top first) -> IDLE,
 MANUAL step mode, cycle STOP, RESET (clear tray / acknowledge fault),
 tray status kept between cycles, full-column error 8002.

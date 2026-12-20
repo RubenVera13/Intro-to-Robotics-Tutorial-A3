@@ -2,7 +2,7 @@
 
 ![HMI screenshot](hmi_screenshot.png)
 
-Operator GUI for [`task3c-tower-disassembly/Tower/`](../../task3c-tower-disassembly/). It uses the same connection, buttons and stack-light logic as the sorting HMI in [`../hmi/`](../hmi/), with a tower recipe and the job status instead of the tray sorting view.
+Operator GUI for [`task3-tower-build-disassembly/Tower/`](../../task3-tower-build-disassembly/). It uses the same connection, buttons and stack-light logic as the sorting HMI in [`../hmi/`](../hmi/), with a tower recipe and the job status instead of the tray sorting view.
 
 | File | Purpose |
 |------|---------|
@@ -30,7 +30,7 @@ python tower_hmi.py --host 127.0.0.1 --connect  # terminal 2
 Rehearse a power cut: `python tower_mock.py --power-cut-at 4` stops the mock during the 4th part. Start it again with `python tower_mock.py`: the HMI shows `RECOVER` and the layer that was interrupted, RESET confirms, START finishes the job without repeating or skipping a part. `--fresh` deletes the saved status.
 
 ## 2. Use it with the controller
-Same set-up as the sorting HMI ([`../hmi/README.md`](../hmi/README.md#2-use-it-with-the-controller)): join the robot network, configure port #201 (PC address, port 2001, CRLF, TCP), uncomment `#define USE_HMI` in `task3c-tower-disassembly/Tower/Main.prg`, rebuild, run `main`, then `python tower_hmi.py --host <controller IP>` and **Connect**.
+Same set-up as the sorting HMI ([`../hmi/README.md`](../hmi/README.md#2-use-it-with-the-controller)): join the robot network, configure port #201 (PC address, port 2001, CRLF, TCP), uncomment `#define USE_HMI` in `task3-tower-build-disassembly/Tower/Main.prg`, rebuild, run `main`, then `python tower_hmi.py --host <controller IP>` and **Connect**.
 
 ## Verified
 `tower_mock.py` with a scripted client: recipe validation (length, characters, too many tokens), AUTO build + disassembly with the tray map and counters updated, `SEQ` refused while a job is unfinished, MANUAL one part per START, STOP with the job kept, RESET (new job, counters kept), a simulated power cut during a part followed by `RECOVER`, RESET and completion with the correct counts, `CLEARCOUNT`. The GUI was rendered against the mock (screenshot above). The SPEL+ side has not run on a controller yet.

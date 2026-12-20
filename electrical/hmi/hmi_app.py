@@ -1,7 +1,7 @@
 """Task 3B operator HMI (PC side) for the Epson RC+ 5 sorting cell.
 
 Connects over TCP/IP to the HmiServer task of
-task3b-sorting-by-type/Sorting/Main.prg (controller port #201) and offers:
+task3-alternatives/sorting-by-type/Sorting/Main.prg (controller port #201) and offers:
 START / STOP / RESET buttons, AUTO / MANUAL mode, the declared feeder
 loading order (command SEQ), a stack-light mirror,
 the tray map (occupied / vacant pockets kept in robot memory), run counters,

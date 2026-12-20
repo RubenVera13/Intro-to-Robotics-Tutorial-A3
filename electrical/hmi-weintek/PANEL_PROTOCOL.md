@@ -1,6 +1,6 @@
 # `PANEL` command: fixed-width status for the Weintek panel
 
-`PANEL` is an extra command of the tower HMI server (port #201, task `HmiServer` in [`task3c-tower-disassembly/Tower/Main.prg`](../../task3c-tower-disassembly/Tower/Main.prg), function `HmiPanel`). It returns the same information as `STATUS` ([`../hmi-tower/PROTOCOL.md`](../hmi-tower/PROTOCOL.md)), but as **one line of exactly 42 characters**: a `P` followed by 41 digits, then CR LF. A Weintek macro can decode it by character position without any text parsing. All other commands (`START`, `STOP`, `RESET`, `AUTO`, `MANUAL`, `SEQ`, `CLEARCOUNT`, `STATUS`) are unchanged.
+`PANEL` is an extra command of the tower HMI server (port #201, task `HmiServer` in [`task3-tower-build-disassembly/Tower/Main.prg`](../../task3-tower-build-disassembly/Tower/Main.prg), function `HmiPanel`). It returns the same information as `STATUS` ([`../hmi-tower/PROTOCOL.md`](../hmi-tower/PROTOCOL.md)), but as **one line of exactly 42 characters**: a `P` followed by 41 digits, then CR LF. A Weintek macro can decode it by character position without any text parsing. All other commands (`START`, `STOP`, `RESET`, `AUTO`, `MANUAL`, `SEQ`, `CLEARCOUNT`, `STATUS`) are unchanged.
 
 ```
 P01406212211000011111100001000120000000002

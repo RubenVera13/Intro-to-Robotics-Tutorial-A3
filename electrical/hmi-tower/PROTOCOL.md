@@ -1,6 +1,6 @@
 # Tower HMI protocol (controller port #201)
 
-Same transport as the sorting HMI ([`../hmi/PROTOCOL.md`](../hmi/PROTOCOL.md)): TCP, the **controller is the server** (`OpenNet #201 As Server` in task `HmiServer` of [`task3c-tower-disassembly/Tower/Main.prg`](../../task3c-tower-disassembly/Tower/Main.prg)), ASCII, one command per line terminated by CR LF, exactly one reply line per command, case-insensitive.
+Same transport as the sorting HMI ([`../hmi/PROTOCOL.md`](../hmi/PROTOCOL.md)): TCP, the **controller is the server** (`OpenNet #201 As Server` in task `HmiServer` of [`task3-tower-build-disassembly/Tower/Main.prg`](../../task3-tower-build-disassembly/Tower/Main.prg)), ASCII, one command per line terminated by CR LF, exactly one reply line per command, case-insensitive.
 
 ## Commands
 

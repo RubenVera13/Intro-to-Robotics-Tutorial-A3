@@ -1,4 +1,4 @@
-"""Stand-in for the RC180 running task3c-tower-disassembly/TowerABCD/Main.prg.
+"""Stand-in for the RC180 running task3-tower-build-disassembly/TowerABCD/Main.prg.
 
 Listens like controller port #201 (task HmiServer) and reproduces the
 job logic function by function: TOWERS / SEQ recipes for corners A-D,
