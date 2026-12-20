@@ -2,7 +2,7 @@
 
 **Deliverable (10 points, part of Task 3):** I/O assignment, wiring diagram, operator buttons and HMI/GUI.
 
-The cell uses the **lab's existing I/O box** (five push buttons and a buzzer), which the team already used in earlier lab sessions; nothing new has to be built. The robot-side I/O table is also listed in [`../docs/workcell-setup.md`](../docs/workcell-setup.md#io-map). The SPEL+ code that reads the buttons and serves the HMI is in the Task 3B project, [`../task3b-sorting-by-type/Sorting/Main.prg`](../task3b-sorting-by-type/Sorting/Main.prg).
+The cell uses the **lab's existing I/O box** (five push buttons and a buzzer), which the team already used in earlier lab sessions; nothing new has to be built. The robot-side I/O table is also listed in [`../docs/workcell-setup.md`](../docs/workcell-setup.md#io-map). The SPEL+ code that reads the buttons and serves the HMI is in the Task 3B project, [`../task3-alternatives/sorting-by-type/Sorting/Main.prg`](../task3-alternatives/sorting-by-type/Sorting/Main.prg).
 
 | Folder | Contents |
 |--------|----------|
@@ -10,6 +10,25 @@ The cell uses the **lab's existing I/O box** (five push buttons and a buzzer), w
 | [`hmi/`](hmi/) | PC operator HMI over TCP/IP (`hmi_app.py`), controller stand-in for testing (`mock_controller.py`), [protocol](hmi/PROTOCOL.md) |
 
 **Sources:** W6/W7 lab slides (*I/O Box Introduce*, *Control: I/O Box (Remote Control) 1–5*, *I/O Bus*, *Remote Connect: Ethernet*) and W05 Challenge slide 19 (*Task 5. I/O, HMI, GUI*), in the project files.
+
+## 0. Final Task 3 (tower build and disassembly): what is used at the exam
+
+| Element | Final configuration | Details |
+|---------|--------------------|---------|
+| Program | [`task3-tower-build-disassembly/TowerABCD/Main.prg`](../task3-tower-build-disassembly/TowerABCD/Main.prg) | same I/O box inputs and `#define` switches as below |
+| Operator buttons | lab I/O box: START IN0, STOP IN4, AUTO IN5, MANUAL IN6, RESET IN7 | sections 1 and 3 |
+| Buzzer | off (`USE_BUZZER` commented): OUT 9 drives a cylinder on the lab cell | section 3 |
+| Touch HMI | Weintek MT8072iP at 192.168.50.2, EBPro project [`hmi-weintek/TowerPanelABCD.emtp`](hmi-weintek/TowerPanelABCD.emtp) (screen 10 main, screen 11 tower setup) | [`hmi-weintek/README_ABCD.md`](hmi-weintek/README_ABCD.md) |
+| HMI link | Modbus TCP: panel = EBPro MODBUS Server (port 502), RC180 (192.168.50.3) = client task `HmiModbus`, heartbeat watchdog on the panel | [`hmi-weintek/README_ABCD.md`](hmi-weintek/README_ABCD.md#communication-modbus-tcp-final-version-2026-12-20) |
+| PC HMI (optional, first tower version) | [`hmi-tower/`](hmi-tower/) | text protocol on port #201 |
+
+The rest of this page documents the I/O box, wiring and state machine, which were designed with the sorting alternative and are shared by the tower program.
+
+| HMI folder | For |
+|------------|-----|
+| [`hmi-weintek/`](hmi-weintek/) | Weintek touch panel: `TowerPanelABCD` (final) and `TowerPanel` (first tower version) |
+| [`hmi-tower/`](hmi-tower/) | PC HMI (Python/Tkinter) for the first tower version |
+| [`hmi/`](hmi/) | PC HMI for the sorting alternative |
 
 ## 1. The lab I/O box
 

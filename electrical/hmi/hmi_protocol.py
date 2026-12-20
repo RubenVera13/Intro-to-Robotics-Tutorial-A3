@@ -7,7 +7,7 @@ The PC sends one ASCII command per line and receives exactly one reply line.
 COMMANDS = ("START", "STOP", "RESET", "AUTO", "MANUAL", "SEQ", "STATUS")
 N_LEVELS = 6   # feeder levels, = N_LEVELS in Main.prg
 
-# User error numbers raised by task3b-sorting-by-type/Sorting/Main.prg
+# User error numbers raised by task3-alternatives/sorting-by-type/Sorting/Main.prg
 ERROR_TEXT = {
     0: "no error",
     8001: "part lost on the nozzle (vacuum dropped after alignment)",

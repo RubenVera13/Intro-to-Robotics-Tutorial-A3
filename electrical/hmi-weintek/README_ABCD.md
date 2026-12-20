@@ -1,11 +1,27 @@
 # Weintek panel for the ABCD towers, v3 (second screen "TOWERS_ABCD", opened with TOWER SETUP)
 
-Panel side of [`task3c-tower-disassembly/TowerABCD/`](../../task3c-tower-disassembly/TowerABCD/). The operator chooses which towers to build (**TW1..TW4**), the composition and height of each one, starts the build, sees the four towers grow on the screen, and disassembles them when wanted. Same route as the Tower panel ([`README.md`](README.md)): EBPro Free Protocol device `RC180`, one periodic macro, controller port #201. All screen texts are in English.
+Panel side of [`task3-tower-build-disassembly/TowerABCD/`](../../task3-tower-build-disassembly/TowerABCD/). The operator chooses which towers to build (**TW1..TW4**), the composition and height of each one, starts the build, sees the four towers grow on the screen, and disassembles them when wanted. All screen texts are in English.
+
+## Communication: Modbus TCP (final version, 2026-12-20)
+
+The first ABCD versions used the same route as the Tower panel ([`README.md`](README.md)): a text protocol on controller port #201 read by an EBPro Free Protocol macro. In the lab the 65-character `PANEL` reply made the panel drop and reopen the socket, so the final version uses **Modbus TCP** instead:
+
+| Item | Setting |
+|------|---------|
+| Panel (Weintek MT8072iP, 192.168.50.2) | EBPro device **MODBUS Server** (Ethernet), System Parameters > Model: port **502**, unit **1**. The panel is passive. |
+| Controller (RC180, 192.168.50.3) | Task `HmiModbus` in `TowerABCD/Main.prg` (`#define USE_MODBUS_HMI`) is the Modbus client on port #201, opened by `SetNet` to 192.168.50.2:502, one cycle every 0.1 s |
+| Address mapping | holding register 4x *n*+1 = `LW-n`, coil 0x *n*+1 = `LB-n` (same LB / LW addresses as in the tables below) |
+| Link supervision | the controller increments the heartbeat `LW-360` every cycle; the panel macro [`tower_abcd_watchdog_macro.txt`](tower_abcd_watchdog_macro.txt) (every 1 s) clears COMM `LB-200` after 3 s without change |
+| Fallback | comment `#define USE_MODBUS_HMI` to return to the text protocol (`HmiServer`, TCP 2001) and the macro [`tower_abcd_macro.txt`](tower_abcd_macro.txt) |
+
+Verified in the lab on 2026-12-20: COMM OK, RESET and SEND TOWERS accepted, tower status shown on the panel. The `.emtp` / `.exob` in this folder are the Modbus version.
+
 
 | File | Purpose |
 |------|---------|
-| [`TowerPanelABCD.emtp`](TowerPanelABCD.emtp) / [`.exob`](TowerPanelABCD.exob) | EBPro V6.10.02.497 project and compiled download file (v2) |
-| [`tower_abcd_macro.txt`](tower_abcd_macro.txt) | Macro `TowerABCD` v3 (tower selection, composition, panel-side checks, English messages, tower status, PANEL decoding) |
+| [`TowerPanelABCD.emtp`](TowerPanelABCD.emtp) / [`.exob`](TowerPanelABCD.exob) | EBPro V6.10.02.497 project and compiled download file (final Modbus version) |
+| [`tower_abcd_watchdog_macro.txt`](tower_abcd_watchdog_macro.txt) | Macro of the final Modbus version: link watchdog only |
+| [`tower_abcd_macro.txt`](tower_abcd_macro.txt) | Macro `TowerABCD` v3 of the text-protocol version (tower selection, composition, panel-side checks, English messages, tower status, PANEL decoding) |
 | [`ABCD_PROTOCOL.md`](ABCD_PROTOCOL.md) | Commands `TOWERS`, `DISASM`, `AUTODIS` and the 65-character `PANEL` line (v2) |
 | [`abcd_mock.py`](abcd_mock.py) | Controller stand-in that runs the TowerABCD v2 job logic (power cut included) |
 | [`abcd_panel_emulator.py`](abcd_panel_emulator.py) | Python copy of the macro; `--selftest` runs 59 scripted checks against the mock |

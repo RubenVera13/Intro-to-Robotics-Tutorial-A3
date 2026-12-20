@@ -5,7 +5,7 @@
 Sources: W6/W7 lab slides "I/O Box Introduce" (cable colours), "Remote
 Control" (input numbers) and "I/O Bus" (connector pin numbers).
 Edit IN_ROWS / OUT_ROWS when the wiring changes, so the drawing stays
-identical to the #define values in task3b-sorting-by-type/Sorting/Main.prg.
+identical to the #define values in task3-alternatives/sorting-by-type/Sorting/Main.prg.
 """
 
 import os

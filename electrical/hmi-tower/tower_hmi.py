@@ -1,7 +1,7 @@
 """Task 3C operator HMI (PC side) for the Epson RC+ 5 tower cell.
 
 Connects over TCP/IP to the HmiServer task of
-task3c-tower-disassembly/Tower/Main.prg (controller port #201) and offers:
+task3-tower-build-disassembly/Tower/Main.prg (controller port #201) and offers:
 START / STOP / RESET, AUTO / MANUAL, the tower recipe (command SEQ),
 a live drawing of the tower (planned and placed layers), the tray map,
 the job phase, infeed stock, the cycle and part counters kept in robot

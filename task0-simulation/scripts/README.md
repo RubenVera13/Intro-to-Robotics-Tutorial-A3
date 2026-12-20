@@ -6,7 +6,7 @@ Three complete RC+ projects, one per task, for the **RC+ Simulator only**. Each 
 |---|---|---|---|
 | [`SimTask1/`](SimTask1/) | `task1-pick-and-place/PickPlace` (lab version of 2026-12-10: tray slots along X, −30 / +30 mm) | `main` | Step captions, cycle timer, `SimAttach` / `SimDetach` hooks |
 | [`SimTask2/`](SimTask2/) | `task2-stacking/Stacking` (lab version of 2026-12-10, 10 + 10 parts) | `main1` (reach check), then `main` | Same additions |
-| [`SimTask3/`](SimTask3/) | `task3b-sorting-by-type/Sorting` (PR #7 version: I/O box, modes, recovery, HMI; identification by declared order) | `main` | `SIM_NO_SENSOR` on, `SCAN_TRAY` off, `SIM_RESET_TRAY` (clears the tray status, memory bits and preserved copy, at start so the run can be repeated), plus the same additions. `ID_BY_SEQUENCE` is already the default; `USE_IO_BOX` and `USE_HMI` stay off, so `main` runs one cycle at once |
+| [`SimTask3/`](SimTask3/) | `task3-alternatives/sorting-by-type/Sorting` (PR #7 version: I/O box, modes, recovery, HMI; identification by declared order) | `main` | `SIM_NO_SENSOR` on, `SCAN_TRAY` off, `SIM_RESET_TRAY` (clears the tray status, memory bits and preserved copy, at start so the run can be repeated), plus the same additions. `ID_BY_SEQUENCE` is already the default; `USE_IO_BOX` and `USE_HMI` stay off, so `main` runs one cycle at once |
 
 **Never copy these projects to the lab USB.** On the real robot the switches would ignore the vacuum sensor and the probe result.
 

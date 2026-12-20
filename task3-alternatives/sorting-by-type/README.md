@@ -28,16 +28,16 @@ The motion layer uses only values and sequences that ran on the robot in the fin
 Task 3 is not timed, so the slower Task 2 speeds are used. If the Task 3 tray sits in another orientation than in Task 1, re-teach `Tray_Token` / `Tray_Block` on slot 0 and change the four pitch constants.
 
 ### Identification: declared loading order (default)
-The operator declares the loading order, **bottom part first**, one character per level: `B` block, `T` token, `-` empty. The default is `#define PART_SEQ "BTTBTB"`; with the PC HMI the order can be changed before each cycle without rebuilding (command `SEQ`, field *Loading order* in [`../electrical/hmi/`](../electrical/hmi/)). The order in use is printed at the start of each cycle.
+The operator declares the loading order, **bottom part first**, one character per level: `B` block, `T` token, `-` empty. The default is `#define PART_SEQ "BTTBTB"`; with the PC HMI the order can be changed before each cycle without rebuilding (command `SEQ`, field *Loading order* in [`../electrical/hmi/`](../../electrical/hmi/)). The order in use is printed at the start of each cycle.
 
 The vacuum sensor still checks every pick: a level declared as a part but found empty is counted as empty (the "timeout → next level" idea from the W05 slides), and a part lost after alignment stops the cell with error 8001.
 
-**Why not a sensor-based identification?** Both parts are 6 mm thick, so height cannot separate them. A vacuum "corner probe" (touch down just inside a block corner: a block seals the cup, a round token does not) was the first design and is still in the code. With the official part drawings it cannot work: the token is Ø20 mm and the block 20 × 24 mm with **R4 corners and a 1 mm top chamfer**, so the token lies inside the block outline and there is no point that a block always covers and a token never does. The worst-case analysis in [`../mechanical/drawings/probe_check.txt`](../mechanical/) gives negative margins for one and for two opposite probe points with any nozzle cup of Ø2 mm or more. `ID_BY_SEQUENCE` is therefore the default.
+**Why not a sensor-based identification?** Both parts are 6 mm thick, so height cannot separate them. A vacuum "corner probe" (touch down just inside a block corner: a block seals the cup, a round token does not) was the first design and is still in the code. With the official part drawings it cannot work: the token is Ø20 mm and the block 20 × 24 mm with **R4 corners and a 1 mm top chamfer**, so the token lies inside the block outline and there is no point that a block always covers and a token never does. The worst-case analysis in [`../mechanical/drawings/probe_check.txt`](../../mechanical/) gives negative margins for one and for two opposite probe points with any nozzle cup of Ø2 mm or more. `ID_BY_SEQUENCE` is therefore the default.
 
 ### Optional: vacuum corner probe
 Comment out `#define ID_BY_SEQUENCE` to use the probe instead, only if the parts in use differ more than the official ones (for example a clearly smaller token). Before the pick the nozzle touches down at (`PROBE_DX`, `PROBE_DY`) from the feeder centre with the vacuum on: vacuum → block, no vacuum → token or empty level. With `PROBE_TWO_CORNERS` the opposite corner is probed too, and the part counts as a block only if both seal. Check the geometry first with `mechanical/cad/probe_check.py` and the measured token, block and cup sizes. `PROBE_DX`/`PROBE_DY` are in WORLD coordinates; take them from the robot by jogging.
 
-**Feeder requirements.** Both part types must fit the same feeder, and the blocks must lie with a consistent orientation. The 3D-printed mixed feeder in [`../mechanical/`](../mechanical/) does both.
+**Feeder requirements.** Both part types must fit the same feeder, and the blocks must lie with a consistent orientation. The 3D-printed mixed feeder in [`../mechanical/`](../../mechanical/) does both.
 
 ### Tray status in robot memory
 The occupied / vacant state of the six tray pockets is kept in memory bits (`MemOn`/`MemSw`, I/O Monitor → Memory). Each part goes to the first vacant pocket of its column, and the bits stay set between runs.
@@ -46,13 +46,13 @@ The occupied / vacant state of the six tray pockets is kept in memory bits (`Mem
 - A tray map such as `Token: [X][ ][ ]   Block: [X][X][ ]` is printed at start and end.
 
 ### Operator controls, HMI and recovery (Task 3 electrical)
-The full I/O map, wiring diagram, state machine and PC HMI are in [`../electrical/`](../electrical/README.md). In short:
+The full I/O map, wiring diagram, state machine and PC HMI are in [`../electrical/`](../../electrical/README.md). In short:
 - **Lab I/O box** (`USE_IO_BOX`), the five-button box from the W6/W7 lab: green START (IN 0), red STOP (IN 4), blue AUTO (IN 5), white MANUAL (IN 6), orange RESET (IN 7), buzzer (`USE_BUZZER`, OUT 9 placeholder). Control Device must be **PC**, not Remote I/O. A parallel task (`IoTask`) latches the presses into memory request bits, so a short press is never missed while the robot moves.
 - **AUTO** runs the whole feeder per START. **MANUAL** is step mode at Power Low: one feeder level per START.
 - **STOP** ends the cycle after the current part; the tray bits are kept, so the next START continues in the vacant pockets.
 - **RESET** clears the tray status when idle, or acknowledges a fault.
 - **Buzzer:** 1 beep AUTO / cycle end, 2 beeps MANUAL, 3 beeps every 2 s fault. An external stack light is optional (`USE_LAMPS`).
-- **PC HMI** over TCP/IP (`USE_HMI`): same buttons, tray map, counters and diagnostics ([`../electrical/hmi/`](../electrical/hmi/)).
+- **PC HMI** over TCP/IP (`USE_HMI`): same buttons, tray map, counters and diagnostics ([`../electrical/hmi/`](../../electrical/hmi/)).
 - **Unexpected events:** air pressure switch (`USE_AIR_SWITCH`, error 8003), self-check of the vacuum sensor before each cycle (error 8004), and a fault state that waits for RESET instead of ending the program. The tray status is mirrored in `Global Preserve` variables, so it survives a power cut; after a power cut or E-stop during a cycle the next start reports the interrupted feeder level.
 
 Without the I/O box and the HMI (all switches commented out), `main` runs one cycle at once and stops on an error, exactly as before.
@@ -88,11 +88,11 @@ any error → FAULT (vacuum off, 3 beeps every 2 s) → RESET → IDLE
 | Fixture: detect the block (20 × 24) | Separate block fixture `Align_Block`; part type from the declared order (a vacuum probe cannot separate the official parts, see above) |
 | Tray: keep status in robot memory (occupied / vacancy) | Memory bits `MEM_TOKEN`, `MEM_BLOCK`; `FreeSlot`, `ScanTray` |
 | Explore cells status with the pressure gauge (feeder, tray) | Pick check per feeder level (empty levels), `ScanTray` (tray) |
-| I/O, HMI, GUI | Lab I/O box START / STOP / RESET / AUTO / MANUAL + buzzer, PC HMI over TCP/IP: [`../electrical/`](../electrical/README.md) |
+| I/O, HMI, GUI | Lab I/O box START / STOP / RESET / AUTO / MANUAL + buzzer, PC HMI over TCP/IP: [`../electrical/`](../../electrical/README.md) |
 | Option: auto / manual | AUTO = full feeder per START; MANUAL = step mode at Power Low |
 | Option: response to unexpected issues (power cut, pneumatic loss, E-stop) | Pick retry; errors 8001 part lost, 8002 tray full, 8003 air lost; fault state with RESET; tray status in `Global Preserve` survives a power cut; interrupted cycle reported at restart |
 | Option: reset function, self-diagnosis | RESET clears the tray status or acknowledges a fault; sensor self-check (8004), buzzer test, tray scan, tray map and run report |
-| Mechanical element (3D-printed parts) | Mixed feeder, alignment fixture and tray in [`../mechanical/`](../mechanical/) |
+| Mechanical element (3D-printed parts) | Mixed feeder, alignment fixture and tray in [`../mechanical/`](../../mechanical/) |
 
 ## Parameters to measure in the lab
 | Parameter | Current value | How to obtain it |
@@ -104,7 +104,7 @@ any error → FAULT (vacuum off, 3 beeps every 2 s) → RESET → IDLE
 | `PROBE_DX`, `PROBE_DY`, `PROBE_DZ`, `PROBE_TIMEOUT` | 7.1, 9.1, 0.0 mm, 0.6 s | Only for the optional corner probe |
 | Mixed feeder point | `Infeed_Block` | Bottom part of the mixed stack. For another feeder, teach `Infeed_Mixed` and change `#define INFEED_MIXED` |
 | `N_LEVELS` | 6 | Height of the mixed feeder in parts |
-| `BTN_START`, `BTN_STOP`, `BTN_AUTO`, `BTN_MANUAL`, `BTN_RESET` | 0, 4, 5, 6, 7 (course remote-input numbers) | Confirm in the I/O Monitor while pressing green, red, blue, white, orange ([`../electrical/`](../electrical/README.md#8-commissioning-in-the-lab)) |
+| `BTN_START`, `BTN_STOP`, `BTN_AUTO`, `BTN_MANUAL`, `BTN_RESET` | 0, 4, 5, 6, 7 (course remote-input numbers) | Confirm in the I/O Monitor while pressing green, red, blue, white, orange ([`../electrical/`](../../electrical/README.md#8-commissioning-in-the-lab)) |
 | `BUZZER_OUT` | **PLACEHOLDER** 9 | `On 9` in the Command window; find the output of the yellow wire |
 | `AIR_OK_IN` | 16 | Only if an air pressure switch is fitted |
 | `MEM_TOKEN`, `MEM_BLOCK` | 0, 8 | Any free memory bits |

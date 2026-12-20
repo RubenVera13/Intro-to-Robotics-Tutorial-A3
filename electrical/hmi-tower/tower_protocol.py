@@ -1,7 +1,7 @@
 """Shared definitions of the Task 3C tower HMI protocol (see PROTOCOL.md).
 
 The robot controller (SPEL+ task HmiServer in
-task3c-tower-disassembly/Tower/Main.prg, port #201) is the TCP server.
+task3-tower-build-disassembly/Tower/Main.prg, port #201) is the TCP server.
 The PC sends one ASCII command per line and receives exactly one reply line.
 """
 
@@ -11,7 +11,7 @@ N_TOKENS = 3        # = N_TOKENS in Main.prg
 N_BLOCKS = 3        # = N_BLOCKS in Main.prg
 TRAY_SLOTS = 3
 
-# User error numbers raised by task3c-tower-disassembly/Tower/Main.prg
+# User error numbers raised by task3-tower-build-disassembly/Tower/Main.prg
 ERROR_TEXT = {
     0: "no error",
     8002: "tray column full (part left on the tower)",

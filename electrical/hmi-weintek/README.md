@@ -33,7 +33,7 @@ The controller accepts **one** client on port #201: the panel replaces the PC HM
 
 ## 2. Controller side (RC+ 5.4.7)
 
-1. Use the `Tower` project from [`task3c-tower-disassembly/Tower/`](../../task3c-tower-disassembly/Tower/) (this branch: `Main.prg` includes `HmiPanel`).
+1. Use the `Tower` project from [`task3-tower-build-disassembly/Tower/`](../../task3-tower-build-disassembly/Tower/) (this branch: `Main.prg` includes `HmiPanel`).
 2. In `Main.prg`, uncomment `#define USE_HMI` (and keep `USE_IO_BOX` as in the lab).
 3. *Setup > System Configuration > Controller > TCP/IP*, port **#201**: Host = **panel IP address**, Port = **2001**, Terminator = **CRLF**, Protocol = TCP. *Apply*, let the controller restart.
 4. Build, run `main`. The Run window prints `HMI: waiting for the PC on port #201`, then `HMI: PC connected` when the panel connects.

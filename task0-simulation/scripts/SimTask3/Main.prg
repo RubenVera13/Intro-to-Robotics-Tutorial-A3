@@ -189,7 +189,7 @@
 #define ALIGN_Z 20
 
 ' ---- Simulation switches (Task 0 video). THIS COPY IS FOR THE RC+ SIMULATOR.
-' The lab program is in task3b-sorting-by-type/Sorting; do not copy this file to the lab USB.
+' The lab program is in task3-alternatives/sorting-by-type/Sorting; do not copy this file to the lab USB.
 ' Prints step captions and the cycle time in the Run window
 #define SIM_VIDEO
 ' Calls the SimSet lines in SimAttach / SimDetach so that the part objects

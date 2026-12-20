@@ -42,7 +42,7 @@ The Task 1 tray location is assigned at the exam and may not be aligned with the
 - Still to commit: the lab `Points.pts` containing `Stack_Base`.
 
 ## 2026-12-19: Task 3 alternative C, tower build and disassembly
-The cell has no vacuum sensor, so a sensor-free Task 3 was added next to the sorting task (unchanged): [`task3c-tower-disassembly/`](../task3c-tower-disassembly/).
+The cell has no vacuum sensor, so a sensor-free Task 3 was added next to the sorting task (unchanged): [`task3-tower-build-disassembly/`](../task3-tower-build-disassembly/).
 - The operator types a tower recipe on the HMI (`B`/`T`, up to 6 parts). The robot stacks it on `Stack_Base` with the final Task 2 motion, then takes it apart in reverse, through the alignment fixtures into the tray, with the final Task 1 motion.
 - Status memory: job phase, tower height, infeed stock, tray pockets, recipe, step-in-transfer flag and the cycle / part counters are `Global Preserve` variables, committed after every part. After an E-stop or power cut the program names the one part to put back and continues without repeating or skipping a part. Counters survive RESET. A self-check rejects an impossible saved status (error 8008).
 - Same I/O box, buzzer, stack light and TCP/IP HMI layer as the sorting task; new HMI in [`electrical/hmi-tower/`](../electrical/hmi-tower/) with a tower drawing and a mock controller that rehearses a power cut.
@@ -54,7 +54,20 @@ The lab touch panel (W05 slide 19) is a Weintek HMI, which cannot run the Python
 - Weintek's native Epson driver was not chosen: it relies on Remote Ethernet control, not confirmed for the RC180 / RC+ 5.4.7, and would change how the program is started.
 - Verified: `PANEL` agrees with `STATUS` in the mock over a full job; a Python copy of the macro ran complete jobs against the mock. Not yet compiled in RC+ or EBPro.
 
+## 2026-12-20: Task 3 final version TowerABCD, Weintek panel over Modbus TCP
+- **Task selected:** tower build and disassembly. New project [`TowerABCD/`](../task3-tower-build-disassembly/TowerABCD/): up to four towers TW1–TW4 at the corners of a 60 mm square around `Stack_Base` (Local 4), 5 parts per tower, 10 tokens + 10 blocks in total, optional disassembly back to the infeeds. The first version `Tower/` is kept unchanged.
+- **Panel:** EBPro project `TowerPanelABCD` on the Weintek MT8072iP (192.168.50.2): screen 10 shows the status of each tower, a job summary and English operator messages with an ERROR lamp; screen 11 selects the towers, their composition (ALT-T, ALT-B, ALL-T, ALL-B, CUSTOM) and height, with presets. Compiled with 0 errors and downloaded to the panel.
+- **Communication problem and fix:** with the text protocol the 65-character `PANEL` reply took longer than the 400 ms macro read, so the panel dropped and reopened the socket (RC+ log `ChkNet = -3`). Longer reads fixed the drops, but a late reply then shifted the command replies. The link was changed to **Modbus TCP**: the panel is an EBPro MODBUS Server (port 502), the RC180 task `HmiModbus` is the client and writes every status word; a panel macro only watches the heartbeat `LW-360`.
+- **SPEL+ findings:** in RC+ 5.4 `InStr` does not return 0 when the text is not found, so the recipe parser looped (errors 2371 / 2243); it now scans character by character. `Mid$` calls never read past the end of a string.
+- **Cell changes:** `USE_BUZZER` off because OUT 9 drives a cylinder on this cell; softer contact (infeed pick +0.5 mm, tower pick 0, release gap 3 mm). Infeeds and `Stack_Base` re-taught in Local 4 (`TowerABCD/Points.pts`).
+- **Verified in the lab:** COMM OK, RESET and SEND TOWERS accepted, tower status shown on the panel. Still to do: a complete build and disassembly on the robot, and a video.
+
+## 2026-12-20: Repository organized for grading
+- Task 3 folders renamed: the selected tower task is `task3-tower-build-disassembly/`; the sorting and vacuum-check designs moved to `task3-alternatives/`.
+- `task2-stacking/Stacking/Points.pts` now contains `Stack_Base` (P9, Local 4, taught in the lab on 2026-12-19), which the final Task 2 program needs.
+- The two parts printed for the cell were added to `mechanical/printed/`.
+
 ## Upcoming
-- **2026-12-15:** Task 1 and Task 2 evaluation (20 min shared, including alignment; the Task 1 tray location is assigned at the exam).
-- **W15:** Task 3 lab test and evaluation (sorting by type, I/O box, HMI), then the Task 3 simulation recording.
+- **Tuesday 2026-12-22:** GitHub evaluation.
+- **W15:** Task 3 evaluation (TowerABCD with the Weintek panel), then the Task 3 simulation recording for Task 0.
 - Add a dated entry above after each session, with the values changed and photos in `/media`.
