@@ -4,7 +4,7 @@ Listens like controller port #201 (task HmiServer) and reproduces the
 job logic function by function: TOWERS / SEQ recipes for corners A-D,
 BUILD (A -> D) -> BUILT (stop, or AUTODIS) -> DISASM (D -> A, top first)
 -> DONE (tray) or EMPTY (--to-infeed), AUTO / MANUAL, STOP, RESET,
-CLEARCOUNT, DISASM, AUTODIS, STATUS and the 67-character PANEL line.
+CLEARCOUNT, DISASM, AUTODIS, STATUS and the 65-character PANEL line (v2).
 The "Global Preserve" status is kept in a JSON file so that a power cut
 can be rehearsed:
 
@@ -21,15 +21,15 @@ import socket
 import threading
 import time
 
-N_TOKENS = N_BLOCKS = 3
+N_TOKENS = N_BLOCKS = 10
 TRAY_SLOTS = 3
 N_CORNERS = 4
-MAX_LAYERS = 6
-MAX_PARTS = 6
-DEFAULT = ["BT", "TB", "BT", "TB"]
+MAX_LAYERS = 5
+MAX_PARTS = 20
+DEFAULT = ["TBTBT", "BTBTB", "TBTBT", "BTBTB"]
 STATES = ("IDLE", "RUN", "STEP", "FAULT", "RECOVER")
 PHASES = ("EMPTY", "BUILD", "BUILT", "DISASM", "DONE")
-PANEL_LEN = 67
+PANEL_LEN = 65
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRESERVED = ("towers", "phase", "clay", "tok_left", "blk_left", "tray_t", "tray_b",
              "busy", "step_phase", "step_corner", "step_layer", "autodis",
@@ -44,7 +44,7 @@ def split_towers(s):
     return len(raw), f[:N_CORNERS]
 
 
-def check_fields(f, tok_left, blk_left, tok_free, blk_free):
+def check_fields(f, tok_left, blk_left, tok_free=None, blk_free=None):
     """CheckFields: 0 valid, 1 length, 2 character, 3 tokens, 4 blocks."""
     if any(len(x) > MAX_LAYERS for x in f):
         return 1
@@ -55,9 +55,9 @@ def check_fields(f, tok_left, blk_left, tok_free, blk_free):
         return 1
     nt = sum(x.count("T") for x in f)
     nb = sum(x.count("B") for x in f)
-    if nt > min(tok_left, tok_free):
+    if nt > tok_left or (tok_free is not None and nt > tok_free):
         return 3
-    if nb > min(blk_left, blk_free):
+    if nb > blk_left or (blk_free is not None and nb > blk_free):
         return 4
     return 0
 
@@ -202,8 +202,11 @@ class Cell:
         n, f = split_towers(s)
         if n != N_CORNERS:
             return "ERR TOWERS_FORMAT"
-        chk = check_fields(f, self.tok_left, self.blk_left,
-                           self.tray_t.count(0), self.tray_b.count(0))
+        if self.to_infeed:
+            chk = check_fields(f, self.tok_left, self.blk_left)
+        else:
+            chk = check_fields(f, self.tok_left, self.blk_left,
+                               self.tray_t.count(0), self.tray_b.count(0))
         if chk:
             return SEQ_ERR[chk]
         self.towers = f
@@ -224,8 +227,8 @@ class Cell:
     def panel(self):
         """HmiPanel."""
         s = "P" + num(STATES.index(self.state), 1) + num(int(self.auto), 1)
-        s += num(PHASES.index(self.phase), 1) + num(self.layers, 1)
-        s += num(sum(len(t) for t in self.towers), 1)
+        s += num(PHASES.index(self.phase), 1) + num(self.layers, 2)
+        s += num(sum(len(t) for t in self.towers), 2)
         for t in self.towers:
             codes = [2 if ch == "B" else 1 for ch in t] + [0] * (MAX_LAYERS - len(t))
             s += "".join(num(x, 1) for x in codes)
@@ -317,8 +320,9 @@ class Cell:
                 return
             self.self_check()
             if self.phase == "EMPTY":
-                if check_fields(self.towers, self.tok_left, self.blk_left,
-                                self.tray_t.count(0), self.tray_b.count(0)):
+                free = ((None, None) if self.to_infeed
+                        else (self.tray_t.count(0), self.tray_b.count(0)))
+                if check_fields(self.towers, self.tok_left, self.blk_left, *free):
                     raise Fault("8006")
                 self.phase = "BUILD"
                 self.save()
@@ -448,13 +452,14 @@ def main():
     ap.add_argument("--part-time", type=float, default=1.0, help="seconds per part")
     ap.add_argument("--power-cut-at", type=int, default=0,
                     help="kill the process in the middle of this part (1 = first)")
-    ap.add_argument("--to-infeed", action="store_true", help="as #define DISASM_TO_INFEED")
+    ap.add_argument("--to-tray", action="store_true",
+                    help="disassemble into the tray (#define DISASM_TO_INFEED off); default: to the infeeds")
     ap.add_argument("--state", default=os.path.join(HERE, "abcd_mock_state.json"))
     ap.add_argument("--fresh", action="store_true", help="delete the preserved status first")
     args = ap.parse_args()
     if args.fresh and os.path.exists(args.state):
         os.remove(args.state)
-    cell = Cell(args.state, args.part_time, args.power_cut_at, args.to_infeed)
+    cell = Cell(args.state, args.part_time, args.power_cut_at, not args.to_tray)
     threading.Thread(target=cell.run, daemon=True).start()
     try:
         serve(cell, args.host, args.port)
