@@ -407,7 +407,7 @@ if cmdno >= 0 then
 	ls = 0
 	tries = 0
 	while pst < 0 and tries < 2
-		INPORT2(tmp[0], "RC180", rlen, 2000)
+		INPORT2(tmp[0], "RC180", rlen, 400)
 		if rlen > 0 then
 			last = rlen - 1
 			for i = 0 to last
@@ -513,7 +513,7 @@ fe = -1
 ls = 0
 tries = 0
 while pst < 0 and tries < 2
-	INPORT2(tmp[0], "RC180", rlen, 1000)
+	INPORT2(tmp[0], "RC180", rlen, 400)
 	if rlen > 0 then
 		last = rlen - 1
 		for i = 0 to last
