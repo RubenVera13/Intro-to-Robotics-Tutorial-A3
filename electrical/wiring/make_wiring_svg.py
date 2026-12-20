@@ -1,11 +1,11 @@
-"""Generates task3b_wiring.svg: the lab I/O box on the RC180 standard I/O.
+"""Generates task3_wiring.svg: the lab I/O box on the RC180 standard I/O.
 
     python make_wiring_svg.py        (stdlib only)
 
 Sources: W6/W7 lab slides "I/O Box Introduce" (cable colours), "Remote
 Control" (input numbers) and "I/O Bus" (connector pin numbers).
 Edit IN_ROWS / OUT_ROWS when the wiring changes, so the drawing stays
-identical to the #define values in task3-alternatives/sorting-by-type/Sorting/Main.prg.
+identical to the #define values in task3-tower-build-disassembly/TowerABCD/Main.prg.
 """
 
 import os
@@ -23,13 +23,12 @@ IN_ROWS = [
     ("IN 5", 7, "AUTO  (blue button)", "blue", "NO", "BTN_AUTO", "#1565c0"),
     ("IN 6", 8, "MANUAL  (white button)", "white", "NO", "BTN_MANUAL", "#e0e0e0"),
     ("IN 7", 9, "RESET  (orange button)", "orange", "NO", "BTN_RESET", "#ef6c00"),
-    ("IN 13", 24, "Vacuum pressure sensor (existing cell wiring)", "-", "PNP", "VAC_IN", None),
     ("IN 16", 35, "Air pressure switch (optional, not on the box)", "-", "NO", "AIR_OK_IN", None),
 ]
 IN_COMMONS = [("IN COM 0-7", 1), ("IN COM 8-15", 18), ("IN COM 16-23", 34)]
 OUT_ROWS = [
     ("OUT 8", 29, "Vacuum solenoid valve (existing cell wiring)", "-", "SOL", "VAC_OUT", None),
-    ("OUT 9", 30, "Buzzer of the I/O box", "yellow", "BUZ", "BUZZER_OUT  (PLACEHOLDER)", None),
+    ("OUT 9", 30, "Buzzer of the I/O box (unused in Task 3)", "yellow", "BUZ", "BUZZER_OUT (USE_BUZZER off)", None),
 ]
 OUT_COMMONS = [("OUT COM 8-15", 33)]
 
@@ -103,7 +102,7 @@ out_y = [com_y[-1] + 100 + i * 72 for i in range(len(OUT_ROWS))]
 ocom_y = [out_y[-1] + 55]
 y_bot = ocom_y[-1]
 
-text(30, 38, "Task 3B: lab I/O box on the RC180 standard I/O connector", 20, weight="bold")
+text(30, 38, "Task 3: lab I/O box on the RC180 standard I/O connector", 20, weight="bold")
 text(30, 60, "Input numbers and pins from the W6/W7 lab slides (Remote Control inputs, I/O Bus table). "
      "Control Device must be \"PC\" so that the program, not the controller, reads the buttons.",
      12, color="#555")
@@ -199,7 +198,7 @@ height = ey + 110
 svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" '
        'font-family="Segoe UI, Arial, sans-serif">' % (W, height, W, height),
        '<rect width="100%" height="100%" fill="white"/>'] + out + ['</svg>']
-path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "task3b_wiring.svg")
+path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "task3_wiring.svg")
 with open(path, "w", encoding="utf-8") as fh:
     fh.write("\n".join(svg) + "\n")
 print("wrote", path)

@@ -15,8 +15,8 @@ Epson exam weighting (70 % of the final exam), from the W13 brief.
 | **Task 2** Stacking | 10 + 10 | Cycle time (ranked) and code: interleaved stack, 10 tokens + 10 blocks | [`task2-stacking/`](task2-stacking/) | final lab-tested code, [video](https://youtu.be/awt5ldn32R8) |
 | **Task 3** Customized function | 30 | Robot program with memory-based status (feeder, fixture, tray) | [`task3-tower-build-disassembly/`](task3-tower-build-disassembly/) (final project `TowerABCD/`) | compiled on the lab RC180 and linked to the touch panel (2026-12-20); full robot run pending |
 | ↳ Robot gripper | 10 | Vacuum nozzle, open-loop pick and place with lab-tuned timings, recovery after E-stop or power cut | [`task3-tower-build-disassembly/README.md`](task3-tower-build-disassembly/README.md), [`docs/workcell-setup.md`](docs/workcell-setup.md) | |
-| ↳ Mechanical (ME) | 10 | 3D-printed parts: STL as printed, CAD source, STEP, drawings | [`mechanical/`](mechanical/) ([printed parts](mechanical/README.md#printed-and-used-in-the-cell)) | |
-| ↳ Electrical (EE) | 10 | I/O map, wiring diagram, operator buttons, HMI/GUI | [`electrical/`](electrical/) ([final configuration](electrical/README.md#0-final-task-3-tower-build-and-disassembly-what-is-used-at-the-exam)), Weintek panel in [`electrical/hmi-weintek/`](electrical/hmi-weintek/README_ABCD.md) | panel and Modbus link tested in the lab |
+| ↳ Mechanical (ME) | 10 | 3D-printed parts: STL files as printed, previews | [`mechanical/`](mechanical/) ([printed parts](mechanical/README.md#printed-and-used-in-the-cell)) | |
+| ↳ Electrical (EE) | 10 | I/O map, wiring diagram, operator buttons, HMI/GUI | [`electrical/`](electrical/README.md), Weintek panel in [`electrical/hmi-weintek/`](electrical/hmi-weintek/README_ABCD.md) | panel and Modbus link tested in the lab |
 | **GitHub** | 20 | README, Task 0 layout, Task 1–3 code, ME files, EE files, process log | this README, [`docs/process-log.md`](docs/process-log.md) | |
 
 Cycle time is ranked across groups (1st 10, 2nd 8, 3rd 6, 4th–8th 4 points). Tasks 1 and 2 share 20 minutes including alignment; the Task 1 tray location is assigned at the exam, so only `Tray_Token` and `Tray_Block` are re-taught.
@@ -29,7 +29,6 @@ Cycle time is ranked across groups (1st 10, 2nd 8, 3rd 6, 4th–8th 4 points). T
 | 1 | [`task1-pick-and-place`](task1-pick-and-place/) | Infeed stack → alignment fixture → tray slots |
 | 2 | [`task2-stacking`](task2-stacking/) | One interleaved stack of 10 blocks and 10 tokens (20 parts) on `Stack_Base` |
 | 3 | [`task3-tower-build-disassembly`](task3-tower-build-disassembly/) | The operator chooses up to four towers (TW1–TW4, at the corners of a square), their composition and height on the Weintek touch panel; the robot builds them and can take them apart again. Every step is saved in `Global Preserve` memory, so the job continues without repeating or skipping a part after STOP, E-stop or a power cut |
-| 3 (not selected) | [`task3-alternatives`](task3-alternatives/) | Earlier Task 3 designs kept as design history: sorting by type, vacuum-check with retry |
 
 ## Repository structure
 
@@ -44,9 +43,8 @@ Cycle time is ranked across groups (1st 10, 2nd 8, 3rd 6, 4th–8th 4 points). T
 ├── task3-tower-build-disassembly/
 │   ├── TowerABCD/                   <- TASK 3 final: RC+ 5 project (open TowerABCD.sprj)
 │   └── Tower/                       <- TASK 3 first version (one tower)
-├── task3-alternatives/              <- Task 3 designs that were not selected
-├── mechanical/                      <- ME: printed STL files, CAD source, STEP, drawings
-├── electrical/                      <- EE: I/O map, wiring diagram, Weintek panel (hmi-weintek/), PC HMIs
+├── mechanical/                      <- ME: STL files of the printed parts
+├── electrical/                      <- EE: I/O map, wiring diagram, Weintek touch panel (hmi-weintek/)
 ├── docs/
 │   ├── workcell-setup.md            <- cell layout, nozzle TCP offset, taught points, robot I/O
 │   ├── simulation-plan.md           <- Task 0 plan: simulator, layout, shot list

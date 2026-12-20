@@ -11,7 +11,7 @@ Goal: one video of 3–4 minutes that shows the simulated layout and a full run 
 
 ## 1. Build and check the layouts (once)
 
-1. Open `SimTask1/SimTask1.sprj`, select the virtual controller, **Project > Rebuild**. Repeat for SimTask2 and SimTask3. Report any build error in the project thread.
+1. Open `SimTask1/SimTask1.sprj`, select the virtual controller, **Project > Rebuild**. Repeat for SimTask2. Report any build error in the project thread.
 2. Open the Simulator window. In RC+ 7 it is under **Tools > Simulator**; in RC+ 5.4 look for *Simulator* in the **Tools** or **View** menu or on the toolbar. Note the exact path here for the team: ____________
 3. Do the reference-point check from `layout-spec.md` §2, then place the fixed objects (§3) and the parts of the task (§4). Save the project after each layout.
 4. Run each task once (Task 2: `main1` first) and complete the checklist in `layout-spec.md` §6. Fix collisions before recording.
@@ -44,7 +44,7 @@ Record each item as a separate file and save it in **this folder** with the name
 | 1 | Empty cell: slow orbit of the full cell, then end on the top view; optionally open Robot Manager > Points / Tools for 5 s | Isometric → orbit 360° → top | 20–30 s | `layout` |
 | 2 | **Task 1**, function `main`, from start to "Task 1 cycle time" | Isometric; zoom to the feeder for the first pick and to the alignment fixture for the first alignment, then back out | full run, ~45–60 s | `task1` |
 | 3 | **Task 2**: `main1` once (not recorded), then reload the parts and record `main` until "Task 2 cycle time" | Side view at the height of the stack, so the stack grows on screen; end on a close-up of the 20-part stack | full run (sped up 2–4× in the edit) | `task2` |
-| 4 | **Task 3**, function `main`, until the sorting report | Isometric; zoom to the mixed feeder for the first pick; keep the Run window visible for the declared order, the tray map and the report | full run, ~60–90 s | `task3` |
+| 4 | **Task 3** (TowerABCD): to be added once the tower simulation project exists | Isometric; keep the Run window visible | full run | `task3` |
 
 Tips:
 - Restore the parts to their start positions before each take (the programs assume full feeders). If `SIM_OBJECTS` is on, reset the simulator objects (or reload the project) between takes.

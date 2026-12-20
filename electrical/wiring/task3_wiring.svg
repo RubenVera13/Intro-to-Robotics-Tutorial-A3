@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="1152" viewBox="0 0 1260 1152" font-family="Segoe UI, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="1080" viewBox="0 0 1260 1080" font-family="Segoe UI, Arial, sans-serif">
 <rect width="100%" height="100%" fill="white"/>
-<text x="30" y="38" font-size="20" text-anchor="start" font-weight="bold" fill="#222">Task 3B: lab I/O box on the RC180 standard I/O connector</text>
+<text x="30" y="38" font-size="20" text-anchor="start" font-weight="bold" fill="#222">Task 3: lab I/O box on the RC180 standard I/O connector</text>
 <text x="30" y="60" font-size="12" text-anchor="start" font-weight="normal" fill="#555">Input numbers and pins from the W6/W7 lab slides (Remote Control inputs, I/O Bus table). Control Device must be "PC" so that the program, not the controller, reads the buttons.</text>
 <rect x="220" y="128" width="490" height="376" rx="10" fill="#fbfbf6" stroke="#8d6e63" stroke-width="2" stroke-dasharray="8 4"/>
 <text x="230" y="146" font-size="12" text-anchor="start" font-weight="bold" fill="#6d4c41">Lab I/O box (5 buttons + buzzer); cable: brown V+, black V-</text>
@@ -12,11 +12,11 @@
 <line x1="150" y1="186" x2="250" y2="186" stroke="#c62828" stroke-width="3"/>
 <line x1="175" y1="170" x2="175" y2="200" stroke="#1565c0" stroke-width="3"/>
 <line x1="175" y1="200" x2="300" y2="200" stroke="#1565c0" stroke-width="3"/>
-<line x1="250" y1="186" x2="250" y2="917" stroke="#c62828" stroke-width="3"/>
-<line x1="300" y1="200" x2="300" y2="972" stroke="#1565c0" stroke-width="3"/>
-<text x="244" y="994" font-size="12" text-anchor="end" font-weight="bold" fill="#c62828">V+ (brown)</text>
-<text x="306" y="994" font-size="12" text-anchor="start" font-weight="bold" fill="#1565c0">V- (black)</text>
-<rect x="880" y="70" width="340" height="932" rx="8" fill="#f3f6fa" stroke="#222" stroke-width="2.5"/>
+<line x1="250" y1="186" x2="250" y2="845" stroke="#c62828" stroke-width="3"/>
+<line x1="300" y1="200" x2="300" y2="900" stroke="#1565c0" stroke-width="3"/>
+<text x="244" y="922" font-size="12" text-anchor="end" font-weight="bold" fill="#c62828">V+ (brown)</text>
+<text x="306" y="922" font-size="12" text-anchor="start" font-weight="bold" fill="#1565c0">V- (black)</text>
+<rect x="880" y="70" width="340" height="860" rx="8" fill="#f3f6fa" stroke="#222" stroke-width="2.5"/>
 <text x="1050" y="96" font-size="15" text-anchor="middle" font-weight="bold" fill="#222">Epson RC180 controller</text>
 <text x="1050" y="114" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">Standard I/O connector (50 pin)</text>
 <text x="896" y="142" font-size="11" text-anchor="start" font-weight="bold" fill="#555">signal</text>
@@ -103,78 +103,66 @@
 <text x="1135" y="483" font-size="13" text-anchor="start" font-weight="normal" fill="#222">9</text>
 <circle cx="250" cy="550" r="4" fill="#c62828"/>
 <line x1="250" y1="550" x2="395" y2="550" stroke="#c62828" stroke-width="2"/>
-<rect x="412" y="533" width="56" height="34" fill="#fff" stroke="#222" stroke-width="2"/>
-<text x="440" y="555" font-size="12" text-anchor="middle" font-weight="bold" fill="#222">PNP</text>
-<line x1="395" y1="550" x2="412" y2="550" stroke="#222" stroke-width="2"/>
-<line x1="468" y1="550" x2="485" y2="550" stroke="#222" stroke-width="2"/>
+<line x1="395" y1="550" x2="418" y2="550" stroke="#222" stroke-width="2"/>
+<line x1="462" y1="550" x2="485" y2="550" stroke="#222" stroke-width="2"/>
+<circle cx="418" cy="550" r="3" fill="white" stroke="#222" stroke-width="2"/>
+<circle cx="462" cy="550" r="3" fill="white" stroke="#222" stroke-width="2"/>
+<line x1="420" y1="548" x2="458" y2="534" stroke="#222" stroke-width="2"/>
+<line x1="439" y1="541" x2="439" y2="528" stroke="#222" stroke-width="2"/>
+<line x1="431" y1="528" x2="447" y2="528" stroke="#222" stroke-width="3"/>
 <line x1="485" y1="550" x2="873" y2="550" stroke="#222" stroke-width="2"/>
-<text x="500" y="542" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Vacuum pressure sensor (existing cell wiring)</text>
-<text x="500" y="568" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">VAC_IN</text>
+<text x="500" y="542" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Air pressure switch (optional, not on the box)</text>
+<text x="500" y="568" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">AIR_OK_IN</text>
 <rect x="873" y="543" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="896" y="555" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 13</text>
-<text x="1135" y="555" font-size="13" text-anchor="start" font-weight="normal" fill="#222">24</text>
-<circle cx="250" cy="622" r="4" fill="#c62828"/>
-<line x1="250" y1="622" x2="395" y2="622" stroke="#c62828" stroke-width="2"/>
-<line x1="395" y1="622" x2="418" y2="622" stroke="#222" stroke-width="2"/>
-<line x1="462" y1="622" x2="485" y2="622" stroke="#222" stroke-width="2"/>
-<circle cx="418" cy="622" r="3" fill="white" stroke="#222" stroke-width="2"/>
-<circle cx="462" cy="622" r="3" fill="white" stroke="#222" stroke-width="2"/>
-<line x1="420" y1="620" x2="458" y2="606" stroke="#222" stroke-width="2"/>
-<line x1="439" y1="613" x2="439" y2="600" stroke="#222" stroke-width="2"/>
-<line x1="431" y1="600" x2="447" y2="600" stroke="#222" stroke-width="3"/>
-<line x1="485" y1="622" x2="873" y2="622" stroke="#222" stroke-width="2"/>
-<text x="500" y="614" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Air pressure switch (optional, not on the box)</text>
-<text x="500" y="640" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">AIR_OK_IN</text>
-<rect x="873" y="615" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="896" y="627" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 16</text>
-<text x="1135" y="627" font-size="13" text-anchor="start" font-weight="normal" fill="#222">35</text>
-<rect x="873" y="670" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="896" y="682" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN COM 0-7</text>
-<text x="1135" y="682" font-size="13" text-anchor="start" font-weight="normal" fill="#222">1</text>
-<line x1="300" y1="677" x2="873" y2="677" stroke="#1565c0" stroke-width="2"/>
-<circle cx="300" cy="677" r="4" fill="#1565c0"/>
-<rect x="873" y="704" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="896" y="716" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN COM 8-15</text>
-<text x="1135" y="716" font-size="13" text-anchor="start" font-weight="normal" fill="#222">18</text>
-<line x1="300" y1="711" x2="873" y2="711" stroke="#1565c0" stroke-width="2"/>
-<circle cx="300" cy="711" r="4" fill="#1565c0"/>
-<rect x="873" y="738" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="896" y="750" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN COM 16-23</text>
-<text x="1135" y="750" font-size="13" text-anchor="start" font-weight="normal" fill="#222">34</text>
-<line x1="300" y1="745" x2="873" y2="745" stroke="#1565c0" stroke-width="2"/>
-<circle cx="300" cy="745" r="4" fill="#1565c0"/>
-<text x="330" y="803" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUTPUTS (sink type assumed: load from V+ to the output; check the controller label)</text>
+<text x="896" y="555" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN 16</text>
+<text x="1135" y="555" font-size="13" text-anchor="start" font-weight="normal" fill="#222">35</text>
+<rect x="873" y="598" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="610" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN COM 0-7</text>
+<text x="1135" y="610" font-size="13" text-anchor="start" font-weight="normal" fill="#222">1</text>
+<line x1="300" y1="605" x2="873" y2="605" stroke="#1565c0" stroke-width="2"/>
+<circle cx="300" cy="605" r="4" fill="#1565c0"/>
+<rect x="873" y="632" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="644" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN COM 8-15</text>
+<text x="1135" y="644" font-size="13" text-anchor="start" font-weight="normal" fill="#222">18</text>
+<line x1="300" y1="639" x2="873" y2="639" stroke="#1565c0" stroke-width="2"/>
+<circle cx="300" cy="639" r="4" fill="#1565c0"/>
+<rect x="873" y="666" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="678" font-size="13" text-anchor="start" font-weight="bold" fill="#222">IN COM 16-23</text>
+<text x="1135" y="678" font-size="13" text-anchor="start" font-weight="normal" fill="#222">34</text>
+<line x1="300" y1="673" x2="873" y2="673" stroke="#1565c0" stroke-width="2"/>
+<circle cx="300" cy="673" r="4" fill="#1565c0"/>
+<text x="330" y="731" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUTPUTS (sink type assumed: load from V+ to the output; check the controller label)</text>
+<circle cx="250" cy="773" r="4" fill="#c62828"/>
+<line x1="250" y1="773" x2="395" y2="773" stroke="#c62828" stroke-width="2"/>
+<rect x="420" y="760" width="40" height="26" fill="#fff" stroke="#222" stroke-width="2"/>
+<line x1="420" y1="786" x2="460" y2="760" stroke="#222" stroke-width="2"/>
+<line x1="395" y1="773" x2="420" y2="773" stroke="#222" stroke-width="2"/>
+<line x1="460" y1="773" x2="485" y2="773" stroke="#222" stroke-width="2"/>
+<line x1="485" y1="773" x2="873" y2="773" stroke="#222" stroke-width="2"/>
+<text x="500" y="765" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Vacuum solenoid valve (existing cell wiring)</text>
+<text x="500" y="791" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">VAC_OUT</text>
+<rect x="873" y="766" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="778" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUT 8</text>
+<text x="1135" y="778" font-size="13" text-anchor="start" font-weight="normal" fill="#222">29</text>
 <circle cx="250" cy="845" r="4" fill="#c62828"/>
 <line x1="250" y1="845" x2="395" y2="845" stroke="#c62828" stroke-width="2"/>
-<rect x="420" y="832" width="40" height="26" fill="#fff" stroke="#222" stroke-width="2"/>
-<line x1="420" y1="858" x2="460" y2="832" stroke="#222" stroke-width="2"/>
-<line x1="395" y1="845" x2="420" y2="845" stroke="#222" stroke-width="2"/>
-<line x1="460" y1="845" x2="485" y2="845" stroke="#222" stroke-width="2"/>
+<path d="M 425 851 a 15 15 0 0 1 30 0 z" fill="#fff" stroke="#222" stroke-width="2"/>
+<line x1="395" y1="845" x2="425" y2="845" stroke="#222" stroke-width="2"/>
+<line x1="455" y1="845" x2="485" y2="845" stroke="#222" stroke-width="2"/>
 <line x1="485" y1="845" x2="873" y2="845" stroke="#222" stroke-width="2"/>
-<text x="500" y="837" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Vacuum solenoid valve (existing cell wiring)</text>
-<text x="500" y="863" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">VAC_OUT</text>
+<text x="500" y="837" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Buzzer of the I/O box (unused in Task 3)</text>
+<text x="500" y="863" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">BUZZER_OUT (USE_BUZZER off)   (yellow wire)</text>
 <rect x="873" y="838" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="896" y="850" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUT 8</text>
-<text x="1135" y="850" font-size="13" text-anchor="start" font-weight="normal" fill="#222">29</text>
-<circle cx="250" cy="917" r="4" fill="#c62828"/>
-<line x1="250" y1="917" x2="395" y2="917" stroke="#c62828" stroke-width="2"/>
-<path d="M 425 923 a 15 15 0 0 1 30 0 z" fill="#fff" stroke="#222" stroke-width="2"/>
-<line x1="395" y1="917" x2="425" y2="917" stroke="#222" stroke-width="2"/>
-<line x1="455" y1="917" x2="485" y2="917" stroke="#222" stroke-width="2"/>
-<line x1="485" y1="917" x2="873" y2="917" stroke="#222" stroke-width="2"/>
-<text x="500" y="909" font-size="12" text-anchor="start" font-weight="normal" fill="#222">Buzzer of the I/O box</text>
-<text x="500" y="935" font-size="11" text-anchor="start" font-weight="normal" fill="#1b5e20">BUZZER_OUT  (PLACEHOLDER)   (yellow wire)</text>
-<rect x="873" y="910" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="896" y="922" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUT 9</text>
-<text x="1135" y="922" font-size="13" text-anchor="start" font-weight="normal" fill="#222">30</text>
-<rect x="873" y="965" width="14" height="14" fill="#fff" stroke="#222"/>
-<text x="896" y="977" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUT COM 8-15</text>
-<text x="1135" y="977" font-size="13" text-anchor="start" font-weight="normal" fill="#222">33</text>
-<line x1="300" y1="972" x2="873" y2="972" stroke="#1565c0" stroke-width="2"/>
-<circle cx="300" cy="972" r="4" fill="#1565c0"/>
-<rect x="30" y="1042" width="1190" height="92" rx="6" fill="#fff4f4" stroke="#c62828" stroke-width="2" stroke-dasharray="6 4"/>
-<text x="50" y="1066" font-size="14" text-anchor="start" font-weight="bold" fill="#c62828">EMERGENCY STOP is NOT on the I/O box and NOT on the standard I/O.</text>
-<text x="50" y="1087" font-size="12" text-anchor="start" font-weight="normal" fill="#333">Use the existing E-stop circuit (teach pendant / EMERGENCY connector). After an E-stop the tray status is restored from robot memory.</text>
-<text x="50" y="1105" font-size="12" text-anchor="start" font-weight="normal" fill="#333">Inputs 0-7 are also the Remote Control inputs (Start, SelProg1-4, Stop, Pause, Continue, Reset): with Control Device = Remote I/O the controller acts on them itself.</text>
-<text x="50" y="1123" font-size="12" text-anchor="start" font-weight="normal" fill="#333">Button polarity (signal wire = V+ when pressed), the box supply and the buzzer output bit: confirm in the I/O Monitor before the first run.</text>
+<text x="896" y="850" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUT 9</text>
+<text x="1135" y="850" font-size="13" text-anchor="start" font-weight="normal" fill="#222">30</text>
+<rect x="873" y="893" width="14" height="14" fill="#fff" stroke="#222"/>
+<text x="896" y="905" font-size="13" text-anchor="start" font-weight="bold" fill="#222">OUT COM 8-15</text>
+<text x="1135" y="905" font-size="13" text-anchor="start" font-weight="normal" fill="#222">33</text>
+<line x1="300" y1="900" x2="873" y2="900" stroke="#1565c0" stroke-width="2"/>
+<circle cx="300" cy="900" r="4" fill="#1565c0"/>
+<rect x="30" y="970" width="1190" height="92" rx="6" fill="#fff4f4" stroke="#c62828" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="50" y="994" font-size="14" text-anchor="start" font-weight="bold" fill="#c62828">EMERGENCY STOP is NOT on the I/O box and NOT on the standard I/O.</text>
+<text x="50" y="1015" font-size="12" text-anchor="start" font-weight="normal" fill="#333">Use the existing E-stop circuit (teach pendant / EMERGENCY connector). After an E-stop the tray status is restored from robot memory.</text>
+<text x="50" y="1033" font-size="12" text-anchor="start" font-weight="normal" fill="#333">Inputs 0-7 are also the Remote Control inputs (Start, SelProg1-4, Stop, Pause, Continue, Reset): with Control Device = Remote I/O the controller acts on them itself.</text>
+<text x="50" y="1051" font-size="12" text-anchor="start" font-weight="normal" fill="#333">Button polarity (signal wire = V+ when pressed), the box supply and the buzzer output bit: confirm in the I/O Monitor before the first run.</text>
 </svg>

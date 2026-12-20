@@ -4,7 +4,7 @@ It talks to tower_mock.py (or to the real controller) exactly like the
 Weintek macro: one pending command per cycle, then PANEL, decoded by
 character position into the same Local HMI addresses (printed as LW/LB).
 
-    python ../hmi-tower/tower_mock.py --fresh --part-time 0.3      # terminal 1
+    python tower_mock.py --fresh --part-time 0.3      # terminal 1
     python panel_emulator.py --demo                                 # terminal 2
 """
 import argparse

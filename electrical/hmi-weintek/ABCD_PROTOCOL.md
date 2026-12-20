@@ -2,7 +2,7 @@
 
 Server: task `HmiServer` in [`task3-tower-build-disassembly/TowerABCD/Main.prg`](../../task3-tower-build-disassembly/TowerABCD/Main.prg).
 
-Transport is the same as in [`../hmi-tower/PROTOCOL.md`](../hmi-tower/PROTOCOL.md):
+Transport (text-protocol version; the final version uses Modbus TCP, see [`README_ABCD.md`](README_ABCD.md)):
 - TCP; the controller is the server on port #201 (TCP 2001).
 - ASCII, one command per line ending in CR LF, exactly one reply line per command.
 - Commands are case-insensitive; one client at a time.
