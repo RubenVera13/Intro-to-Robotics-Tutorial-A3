@@ -1987,7 +1987,17 @@ Fend
 Function MbCycle As Integer
 	Integer i, c, j, k, r, cmd, pp, h, ln, lay, s, act, busy, sc, sl, eidx
 	Integer ntok, nblk, nsel, vok, merr, msgset, preset, st
-	Integer sel(3), pat(3), hgt(3), tlen(3), bad(3), ed(3), d(64), cl(3), stt(3), sm(3), tw(23)
+	Integer mSel(3)
+	Integer mPat(3)
+	Integer mHgt(3)
+	Integer mTlen(3)
+	Integer mBad(3)
+	Integer mEd(3)
+	Integer mD(64)
+	Integer mCl(3)
+	Integer mStt(3)
+	Integer mSm(3)
+	Integer mTw(23)
 	Long v
 	String rc$(3), tx$, msg$, t$, ch$, old$
 
@@ -2004,7 +2014,7 @@ Function MbCycle As Integer
 		If gMbBit(i) = 1 And cmd < 0 Then cmd = i
 	Next i
 	For c = 0 To 3
-		sel(c) = gMbBit(20 + c)
+		mSel(c) = gMbBit(20 + c)
 	Next c
 	If cmd >= 0 Then
 		gMbBit(0) = 0
@@ -2019,8 +2029,8 @@ Function MbCycle As Integer
 		Exit Function
 	EndIf
 	For c = 0 To 3
-		pat(c) = gMbReg(30 + c)
-		hgt(c) = gMbReg(34 + c)
+		mPat(c) = gMbReg(30 + c)
+		mHgt(c) = gMbReg(34 + c)
 		rc$(c) = MbRecipe$(10 + 3 * c)
 	Next c
 	tx$ = MbRecipe$(0)
@@ -2030,33 +2040,33 @@ Function MbCycle As Integer
 	If gMbReg(38) <> 4545 Then preset = 1
 	If preset = 1 Then
 		For c = 0 To 3
-			sel(c) = 1
-			hgt(c) = 5
+			mSel(c) = 1
+			mHgt(c) = 5
 		Next c
-		pat(0) = 0
-		pat(1) = 1
-		pat(2) = 0
-		pat(3) = 1
+		mPat(0) = 0
+		mPat(1) = 1
+		mPat(2) = 0
+		mPat(3) = 1
 		If cmd = 8 Then
-			pat(0) = 2
-			pat(1) = 3
-			pat(2) = 2
-			pat(3) = 3
+			mPat(0) = 2
+			mPat(1) = 3
+			mPat(2) = 2
+			mPat(3) = 3
 		ElseIf cmd = 9 Then
 			For c = 0 To 3
-				hgt(c) = 3
+				mHgt(c) = 3
 			Next c
 		ElseIf cmd = 10 Then
-			sel(1) = 0
-			sel(3) = 0
+			mSel(1) = 0
+			mSel(3) = 0
 		EndIf
 		For c = 0 To 3
-			gMbBit(c) = sel(c)
+			gMbBit(c) = mSel(c)
 		Next c
 		If MbWriteCoils(120, 4) = 0 Then Exit Function
 		For c = 0 To 3
-			gMbReg(c) = pat(c)
-			gMbReg(4 + c) = hgt(c)
+			gMbReg(c) = mPat(c)
+			gMbReg(4 + c) = mHgt(c)
 		Next c
 		gMbReg(8) = 4545
 		If MbWriteRegs(230, 9) = 0 Then Exit Function
@@ -2067,19 +2077,19 @@ Function MbCycle As Integer
 	ntok = 0
 	nblk = 0
 	For c = 0 To 3
-		h = hgt(c)
+		h = mHgt(c)
 		If h < 1 Then h = 1
 		If h > 5 Then h = 5
-		If pat(c) <> 4 Then
+		If mPat(c) <> 4 Then
 			old$ = rc$(c)
 			t$ = ""
-			If sel(c) = 1 Then
+			If mSel(c) = 1 Then
 				For i = 0 To h - 1
-					If pat(c) = 2 Then
+					If mPat(c) = 2 Then
 						t$ = t$ + "T"
-					ElseIf pat(c) = 3 Then
+					ElseIf mPat(c) = 3 Then
 						t$ = t$ + "B"
-					ElseIf (i Mod 2) = pat(c) Then
+					ElseIf (i Mod 2) = mPat(c) Then
 						t$ = t$ + "T"
 					Else
 						t$ = t$ + "B"
@@ -2092,26 +2102,26 @@ Function MbCycle As Integer
 				If MbWriteRegs(210 + 3 * c, 3) = 0 Then Exit Function
 			EndIf
 		EndIf
-		ed(c) = 0
-		If sel(c) = 1 And pat(c) = 4 And gState = ST_IDLE And gJobPhase = PH_EMPTY Then ed(c) = 1
-		tlen(c) = 0
-		bad(c) = 0
-		If sel(c) = 1 Then
-			tlen(c) = Len(rc$(c))
-			For i = 1 To tlen(c)
+		mEd(c) = 0
+		If mSel(c) = 1 And mPat(c) = 4 And gState = ST_IDLE And gJobPhase = PH_EMPTY Then mEd(c) = 1
+		mTlen(c) = 0
+		mBad(c) = 0
+		If mSel(c) = 1 Then
+			mTlen(c) = Len(rc$(c))
+			For i = 1 To mTlen(c)
 				ch$ = Mid$(rc$(c), i, 1)
 				If ch$ = "T" Then
 					ntok = ntok + 1
 				ElseIf ch$ = "B" Then
 					nblk = nblk + 1
 				Else
-					bad(c) = 1
+					mBad(c) = 1
 				EndIf
 			Next i
 		EndIf
 	Next c
 	For c = 0 To 3
-		gMbBit(c) = ed(c)
+		gMbBit(c) = mEd(c)
 	Next c
 	If MbWriteCoils(130, 4) = 0 Then Exit Function
 	gMbReg(0) = ntok
@@ -2155,16 +2165,16 @@ Function MbCycle As Integer
 		Else
 			nsel = 0
 			For c = 0 To 3
-				If sel(c) = 1 Then
+				If mSel(c) = 1 Then
 					nsel = nsel + 1
 					If vok = 1 Then
-						If bad(c) = 1 Then
+						If mBad(c) = 1 Then
 							vok = 0
 							msg$ = "TW" + LTrim$(Str$(c + 1)) + ": use only T and B"
-						ElseIf tlen(c) > 5 Then
+						ElseIf mTlen(c) > 5 Then
 							vok = 0
 							msg$ = "TW" + LTrim$(Str$(c + 1)) + ": max 5 parts per tower"
-						ElseIf tlen(c) = 0 Then
+						ElseIf mTlen(c) = 0 Then
 							vok = 0
 							msg$ = "TW" + LTrim$(Str$(c + 1)) + " is ON but its recipe is empty"
 						EndIf
@@ -2209,7 +2219,7 @@ Function MbCycle As Integer
 			t$ = "TOWERS "
 			For c = 0 To 3
 				If c > 0 Then t$ = t$ + ","
-				If sel(c) = 1 And rc$(c) <> "" Then
+				If mSel(c) = 1 And rc$(c) <> "" Then
 					t$ = t$ + rc$(c)
 				Else
 					t$ = t$ + "-"
@@ -2264,26 +2274,26 @@ Function MbCycle As Integer
 	' ---- 5. status: the PANEL line, decoded as the macro did
 	HmiPanel
 	For i = 1 To 64
-		d(i) = Asc(Mid$(gPanel$, i + 1, 1)) - 48
+		mD(i) = Asc(Mid$(gPanel$, i + 1, 1)) - 48
 	Next i
 	' LW-301..305
-	gMbReg(0) = d(1)
-	gMbReg(1) = d(2)
-	gMbReg(2) = d(3)
-	gMbReg(3) = d(4) * 10 + d(5)
-	gMbReg(4) = d(6) * 10 + d(7)
+	gMbReg(0) = mD(1)
+	gMbReg(1) = mD(2)
+	gMbReg(2) = mD(3)
+	gMbReg(3) = mD(4) * 10 + mD(5)
+	gMbReg(4) = mD(6) * 10 + mD(7)
 	If MbWriteRegs(301, 5) = 0 Then Exit Function
 	' LW-316..321 tray pockets
 	For i = 0 To 5
-		gMbReg(i) = d(36 + i)
+		gMbReg(i) = mD(36 + i)
 	Next i
 	If MbWriteRegs(316, 6) = 0 Then Exit Function
 	' LW-332..334 stop request, fault, busy
-	gMbReg(0) = d(52)
-	gMbReg(1) = d(53)
-	gMbReg(2) = d(54)
+	gMbReg(0) = mD(52)
+	gMbReg(1) = mD(53)
+	gMbReg(2) = mD(54)
 	If MbWriteRegs(332, 3) = 0 Then Exit Function
-	gMbReg(0) = d(62)
+	gMbReg(0) = mD(62)
 	If MbWriteRegs(341, 1) = 0 Then Exit Function
 	' LW-350..357: left T/B, cycles (32-bit), parts (32-bit), error, text index
 	gMbReg(0) = gTokLeft
@@ -2320,24 +2330,24 @@ Function MbCycle As Integer
 	If MbWriteRegs(360, 1) = 0 Then Exit Function
 
 	' towers: layers placed, status, summary, texts, lamps
-	busy = d(54)
-	sc = d(55)
-	sl = d(56)
+	busy = mD(54)
+	sc = mD(55)
+	sl = mD(56)
 	For i = 0 To 3
-		sm(i) = 0
+		mSm(i) = 0
 	Next i
 	For c = 0 To 3
-		cl(c) = d(28 + c)
+		mCl(c) = mD(28 + c)
 		ln = 0
 		For j = 0 To 4
-			If d(8 + c * 5 + j) <> 0 Then ln = ln + 1
+			If mD(8 + c * 5 + j) <> 0 Then ln = ln + 1
 		Next j
-		lay = cl(c)
+		lay = mCl(c)
 		s = 0
 		If ln > 0 Then
-			If d(3) = 0 Then
+			If mD(3) = 0 Then
 				s = 1
-			ElseIf d(3) = 1 Then
+			ElseIf mD(3) = 1 Then
 				If lay >= ln Then
 					s = 3
 				ElseIf lay > 0 Then
@@ -2346,9 +2356,9 @@ Function MbCycle As Integer
 					s = 1
 				EndIf
 				If busy = 1 And sc = c Then s = 5
-			ElseIf d(3) = 2 Then
+			ElseIf mD(3) = 2 Then
 				s = 3
-			ElseIf d(3) = 3 Then
+			ElseIf mD(3) = 3 Then
 				If lay = 0 Then
 					s = 2
 				ElseIf lay < ln Then
@@ -2360,22 +2370,22 @@ Function MbCycle As Integer
 			Else
 				s = 2
 			EndIf
-			sm(0) = sm(0) + 1
-			sm(3) = sm(3) + ln
+			mSm(0) = mSm(0) + 1
+			mSm(3) = mSm(3) + ln
 			pp = lay
 			If pp > ln Then pp = ln
 			If s = 2 Then pp = 0
-			sm(2) = sm(2) + pp
-			If s = 3 Then sm(1) = sm(1) + 1
+			mSm(2) = mSm(2) + pp
+			If s = 3 Then mSm(1) = mSm(1) + 1
 		EndIf
-		stt(c) = s
+		mStt(c) = s
 		' text "TW1 TBTBT 3/5" or "TW2 OFF" (16 characters = 8 words)
 		t$ = "TW" + LTrim$(Str$(c + 1)) + " "
 		If ln = 0 Then
 			t$ = t$ + "OFF"
 		Else
 			For j = 0 To ln - 1
-				If d(8 + c * 5 + j) = 1 Then
+				If mD(8 + c * 5 + j) = 1 Then
 					t$ = t$ + "T"
 				Else
 					t$ = t$ + "B"
@@ -2387,16 +2397,16 @@ Function MbCycle As Integer
 		' lamps of the tower: 0 none, 1 T planned, 2 B planned, 3 T, 4 B, 5 moving
 		For j = 0 To 5
 			k = c * 6 + j
-			tw(k) = 0
+			mTw(k) = 0
 			If j < 5 Then
-				r = d(8 + c * 5 + j)
+				r = mD(8 + c * 5 + j)
 				If r <> 0 Then
 					If j < lay Then
-						tw(k) = r + 2
+						mTw(k) = r + 2
 					Else
-						tw(k) = r
+						mTw(k) = r
 					EndIf
-					If busy = 1 And c = sc And j = sl Then tw(k) = 5
+					If busy = 1 And c = sc And j = sl Then mTw(k) = 5
 				EndIf
 			EndIf
 		Next j
@@ -2406,9 +2416,9 @@ Function MbCycle As Integer
 		gMbReg(i) = 0
 	Next i
 	For c = 0 To 3
-		gMbReg(c) = cl(c)
-		gMbReg(10 + c) = stt(c)
-		gMbReg(14 + c) = sm(c)
+		gMbReg(c) = mCl(c)
+		gMbReg(10 + c) = mStt(c)
+		gMbReg(14 + c) = mSm(c)
 	Next c
 	If MbWriteRegs(380, 4) = 0 Then Exit Function
 	For i = 0 To 7
@@ -2422,7 +2432,7 @@ Function MbCycle As Integer
 	If MbWriteRegs(440, 32) = 0 Then Exit Function
 	' LW-500..523 tower lamps
 	For i = 0 To 23
-		gMbReg(i) = tw(i)
+		gMbReg(i) = mTw(i)
 	Next i
 	If MbWriteRegs(500, 24) = 0 Then Exit Function
 	' LW-370..375 lamps of the active corner, LW-376 its index
@@ -2431,12 +2441,12 @@ Function MbCycle As Integer
 		act = sc
 	Else
 		For c = 0 To 3
-			If cl(c) > 0 Then act = c
+			If mCl(c) > 0 Then act = c
 		Next c
 	EndIf
 	If act > 3 Then act = 3
 	For j = 0 To 5
-		gMbReg(j) = tw(act * 6 + j)
+		gMbReg(j) = mTw(act * 6 + j)
 	Next j
 	gMbReg(6) = act
 	If MbWriteRegs(370, 7) = 0 Then Exit Function
@@ -2444,11 +2454,11 @@ Function MbCycle As Integer
 	' auto-disassemble, disassembly to the infeeds
 	gMbBit(0) = 1
 	gMbBit(1) = 0
-	If d(1) = 0 And d(3) = 0 Then gMbBit(1) = 1
+	If mD(1) = 0 And mD(3) = 0 Then gMbBit(1) = 1
 	gMbBit(2) = 0
-	If d(1) = 0 And d(3) = 2 Then gMbBit(2) = 1
-	gMbBit(3) = d(63)
-	gMbBit(4) = d(64)
+	If mD(1) = 0 And mD(3) = 2 Then gMbBit(2) = 1
+	gMbBit(3) = mD(63)
+	gMbBit(4) = mD(64)
 	If MbWriteCoils(200, 5) = 0 Then Exit Function
 	MbCycle = 1
 Fend
