@@ -384,6 +384,8 @@ if cmdno >= 0 then
 	end if
 
 	// send the line with CR LF; replies are read with ONE long INPORT2
+	// (1000 ms since 2026-12-20: the 65-character PANEL line can take
+	// longer than 400 ms on the RC180, an empty read makes EBPro reopen the socket)
 	// (400 ms), a second read only if part of a line arrived (lab
 	// 2026-12-19: never repeat an empty read, the socket kept dropping)
 	n = StringLength(tx[0])
@@ -397,7 +399,7 @@ if cmdno >= 0 then
 	nlf = -1
 	tries = 0
 	while nlf < 0 and tries < 2
-		INPORT2(tmp[0], "RC180", rlen, 400)
+		INPORT2(tmp[0], "RC180", rlen, 1000)
 		if rlen > 0 then
 			last = rlen - 1
 			for i = 0 to last
@@ -485,7 +487,7 @@ total = 0
 nlf = -1
 tries = 0
 while nlf < 0 and tries < 2
-	INPORT2(tmp[0], "RC180", rlen, 400)
+	INPORT2(tmp[0], "RC180", rlen, 1000)
 	if rlen > 0 then
 		last = rlen - 1
 		for i = 0 to last
