@@ -57,7 +57,7 @@
 #define TOKEN_H 6
 #define BLOCK_H 6
 ' Infeed pick depth below the nominal level (final Task 2: -0.5 mm)
-#define INFEED_PICK_DZ -0.5
+#define INFEED_PICK_DZ 0.5   ' was -0.5 (lab 2026-12-20: pressed too hard)
 
 ' ---- Perimeter ABCD around Stack_Base
 ' Stack_Base (P9, taught in Local 4 on 2026-12-19) is the CENTRE of the
@@ -89,9 +89,9 @@
 ' Linear speed of the final approach and of the tower pick (mm/s)
 #define STACK_SPEEDS 50
 ' Release this far above the computed tower top (mm, Task 2: 1.5)
-#define RELEASE_GAP 1.5
+#define RELEASE_GAP 3.0   ' was 1.5 (lab 2026-12-20: pressed too hard)
 ' Pick depth below the computed top of a tower part (mm, Task 1: -1)
-#define TOWER_PICK_DZ -1.0
+#define TOWER_PICK_DZ 0.0   ' was -1.0 (lab 2026-12-20: pressed too hard)
 ' Maximum layers of one tower, and of all towers together. All parts
 ' come from the infeeds (10 T + 10 B) and go back to the infeeds, so
 ' 4 towers x 5 layers = 20 parts is the limit. The token / block limit
