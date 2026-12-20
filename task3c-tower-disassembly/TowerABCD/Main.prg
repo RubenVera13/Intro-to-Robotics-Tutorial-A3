@@ -1491,7 +1491,8 @@ Fend
 
 ' TOWERS a,b,c,d (or SEQ x = x,,,): accepted only while idle with no tower.
 Function HmiSetTowers(s$ As String, isTowers As Boolean)
-	Integer chk, n
+	Integer chk, n, c
+	String r$
 	If gState <> ST_IDLE Or gJobPhase <> PH_EMPTY Then
 		Print #201, "ERR BUSY"
 		Exit Function
@@ -1511,14 +1512,26 @@ Function HmiSetTowers(s$ As String, isTowers As Boolean)
 	ElseIf chk = 4 Then
 		Print #201, "ERR SEQ_BLOCKS"
 	Else
+		' Reply FIRST (lab 2026-12-20): the Preserve writes, TravelZ and the
+		' console line took long enough that the panel read an empty reply
+		' and reopened the socket (ChkNet = -3 loop after SEND TOWERS).
+		r$ = ""
+		For c = 0 To N_CORNERS - 1
+			If c > 0 Then r$ = r$ + "/"
+			If gFld$(c) = "" Then
+				r$ = r$ + "-"
+			Else
+				r$ = r$ + gFld$(c)
+			EndIf
+		Next c
+		If isTowers Then
+			Print #201, "OK TOWERS ", r$
+		Else
+			Print #201, "OK SEQ ", r$
+		EndIf
 		SetTowers
 		UpdateTravelZ
 		Print "HMI: towers A/B/C/D set to ", gSeq$
-		If isTowers Then
-			Print #201, "OK TOWERS ", gSeq$
-		Else
-			Print #201, "OK SEQ ", gSeq$
-		EndIf
 	EndIf
 Fend
 
