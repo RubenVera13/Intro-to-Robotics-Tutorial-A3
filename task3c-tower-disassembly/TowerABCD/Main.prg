@@ -1394,8 +1394,9 @@ Fend
 ' Full description: electrical/hmi-weintek/ABCD_PROTOCOL.md
 Function HmiServer
 	String cmd$
-	Integer n
+	Integer n, nCmd
 	Boolean opened
+	Real dt
 
 	opened = False
 	OnErr GoTo NetErr
@@ -1404,22 +1405,32 @@ Reopen:
 		opened = False
 		CloseNet #201
 	EndIf
-	Wait 0.5
+	' 0.1 s (was 0.5): the panel reconnects at once; a long pause here
+	' made its first read after a reconnect fail again (lab 2026-12-20)
+	Wait 0.1
 	OpenNet #201 As Server
 	opened = True
 	Print "HMI: waiting for the panel on port #201"
 	WaitNet #201
 	Print "HMI: panel connected"
+	nCmd = 0
+	TmReset 1
 	Do
 		n = ChkNet(201)
 		If n < 0 Then Exit Do
 		If n > 0 Then
 			Line Input #201, cmd$
+			TmReset 2
 			HmiCommand(cmd$)
+			dt = Tmr(2)
+			nCmd = nCmd + 1
+			' diagnosis: replies slower than 0.3 s
+			If dt > 0.3 Then Print "HMI: slow reply to ", cmd$, " ", dt, " s"
 		EndIf
 		Wait 0.02
 	Loop
-	Print "HMI: panel disconnected (ChkNet = ", n, ")"
+	dt = Tmr(1)
+	Print "HMI: panel disconnected (ChkNet = ", n, ") after ", dt, " s, ", nCmd, " commands"
 	GoTo Reopen
 
 NetErr:
