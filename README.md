@@ -42,11 +42,20 @@ Every task folder has its own `README.md` with the flow, the settings to verify 
 2. In RC+ 5: **Project > Open** and select the `.sprj` file. If RC+ refuses the renamed project, use **Project > Import** on the same folder, or create a new project and add `Main.prg` and `Points.pts` to it.
 3. **Project > Rebuild**, check the points against [`docs/workcell-setup.md`](docs/workcell-setup.md), then run `main` from the Run window, first at low power.
 
+### Task 3 (TowerABCD) with the touch panel
+
+1. Controller: Setup > Controller > Configuration, **Control Device = PC**. Controller IP 192.168.50.3, panel 192.168.50.2, same subnet. Local 4 must be defined as taught in the lab (all tower positions are relative to `Stack_Base` in Local 4).
+2. Panel: open [`electrical/hmi-weintek/TowerPanelABCD.emtp`](electrical/hmi-weintek/TowerPanelABCD.emtp) in EasyBuilder Pro 6.10, **Compile**, then **Download** to the MT8072iP (Ethernet, 192.168.50.2).
+3. RC+: open `task3-tower-build-disassembly/TowerABCD/TowerABCD.sprj`, **Rebuild**. Run `main3` once (clears the saved status), then `main1` at Power Low (reach check of the four tower positions, no part).
+4. Load 10 tokens and 10 blocks in the infeeds and run `main`. The Run window shows "HMI: Modbus link to the panel open" and the COMM lamp on the panel turns on.
+5. On the panel: TOWER SETUP (screen 11), choose the towers, their composition and height, **SEND TOWERS**; back on screen 10, MANUAL for the first job (one part per START), then AUTO. **DISASSEMBLE** takes the towers apart again.
+6. After a STOP from the Run window, an E-stop or a power cut, start `main` again: the panel shows RECOVER and names the part to put back; RESET, then START.
+
 Tasks 1 and 2 and the Task 3 projects use the same point names (`Points.pts`). `Stack_Base` (P9, Local 4) is used by Task 2 and Task 3; `TowerABCD/Points.pts` holds the points re-taught on 2026-12-20. When a point is re-taught in the lab, copy the updated `Points.pts` into the project folders that use it and note it in the [process log](docs/process-log.md).
 
 To run a program in the RC+ Simulator instead of on the robot, see the simulation switches in [`docs/simulation-plan.md`](docs/simulation-plan.md) and revert them before the lab.
 
-The simulator projects in [`task0-simulation/scripts/`](task0-simulation/scripts/) are copies of the lab programs with the same motion plus simulation switches (captions, cycle timer, no-sensor mode for Task 3), so their `Main.prg` differs from the lab version on purpose. The differences are listed in [`task0-simulation/scripts/README.md`](task0-simulation/scripts/README.md). Never copy them to the robot.
+The simulator projects in [`task0-simulation/scripts/`](task0-simulation/scripts/) are copies of the lab programs with the same motion plus simulation switches (captions, cycle timer, no-sensor mode for Task 3), so their `Main.prg` differs from the lab version on purpose. `SimTask3` is the tower program without the I/O box and panel; it builds the default towers and takes them apart in one run. The differences are listed in [`task0-simulation/scripts/README.md`](task0-simulation/scripts/README.md). Never copy them to the robot.
 
 ## Videos
 
@@ -58,6 +67,15 @@ The simulator projects in [`task0-simulation/scripts/`](task0-simulation/scripts
 | Task 3: lab run | _(add link)_ |
 
 Videos are linked, not committed, to keep the repository small (files over ~50 MB do not belong in git).
+
+## Known limitations
+
+- **Task 3 has not yet completed a full job on the real robot.** The program compiles on the lab RC180, the panel link works (COMM, RESET, SEND TOWERS), and the motion reuses the lab-proven Task 1 and Task 2 sequences, but a complete build and disassembly is still to be run.
+- **Disassembly into the tray** (`DISASM_TO_INFEED` off) is untested; `Tray_Block` must be re-taught for the tray as it now stands. The default puts the parts back on the infeeds.
+- **No vacuum sensor** on the cell: picks are open-loop. A dropped part is not detected; the operator stops the job and uses the recovery.
+- **Buzzer unused**: OUT 9 drives a cylinder on the lab cell, so the audible feedback is off; the panel shows state and messages instead.
+- **Local 4** is defined on the lab controller, not in the program. The simulator copy (`SimTask3`) defines an approximate Local 4 derived from points taught in both frames.
+- **Task 0, Task 3:** the simulator project and the layout are ready (`SimTask3`, `layout-top-task3.svg`); the recording is still to be made.
 
 ## Team
 

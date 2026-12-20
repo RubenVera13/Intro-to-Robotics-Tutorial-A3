@@ -90,6 +90,35 @@ In Remote I/O mode the controller itself reacts to inputs 0–7 (red stops all t
 
 The job status itself (phase, layers of each tower, infeed stock, tray pockets, the part in transfer, counters) is kept in `Global Preserve` variables, which survive a power cut; see [the Task 3 README](../task3-tower-build-disassembly/README.md#status-memory).
 
+### Ethernet and Modbus TCP map (controller ↔ Weintek panel)
+
+| Item | Value |
+|------|-------|
+| Controller RC180 | 192.168.50.3, Modbus **client**: port #201 opened by `SetNet #201, "192.168.50.2", 502` in task `HmiModbus`, one cycle every 0.1 s |
+| Panel MT8072iP | 192.168.50.2, EBPro device MODBUS Server, TCP **502**, unit **1** |
+| Numbering | coil 0x *n*+1 = `LB-n`, holding register 4x *n*+1 = `LW-n` (Modbus PDU address = LB / LW number) |
+| Function codes used | 01 read coils, 03 read holding registers, 15 write multiple coils, 16 write multiple registers |
+
+| Panel address | Direction | Meaning |
+|---------------|-----------|---------|
+| LB-100..102 | panel → robot | START / STOP / RESET (the controller clears the bit after reading it) |
+| LB-103 / 104 | panel → robot | AUTO / MANUAL |
+| LB-105 | panel → robot | clear counters |
+| LB-107..110 | panel → robot | presets (load a tower selection) |
+| LB-111 / 112 | panel → robot | SEND TOWERS / DISASSEMBLE |
+| LB-113 / 114 | panel → robot | auto-disassemble on / off |
+| LB-120..123 | panel → robot | TW1..TW4 selected |
+| LW-210..219, 230..237 | panel → robot | recipe text, composition pattern and height of TW1..TW4 |
+| LB-200..205 | robot → panel | COMM OK, towers may be changed, may be disassembled, auto-disassemble on, disassembly to the infeeds, message is an error |
+| LW-301..305, 316..321, 332..334, 350..357 | robot → panel | state, mode, job phase, layers, tray pockets, stop/fault/busy, stock, counters, last error |
+| LW-360 | robot → panel | heartbeat (+1 every cycle); the panel watchdog clears COMM after 3 s without change |
+| LW-370..376, 380..383, 390..397 | robot → panel | active tower, parts per tower, status of TW1..TW4, job summary |
+| LW-400..439 | robot → panel | reply of the last command, operator message (40 characters) |
+| LW-440 + 8c | robot → panel | tower text, for example `TW1 TBTBT 3/5` |
+| LW-500 + 6c + l | robot → panel | lamp of tower *c*, layer *l* |
+
+Full address table with the screen objects: [`hmi-weintek/README_ABCD.md`](hmi-weintek/README_ABCD.md#addresses).
+
 ## 4. Operating modes and states
 
 | State | Entered when | Leaves on |

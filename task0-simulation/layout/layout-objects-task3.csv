@@ -1,0 +1,30 @@
+tasks,name,type,size_x,size_y,size_z,centre_x,centre_y,centre_z,bottom_z,rot_z,collision,colour,note
+3,Table,box,350.0,420.0,20.0,475.0,110.0,-30.33,-40.33,0.0,yes,light grey,work plane; top face = bottom of the first tower part
+3,Infeed_Base,box,34.71,64.68,15.27,388.6,83.02,-12.69,-20.33,0.0,yes,dark grey,feeder base; top = bottom face of level 0
+3,Infeed_BackWall,box,4.0,64.68,65.0,403.95,83.02,27.45,-5.05,0.0,yes,grey,"back wall on +X, 10 levels + 5 mm"
+3,Align_Base,box,36.89,68.03,17.2,385.99,243.93,-11.72,-20.33,0.0,yes,dark grey,alignment fixture (not used with the default switches)
+3,Tower_TW1,cylinder,26,26,0.5,536.76,64.29,-20.08,-20.33,0.0,no,green,"TW1 / A: tower position, up to 5 parts (30 mm)"
+3,Tower_TW2,cylinder,26,26,0.5,537.5,124.29,-20.08,-20.33,0.0,no,green,"TW2 / B: tower position, up to 5 parts (30 mm)"
+3,Tower_TW3,cylinder,26,26,0.5,477.51,125.03,-20.08,-20.33,0.0,no,green,"TW3 / C: tower position, up to 5 parts (30 mm)"
+3,Tower_TW4,cylinder,26,26,0.5,476.76,65.04,-20.08,-20.33,0.0,no,green,"TW4 / D: tower position, up to 5 parts (30 mm)"
+3,T3_Token1,cylinder,20.0,20.0,6.0,389.25,97.36,-2.05,-5.05,0.0,no,red,"token, level 0"
+3,T3_Block1,box,20.0,24.0,6.0,391.45,70.68,-1.65,-4.65,0.0,no,yellow,"block, level 0"
+3,T3_Token2,cylinder,20.0,20.0,6.0,389.25,97.36,3.95,0.95,0.0,no,red,"token, level 1"
+3,T3_Block2,box,20.0,24.0,6.0,391.45,70.68,4.35,1.35,0.0,no,yellow,"block, level 1"
+3,T3_Token3,cylinder,20.0,20.0,6.0,389.25,97.36,9.95,6.95,0.0,no,red,"token, level 2"
+3,T3_Block3,box,20.0,24.0,6.0,391.45,70.68,10.35,7.35,0.0,no,yellow,"block, level 2"
+3,T3_Token4,cylinder,20.0,20.0,6.0,389.25,97.36,15.95,12.95,0.0,no,red,"token, level 3"
+3,T3_Block4,box,20.0,24.0,6.0,391.45,70.68,16.35,13.35,0.0,no,yellow,"block, level 3"
+3,T3_Token5,cylinder,20.0,20.0,6.0,389.25,97.36,21.95,18.95,0.0,no,red,"token, level 4"
+3,T3_Block5,box,20.0,24.0,6.0,391.45,70.68,22.35,19.35,0.0,no,yellow,"block, level 4"
+3,T3_Token6,cylinder,20.0,20.0,6.0,389.25,97.36,27.95,24.95,0.0,no,red,"token, level 5"
+3,T3_Block6,box,20.0,24.0,6.0,391.45,70.68,28.35,25.35,0.0,no,yellow,"block, level 5"
+3,T3_Token7,cylinder,20.0,20.0,6.0,389.25,97.36,33.95,30.95,0.0,no,red,"token, level 6"
+3,T3_Block7,box,20.0,24.0,6.0,391.45,70.68,34.35,31.35,0.0,no,yellow,"block, level 6"
+3,T3_Token8,cylinder,20.0,20.0,6.0,389.25,97.36,39.95,36.95,0.0,no,red,"token, level 7"
+3,T3_Block8,box,20.0,24.0,6.0,391.45,70.68,40.35,37.35,0.0,no,yellow,"block, level 7"
+3,T3_Token9,cylinder,20.0,20.0,6.0,389.25,97.36,45.95,42.95,0.0,no,red,"token, level 8"
+3,T3_Block9,box,20.0,24.0,6.0,391.45,70.68,46.35,43.35,0.0,no,yellow,"block, level 8"
+3,T3_Token10,cylinder,20.0,20.0,6.0,389.25,97.36,51.95,48.95,0.0,no,red,"token, level 9"
+3,T3_Block10,box,20.0,24.0,6.0,391.45,70.68,52.35,49.35,0.0,no,yellow,"block, level 9"
+3,Nozzle,cylinder,8.0,8.0,60.0,0,0,-30.0,-60.0,0.0,yes,black,attach to the robot flange as the hand; tip = Tool 1
