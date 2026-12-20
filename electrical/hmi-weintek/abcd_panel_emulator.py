@@ -28,10 +28,12 @@ class Panel:
     def __init__(self, host, port):
         self.sock = socket.create_connection((host, port), timeout=1)
         self.LB = {i: False for i in list(range(100, 115)) + list(range(120, 124))
-                   + list(range(130, 134)) + list(range(200, 205))}
+                   + list(range(130, 134)) + list(range(200, 206))}
         self.LW = {i: 0 for i in range(200, 700)}
         self.ascii = {200: "", 210: "", 213: "", 216: "", 219: ""}
         self.reply = ""
+        self.msg = ""            # LW-420 operator message, LB-205 = error
+        self.ttext = [""] * 4    # LW-440 + 8c tower texts
 
     def _inport2(self, wait=0.4):
         self.sock.settimeout(wait)
@@ -95,6 +97,7 @@ class Panel:
                 cmdno = -1
         # 3. compose the recipes
         ntok = nblk = 0
+        tlen, bad = [0] * 4, [0] * 4
         for c in range(4):
             a = 210 + 3 * c
             pp, h = self.LW[230 + c], min(5, max(1, self.LW[234 + c]))
@@ -112,16 +115,53 @@ class Panel:
             self.LB[130 + c] = self.LB[120 + c] and pp == 4 and self.LB[201]
             if self.LB[120 + c]:
                 f = self._field(self.ascii[a])
-                ntok += f.count("T")
-                nblk += f.count("B")
+                tlen[c] = len(f)
+                ntok += sum(ch in "Tt" for ch in f)
+                nblk += sum(ch in "Bb" for ch in f)
+                bad[c] = int(any(ch not in "TtBb" for ch in f))
         self.LW[240], self.LW[241] = ntok, nblk
-        # 4. send the pending command
+        # 4. check SEND TOWERS / DISASSEMBLE on the panel, then send
+        msg, merr = None, False
+        if cmdno in (11, 12):
+            phs = self.LW[303]
+            if not self.LB[200]:
+                msg = "No connection to the controller"
+            elif self.LW[301] != 0:
+                msg = "Robot busy: wait until it is IDLE"
+            elif cmdno == 12:
+                if phs != 2:
+                    msg = "Nothing to disassemble: build first"
+            elif phs == 2:
+                msg = "Towers already built: DISASSEMBLE first"
+            elif phs in (1, 3):
+                msg = "Towers in progress: START or RESET"
+            elif phs == 4:
+                msg = "Job done: press RESET for a new job"
+            else:
+                for c in range(4):
+                    if self.LB[120 + c] and msg is None:
+                        if bad[c]:
+                            msg = "TW%d: use only T and B" % (c + 1)
+                        elif tlen[c] > 5:
+                            msg = "TW%d: max 5 parts per tower" % (c + 1)
+                        elif tlen[c] == 0:
+                            msg = "TW%d is ON but its recipe is empty" % (c + 1)
+                if msg is None and not any(self.LB[120 + c] for c in range(4)):
+                    msg = "No tower selected"
+                if msg is None and ntok > self.LW[350]:
+                    msg = "Not enough tokens: need %02d, have %02d" % (ntok, self.LW[350])
+                if msg is None and nblk > self.LW[351]:
+                    msg = "Not enough blocks: need %02d, have %02d" % (nblk, self.LW[351])
+            if msg is not None:
+                merr = True
+                cmdno = -1
         if cmdno >= 0:
             if cmdno == 6:
                 cmd = "SEQ " + self._field(self.ascii[200])
             elif cmdno == 11:
                 cmd = "TOWERS " + ",".join(
-                    (self._field(self.ascii[210 + 3 * c]) if self.LB[120 + c] else "") or "-"
+                    (self._field(self.ascii[210 + 3 * c]).replace("t", "T").replace("b", "B")
+                     if self.LB[120 + c] else "") or "-"
                     for c in range(4))
             else:
                 cmd = CMDS[cmdno]
@@ -129,6 +169,24 @@ class Panel:
             rx = self._transact(cmd)
             nlf = rx.find(b"\n")
             self.reply = "NO REPLY" if nlf < 0 else rx[:nlf].split(b"\r")[0][:40].decode()
+            r = self.reply
+            if nlf < 0:
+                msg, merr = "No reply from the controller", True
+            elif r.startswith("OK"):
+                msg = ("Towers accepted: press START" if cmdno in (6, 11)
+                       else "Disassembling: TW4 first" if cmdno == 12 else r)
+            else:
+                merr = True
+                e = r[4:]
+                msg = ("Robot busy: wait until it is IDLE" if e.startswith("B")
+                       else "Nothing to disassemble: build first" if e.startswith("N")
+                       else "Controller: not enough tokens" if e.startswith("SEQ_T")
+                       else "Controller: not enough blocks" if e.startswith("SEQ_B")
+                       else "Controller: recipe empty or too long" if e.startswith("SEQ_L")
+                       else "Controller: use only T and B" if e.startswith("SEQ_C")
+                       else r)
+        if msg is not None:
+            self.msg, self.LB[205] = msg, merr
         # 5. PANEL
         rx = self._transact("PANEL")
         nlf = rx.find(b"\n")
@@ -163,6 +221,29 @@ class Panel:
         for c in range(4):
             self.LW[380 + c] = cl[c]
         busy, sc, sl = d[54], d[55], d[56]
+        ph = d[3]
+        for c in range(4):
+            codes = [d[8 + c * 5 + j] for j in range(5) if d[8 + c * 5 + j]]
+            ln, lay = len(codes), cl[c]
+            s = 0
+            if ln:
+                if ph == 0:
+                    s = 1
+                elif ph == 1:
+                    s = 3 if lay >= ln else 5 if lay > 0 else 1
+                    if busy == 1 and sc == c:
+                        s = 5
+                elif ph == 2:
+                    s = 3
+                elif ph == 3:
+                    s = 2 if lay == 0 else 4 if lay < ln else 3
+                    if busy == 1 and sc == c:
+                        s = 4
+                else:
+                    s = 2
+            self.LW[390 + c] = s
+            self.ttext[c] = "TW%d " % (c + 1) + (
+                "OFF" if not ln else "".join("T" if x == 1 else "B" for x in codes) + " %d/%d" % (lay, ln))
         tw = [0] * 24
         for c in range(4):
             for j in range(5):
@@ -255,19 +336,28 @@ def selftest():
     check(p.press(111) == "OK TOWERS TBTBT/BTBTB/TBTBT/BTBTB", "SEND TOWERS with the default selection")
     check(p.LW[305] == 20, "LW-305 = 20 parts in the recipes (2-digit field)")
     check([p.LW[500 + i] for i in range(6)] == [1, 2, 1, 2, 1, 0], "TW1 lamps planned, 6th lamp unused")
-    check(p.press(112) == "ERR NOT_BUILT", "DISASM refused before the build")
+    p.press(112)
+    check(p.msg == "Nothing to disassemble: build first", "DISASM before the build: panel message")
 
     # 2. full build of 20 parts, stop at BUILT, disassembly back to the infeeds
     p.press(100)
     check(p.run_until("BUILT", verbose=False), "build stops at BUILT (AUTODIS off)")
     check(p.LB[202] and not p.LB[201], "LB-202 on, LB-201 off at BUILT")
+    check([p.LW[390 + c] for c in range(4)] == [3] * 4 and p.ttext[0] == "TW1 TBTBT 5/5",
+          "screen 10: every tower BUILT, TW1 5/5")
+    p.press(111)
+    check(p.msg == "Towers already built: DISASSEMBLE first" and p.LB[205],
+          "SEND TOWERS at BUILT: message, nothing sent")
     check([p.LW[380 + c] for c in range(4)] == [5] * 4 and p.LW[304] == 20,
           "5 layers on every tower, 20 parts placed")
     check(p.LW[350] == 0 and p.LW[351] == 0, "infeeds empty: 10 T + 10 B used")
     check([p.LW[500 + i] for i in range(5)] == [3, 4, 3, 4, 3]
           and [p.LW[518 + i] for i in range(5)] == [4, 3, 4, 3, 4], "placed lamps TW1 and TW4")
     print(p.show())
-    check(p.press(112) == "OK DISASM", "DISASM accepted at BUILT")
+    check(p.press(112) == "OK DISASM" and p.msg == "Disassembling: TW4 first", "DISASM accepted at BUILT")
+    time.sleep(0.05)
+    p.cycle()
+    check(p.LW[393] in (3, 4) and p.LW[390] == 3, "during disassembly: TW4 DISASSEMBLING/BUILT, TW1 BUILT")
     check(wait_cycles(p, 1) and p.LW[303] == 0, "disassembly ends in EMPTY (parts back in the infeeds)")
     check(p.LW[350] == 10 and p.LW[351] == 10 and sum(p.LW[316 + i] for i in range(6)) == 0,
           "infeeds full again, tray untouched")
@@ -287,21 +377,36 @@ def selftest():
     check([p.ascii[a] for a in (210, 213, 216, 219)] == ["TT", "BBB", "BTBT", "T"],
           "patterns ALL-T/ALL-B/ALT-B/ALT-T with heights 2/3/4/1")
     check(p.press(111) == "OK TOWERS TT/BBB/BTBT/T", "composed towers accepted")
+    check(p.msg == "Towers accepted: press START" and not p.LB[205], "message: towers accepted")
+    check(p.ttext == ["TW1 TT 0/2", "TW2 BBB 0/3", "TW3 BTBT 0/4", "TW4 T 0/1"]
+          and [p.LW[390 + c] for c in range(4)] == [1] * 4, "screen 10: tower texts, status TO BUILD")
     p.select(pat=["ALL-T"] * 4, hgt=[5] * 4)
-    check(p.press(111) == "ERR SEQ_TOKENS" and p.LW[240] == 20, "20 tokens refused (only 10)")
+    p.reply = ""
+    p.press(111)
+    check(p.reply == "" and p.msg == "Not enough tokens: need 20, have 10" and p.LB[205],
+          "20 tokens: panel message, nothing sent")
     p.select(pat=["ALL-B"] * 4)
-    check(p.press(111) == "ERR SEQ_BLOCKS", "20 blocks refused")
+    p.press(111)
+    check(p.msg == "Not enough blocks: need 20, have 10", "20 blocks: panel message")
     p.select(sel=[1, 0, 0, 0], pat=["CUSTOM", 0, 0, 0])
     p.ascii[210] = "BBT"
     p.cycle()
     check(p.LB[130] and not p.LB[131] and p.ascii[210] == "BBT", "CUSTOM: field kept and editable (LB-130)")
     check(p.press(111) == "OK TOWERS BBT/-/-/-", "CUSTOM recipe sent")
     p.ascii[210] = "TTTBBB"
-    check(p.press(111) == "ERR SEQ_LENGTH", "6 layers refused (max 5)")
+    p.press(111)
+    check(p.msg == "TW1: max 5 parts per tower" and p.LB[205], "CUSTOM 6 layers: message")
     p.ascii[210] = "BXB"
-    check(p.press(111) == "ERR SEQ_CHAR", "bad character refused")
+    p.press(111)
+    check(p.msg == "TW1: use only T and B", "CUSTOM bad character: message")
+    p.ascii[210] = ""
+    p.press(111)
+    check(p.msg == "TW1 is ON but its recipe is empty", "CUSTOM empty: message")
+    p.ascii[210] = "tbt"
+    check(p.press(111) == "OK TOWERS TBT/-/-/-", "lowercase t/b sent as T/B")
     p.select(sel=[0, 0, 0, 0])
-    check(p.press(111) == "ERR SEQ_LENGTH", "no tower selected refused")
+    p.press(111)
+    check(p.msg == "No tower selected", "no tower selected: message")
 
     # 4. presets load the selection (nothing sent)
     p.reply = ""
@@ -346,7 +451,9 @@ def selftest():
     # 7. disassembly into the tray (DISASM_TO_INFEED off): 3 + 3 pockets
     cell2, p2 = start_mock(2102, to_infeed=False)
     p2.cycle()
-    check(p2.press(111) == "ERR SEQ_TOKENS", "tray mode: 10 tokens refused (3 pockets)")
+    p2.press(111)
+    check(p2.reply == "ERR SEQ_TOKENS" and p2.msg == "Controller: not enough tokens",
+          "tray mode: 10 tokens refused by the controller, translated")
     p2.select(sel=[1, 1, 1, 1], pat=["CUSTOM"] * 4)
     p2.ascii.update({210: "TB", 213: "BT", 216: "T", 219: "B"})
     check(p2.press(111) == "OK TOWERS TB/BT/T/B", "tray mode: 3 T + 3 B accepted")
@@ -373,6 +480,9 @@ def selftest():
     p3 = Panel("127.0.0.1", 2103)
     time.sleep(0.1)
     p3.cycle()
+    p3.press(111)
+    check(p3.msg == "Robot busy: wait until it is IDLE", "SEND TOWERS during RECOVER: robot busy")
+    check(p3.LW[392] == 5 and p3.LW[390] == 3, "after power cut: TW1 BUILT, TW3 BUILDING")
     check(p3.LW[301] == 4 and p3.LW[512] == 5 and p3.LW[376] == 2,
           "after power cut: RECOVER, TW3 layer 1 lamp IN TRANSFER, active tower TW3")
     p3.press(102)

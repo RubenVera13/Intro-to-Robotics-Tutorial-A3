@@ -11,6 +11,11 @@
 // v2 (2026-12-20): towers TW1..TW4 (= corners A..D) of 1 to 5 layers,
 // 10 tokens + 10 blocks in total; tower selection and composition on
 // screen 11; 65-character PANEL line.
+// v3 (2026-12-20): status of every tower for screen 10 (LW-390..393,
+// LW-440..471) and operator messages in English (LW-420, LB-205):
+// SEND TOWERS / DISASSEMBLE are checked on the panel first (impossible
+// CUSTOM recipe, too many parts, towers already built, robot busy) and
+// controller replies are translated.
 //
 // Each run: (1) takes at most one pending button request, (2) applies
 // a preset to the selection, (3) composes the recipe of every tower from
@@ -59,17 +64,24 @@
 //                LW-505/511/517/523 stay 0)
 //                0 none, 1 token planned, 2 block planned,
 //                3 TOKEN, 4 BLOCK, 5 IN TRANSFER
-//   LW-400..419  last command reply (ASCII, 40 characters)
+//   LW-390..393  status of TW1..TW4 (word lamp, screen 10):
+//                0 NO TOWER  1 TO BUILD  2 DISASSEMBLED  3 BUILT
+//                4 DISASSEMBLING  5 BUILDING
+//   LW-400..419  last command reply, raw (ASCII, 40 characters)
+//   LW-420..439  operator message in English (ASCII, 40 characters)
+//   LB-205       the operator message is an error
+//   LW-440 + 8c  text of tower c (ASCII, 16 characters), e.g.
+//                "TW1 TBTBT 3/5" (recipe, parts placed / parts) or "TW2 OFF"
 //   LW-600..664  PANEL reply, one word per character (LW-600+pos)
 // EBPro rule: an array index must be a variable or a constant.
 // ===================================================================
 macro_command main()
-char tx[48], rx[96], tmp[96], rcp[6], rep[40]
-short d[65], tw[24], aw[6], cl[4], pat[4], hgt[4]
+char tx[48], rx[96], tmp[96], rcp[6], rep[40], msg[40], txt[16]
+short d[65], tw[24], aw[6], cl[4], pat[4], hgt[4], tlen[4], bad[4], st[4]
 short i, j, n, k, m, last, cmdno, nlf, tries, code, busy, sc, sl, fails, eidx, act, c, lay
-short ini, h, pp, want, ntok, nblk
+short ini, h, pp, want, ntok, nblk, nsel, stt, phs, have, ln, ph, s, ech, nm
 int rlen, total, v32
-bool reqs[15], sel[4], ed[4], f, commok, canseq, candis, bv
+bool reqs[15], sel[4], ed[4], f, commok, canseq, candis, bv, msgset, merr, vok
 
 // ---------------------------------------------------------------
 // 1. One pending button request (lowest address wins)
@@ -185,15 +197,21 @@ for c = 0 to 3
 	if sel[c] == true and pp == 4 and canseq == true then
 		ed[c] = true
 	end if
+	// length and check of the recipe (t / b accepted as T / B)
+	tlen[c] = 0
+	bad[c] = 0
 	if sel[c] == true then
 		for i = 0 to 5
 			if rcp[i] == 0 or rcp[i] == 32 then
 				break
 			end if
-			if rcp[i] == 84 then
+			tlen[c] = tlen[c] + 1
+			if rcp[i] == 84 or rcp[i] == 116 then
 				ntok = ntok + 1
-			else if rcp[i] == 66 then
+			else if rcp[i] == 66 or rcp[i] == 98 then
 				nblk = nblk + 1
+			else
+				bad[c] = 1
 			end if
 		next i
 	end if
@@ -203,8 +221,98 @@ SetData(ntok, "Local HMI", LW, 240, 1)
 SetData(nblk, "Local HMI", LW, 241, 1)
 
 // ---------------------------------------------------------------
-// 4. Send the pending command
+// 4. Check SEND TOWERS / DISASSEMBLE on the panel, then send
 // ---------------------------------------------------------------
+msgset = false
+merr = false
+for i = 0 to 39
+	msg[i] = 0
+next i
+if cmdno == 11 or cmdno == 12 then
+	vok = true
+	GetData(commok, "Local HMI", LB, 200, 1)
+	GetData(stt, "Local HMI", LW, 301, 1)
+	GetData(phs, "Local HMI", LW, 303, 1)
+	if commok == false then
+		vok = false
+		f = StringCopy("No connection to the controller", msg[0])
+	else if stt <> 0 then
+		vok = false
+		f = StringCopy("Robot busy: wait until it is IDLE", msg[0])
+	else if cmdno == 12 then
+		if phs <> 2 then
+			vok = false
+			f = StringCopy("Nothing to disassemble: build first", msg[0])
+		end if
+	else if phs == 2 then
+		vok = false
+		f = StringCopy("Towers already built: DISASSEMBLE first", msg[0])
+	else if phs == 1 or phs == 3 then
+		vok = false
+		f = StringCopy("Towers in progress: START or RESET", msg[0])
+	else if phs == 4 then
+		vok = false
+		f = StringCopy("Job done: press RESET for a new job", msg[0])
+	else
+		// impossible recipes (first tower with a problem wins)
+		nm = 0
+		nsel = 0
+		for c = 0 to 3
+			if sel[c] == true then
+				nsel = nsel + 1
+				if vok == true then
+					if bad[c] == 1 then
+						vok = false
+						f = StringCopy("TW1: use only T and B", msg[0])
+						msg[2] = 49 + c
+					else if tlen[c] > 5 then
+						vok = false
+						f = StringCopy("TW1: max 5 parts per tower", msg[0])
+						msg[2] = 49 + c
+					else if tlen[c] == 0 then
+						vok = false
+						f = StringCopy("TW1 is ON but its recipe is empty", msg[0])
+						msg[2] = 49 + c
+					end if
+				end if
+			end if
+		next c
+		if vok == true and nsel == 0 then
+			vok = false
+			f = StringCopy("No tower selected", msg[0])
+		end if
+		if vok == true then
+			GetData(have, "Local HMI", LW, 350, 1)
+			if ntok > have then
+				vok = false
+				f = StringCopy("Not enough tokens: need 00, have 00", msg[0])
+				nm = 1
+			end if
+		end if
+		if vok == true then
+			GetData(have, "Local HMI", LW, 351, 1)
+			if nblk > have then
+				vok = false
+				f = StringCopy("Not enough blocks: need 00, have 00", msg[0])
+				nm = 1
+				ntok = nblk
+			end if
+		end if
+		if nm == 1 then
+			// "Not enough ...": need at 24-25, have at 33-34
+			msg[24] = 48 + ntok / 10
+			msg[25] = 48 + ntok % 10
+			msg[33] = 48 + have / 10
+			msg[34] = 48 + have % 10
+		end if
+	end if
+	if vok == false then
+		msgset = true
+		merr = true
+		cmdno = -1
+	end if
+end if
+
 if cmdno >= 0 then
 	if cmdno == 0 then
 		f = StringCopy("START", tx[0])
@@ -252,6 +360,11 @@ if cmdno >= 0 then
 					break
 				end if
 				tx[n] = rcp[i]
+				if rcp[i] == 116 then
+					tx[n] = 84
+				else if rcp[i] == 98 then
+					tx[n] = 66
+				end if
 				n = n + 1
 			next i
 			if n == m then
@@ -315,6 +428,47 @@ if cmdno >= 0 then
 		next i
 	end if
 	SetData(rep[0], "Local HMI", LW, 400, 40)
+
+	// operator message in English
+	msgset = true
+	if nlf < 0 then
+		merr = true
+		f = StringCopy("No reply from the controller", msg[0])
+	else if rep[0] == 79 and rep[1] == 75 then
+		if cmdno == 11 or cmdno == 6 then
+			f = StringCopy("Towers accepted: press START", msg[0])
+		else if cmdno == 12 then
+			f = StringCopy("Disassembling: TW4 first", msg[0])
+		else
+			for i = 0 to 39
+				msg[i] = rep[i]
+			next i
+		end if
+	else
+		merr = true
+		ech = rep[8]
+		if rep[4] == 66 then
+			f = StringCopy("Robot busy: wait until it is IDLE", msg[0])
+		else if rep[4] == 78 then
+			f = StringCopy("Nothing to disassemble: build first", msg[0])
+		else if rep[4] == 83 and ech == 84 then
+			f = StringCopy("Controller: not enough tokens", msg[0])
+		else if rep[4] == 83 and ech == 66 then
+			f = StringCopy("Controller: not enough blocks", msg[0])
+		else if rep[4] == 83 and ech == 76 then
+			f = StringCopy("Controller: recipe empty or too long", msg[0])
+		else if rep[4] == 83 and ech == 67 then
+			f = StringCopy("Controller: use only T and B", msg[0])
+		else
+			for i = 0 to 39
+				msg[i] = rep[i]
+			next i
+		end if
+	end if
+end if
+if msgset == true then
+	SetData(msg[0], "Local HMI", LW, 420, 40)
+	SetData(merr, "Local HMI", LB, 205, 1)
 end if
 
 // ---------------------------------------------------------------
@@ -429,6 +583,89 @@ else
 		cl[c] = d[k]
 	next c
 	SetData(cl[0], "Local HMI", LW, 380, 4)
+
+	// status and text of every tower (screen 10)
+	busy = d[54]
+	sc = d[55]
+	ph = d[3]
+	for c = 0 to 3
+		ln = 0
+		for j = 0 to 4
+			k = 8 + c * 5 + j
+			if d[k] <> 0 then
+				ln = ln + 1
+			end if
+		next j
+		lay = cl[c]
+		s = 0
+		if ln > 0 then
+			if ph == 0 then
+				s = 1
+			else if ph == 1 then
+				if lay >= ln then
+					s = 3
+				else if lay > 0 then
+					s = 5
+				else
+					s = 1
+				end if
+				if busy == 1 and sc == c then
+					s = 5
+				end if
+			else if ph == 2 then
+				s = 3
+			else if ph == 3 then
+				if lay == 0 then
+					s = 2
+				else if lay < ln then
+					s = 4
+				else
+					s = 3
+				end if
+				if busy == 1 and sc == c then
+					s = 4
+				end if
+			else
+				s = 2
+			end if
+		end if
+		st[c] = s
+		for i = 0 to 15
+			txt[i] = 0
+		next i
+		txt[0] = 84
+		txt[1] = 87
+		txt[2] = 49 + c
+		txt[3] = 32
+		if ln == 0 then
+			txt[4] = 79
+			txt[5] = 70
+			txt[6] = 70
+		else
+			last = ln - 1
+			for j = 0 to last
+				k = 8 + c * 5 + j
+				if d[k] == 1 then
+					m = 4 + j
+					txt[m] = 84
+				else
+					m = 4 + j
+					txt[m] = 66
+				end if
+			next j
+			m = 4 + ln
+			txt[m] = 32
+			m = m + 1
+			txt[m] = 48 + lay
+			m = m + 1
+			txt[m] = 47
+			m = m + 1
+			txt[m] = 48 + ln
+		end if
+		k = 440 + c * 8
+		SetData(txt[0], "Local HMI", LW, k, 16)
+	next c
+	SetData(st[0], "Local HMI", LW, 390, 4)
 
 	// tower lamps of the four corners:
 	// 0 not in recipe, 1 token planned, 2 block planned,
