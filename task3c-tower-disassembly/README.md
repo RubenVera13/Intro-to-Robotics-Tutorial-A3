@@ -161,6 +161,7 @@ Project: [`TowerABCD/`](TowerABCD/) (open `TowerABCD.sprj`). Same cell, motion, 
 | 2026-12-20 | v2: Rebuild in RC+ 5.4.7 (Sim_T3) | passed, no errors |
 | 2026-12-20 | v2: EBPro macro and whole `TowerPanelABCD.emtp` compiled | passed, 0 errors, 0 warnings |
 | 2026-12-20 | v3 panel: tower status on the main screen, English operator messages, panel-side checks (emulator 59 checks; EBPro compile) | passed, 0 errors |
+| 2026-12-20 | v3 screen 10: compact JOB SUMMARY (towers built, parts placed, tokens/blocks left, jobs done), status block moved off the right edge (emulator 61 checks; EBPro compile) | passed, 0 errors |
 | | Download to the MT8072iP | _pending (needs Rubén's OK)_ |
 | | Reach check `main1` (four positions) | _pending_ |
 | | Full job on the robot | _pending_ |
