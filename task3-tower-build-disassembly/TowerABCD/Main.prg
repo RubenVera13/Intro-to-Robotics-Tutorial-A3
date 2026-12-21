@@ -54,8 +54,8 @@
 #define N_TOKENS 10
 #define N_BLOCKS 10
 ' Part thickness (mm)
-#define TOKEN_H 6
-#define BLOCK_H 6
+#define TOKEN_H 5.69   ' measured in the lab 2026-12-21: 10-stack top 56.871 - 1 token 5.659 = 51.21 / 9
+#define BLOCK_H 5.69   ' measured: 55.909 - 4.743 = 51.17 / 9
 ' Infeed pick depth below the nominal level (final Task 2: -0.5 mm)
 #define INFEED_PICK_DZ 0.5   ' was -0.5 (lab 2026-12-20: pressed too hard)
 
@@ -94,7 +94,7 @@
 ' Release this far above the computed tower top (mm, Task 2: 1.5)
 #define RELEASE_GAP 3.0   ' was 1.5 (lab 2026-12-20: pressed too hard)
 ' Pick depth below the computed top of a tower part (mm, Task 1: -1)
-#define TOWER_PICK_DZ 1.0   ' was -1.0, then 0.0 (lab 2026-12-20/21: pressed too hard)
+#define TOWER_PICK_DZ 1.5   ' was -1.0, then 0.0 (lab 2026-12-20/21: pressed too hard)
 ' Maximum layers of one tower, and of all towers together. All parts
 ' come from the infeeds (10 T + 10 B) and go back to the infeeds, so
 ' 4 towers x 5 layers = 20 parts is the limit. The token / block limit
