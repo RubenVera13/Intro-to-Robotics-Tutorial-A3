@@ -61,7 +61,7 @@
 ' Tokens only (lab 2026-12-21: the nozzle still pressed the first token,
 ' the top of the full stack): pick height above the nominal level. Lower
 ' it again if a token is not picked up.
-#define TOKEN_PICK_DZ 1.5
+#define TOKEN_PICK_DZ 2.0
 
 ' ---- Perimeter ABCD around Stack_Base
 ' Stack_Base (P9, taught in Local 4 on 2026-12-19) is the CENTRE of the
