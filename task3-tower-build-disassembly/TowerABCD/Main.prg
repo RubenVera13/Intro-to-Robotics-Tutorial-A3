@@ -58,6 +58,10 @@
 #define BLOCK_H 6
 ' Infeed pick depth below the nominal level (final Task 2: -0.5 mm)
 #define INFEED_PICK_DZ 0.5   ' was -0.5 (lab 2026-12-20: pressed too hard)
+' Tokens only (lab 2026-12-21: the nozzle still pressed the first token,
+' the top of the full stack): pick height above the nominal level. Lower
+' it again if a token is not picked up.
+#define TOKEN_PICK_DZ 1.5
 
 ' ---- Perimeter ABCD around Stack_Base
 ' Stack_Base (P9, taught in Local 4 on 2026-12-19) is the CENTRE of the
@@ -1143,7 +1147,12 @@ Fend
 Function PickToken(level As Integer)
 	RiseToTravel
 	Go Infeed_Token :Z(TravelZ)
-	Move Infeed_Token +Z(level * TOKEN_H + INFEED_PICK_DZ)
+	' fast to STACK_APPROACH above the part, slow for the last part of the
+	' descent so the nozzle touches the token gently
+	Move Infeed_Token +Z(level * TOKEN_H + STACK_APPROACH)
+	SpeedS STACK_SPEEDS
+	Move Infeed_Token +Z(level * TOKEN_H + TOKEN_PICK_DZ)
+	RestoreSpeedS
 	On VAC_OUT
 	Wait VAC_SETTLE
 	Move Infeed_Token +X(-1) :Z(TravelZ)
@@ -1152,7 +1161,10 @@ Fend
 Function PickBlock(level As Integer)
 	RiseToTravel
 	Go Infeed_Block :Z(TravelZ)
+	Move Infeed_Block +Z(level * BLOCK_H + STACK_APPROACH)
+	SpeedS STACK_SPEEDS
 	Move Infeed_Block +Z(level * BLOCK_H + INFEED_PICK_DZ)
+	RestoreSpeedS
 	On VAC_OUT
 	Wait VAC_SETTLE
 	Move Infeed_Block +X(-1) +Y(1) :Z(TravelZ)
