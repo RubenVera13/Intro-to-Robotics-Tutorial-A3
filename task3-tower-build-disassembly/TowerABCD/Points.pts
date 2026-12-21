@@ -1,4 +1,4 @@
-ENVT0100,LM:2026/12/20 07:34:01:945,DS:0000002669,CS:32629,MA:10-B6-76-1F-7F-0E,EI:           
+ENVT0100,LM:2026/12/21 07:51:44:681,DS:0000002670,CS:07486,MA:10-B6-76-1F-7F-0E,EI:           
 sVersion="1.0.0"
 nDisplayMode=4
 nNumberOfPoints=12
@@ -24,9 +24,9 @@ Point2 {
 	nNumber=2
 	sLabel="Infeed_Token"
 	sDescription=""
-	rX=187.978
-	rY=104.81
-	rZ=-71.322
+	rX=189.823
+	rY=109.664
+	rZ=-69.642
 	rU=-90
 	rV=0
 	rW=0
@@ -42,9 +42,9 @@ Point3 {
 	nNumber=3
 	sLabel="Infeed_Block"
 	sDescription=""
-	rX=161.326
-	rY=102.273
-	rZ=-70.919
+	rX=255.678
+	rY=-43.386
+	rZ=-69.452
 	rU=-90
 	rV=0
 	rW=0
