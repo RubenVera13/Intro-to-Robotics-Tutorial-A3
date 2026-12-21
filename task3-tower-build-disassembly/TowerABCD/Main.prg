@@ -64,9 +64,11 @@
 ' Local 0, nozzle just touching the top of ONE token lying where tower A
 ' stands. The other towers are Stack_Base + (DX, DY) in the coordinate
 ' system of Stack_Base (Local 0 = robot X/Y axes), at the same Z:
-'        D ------- C       +Y
-'        |  base   |        ^
-'        A ------- B        +--> +X      A = Stack_Base
+'   +Y   C ------- D
+'    ^   |  base   |        A = Stack_Base (outer corner, far from
+'    |   B ------- A        the robot); the plate extends toward -X
+'  -X <--+                  (robot side) and +Y (lab 2026-12-21:
+'                           +69 mm in X was out of reach, FAULT 4007)
 ' 69 mm = distance between two neighbouring towers (centre to centre):
 ' 99 mm plate - 2 x 15 mm (tower centre 15 mm from each edge,
 ' block 24 x 20 mm fits with 3 mm margin) = 69 mm.
@@ -76,9 +78,9 @@
 ' point so far 556.9 mm from the robot axis).
 #define CORNER_A_DX 0.0
 #define CORNER_A_DY 0.0
-#define CORNER_B_DX 69.0
+#define CORNER_B_DX -69.0
 #define CORNER_B_DY 0.0
-#define CORNER_C_DX 69.0
+#define CORNER_C_DX -69.0
 #define CORNER_C_DY 69.0
 #define CORNER_D_DX 0.0
 #define CORNER_D_DY 69.0
