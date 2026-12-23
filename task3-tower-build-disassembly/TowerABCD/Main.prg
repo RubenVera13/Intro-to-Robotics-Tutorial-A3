@@ -54,37 +54,36 @@
 #define N_TOKENS 10
 #define N_BLOCKS 10
 ' Part thickness (mm)
-#define TOKEN_H 6
-#define BLOCK_H 6
+#define TOKEN_H 5.69   ' measured in the lab 2026-12-21: 10-stack top 56.871 - 1 token 5.659 = 51.21 / 9
+#define BLOCK_H 5.69   ' measured: 55.909 - 4.743 = 51.17 / 9
 ' Infeed pick depth below the nominal level (final Task 2: -0.5 mm)
 #define INFEED_PICK_DZ 0.5   ' was -0.5 (lab 2026-12-20: pressed too hard)
-' Tokens only (lab 2026-12-21: the nozzle still pressed the first token,
-' the top of the full stack): pick height above the nominal level. Lower
-' it again if a token is not picked up.
-#define TOKEN_PICK_DZ 1.5
 
-' ---- Perimeter ABCD around Stack_Base
-' Stack_Base (P9, taught in Local 4 on 2026-12-19) is the CENTRE of the
-' perimeter. Each corner is Stack_Base + (DX, DY), in the coordinate
-' system of Stack_Base (Local 4), at the Z of Stack_Base (flat surface).
-' Default: square of 60 mm side, corners 42.4 mm from the centre,
-' A -> B -> C -> D counter-clockwise seen from above:
-'        D ------- C
-'        |    +    |      + = Stack_Base
-'        A ------- B
-' Parts: block 24 x 20 mm (diagonal 31 mm), token D20 mm. With 60 mm
-' between corners there are about 29 mm free between two towers.
-' Increase the side if the nozzle holder touches a neighbouring tower;
-' check every corner with main1 after a change (reach: farthest lab
+' ---- Towers at the corners of the 99 x 99 mm base plate (lab 2026-12-21)
+' Stack_Base (P9) is TOWER A, the first tower: taught with Tool 1 and
+' Local 0, nozzle just touching the top of ONE token lying where tower A
+' stands. The other towers are Stack_Base + (DX, DY) in the coordinate
+' system of Stack_Base (Local 0 = robot X/Y axes), at the same Z:
+'   +Y   C ------- D
+'    ^   |  base   |        A = Stack_Base (outer corner, far from
+'    |   B ------- A        the robot); the plate extends toward -X
+'  -X <--+                  (robot side) and +Y (lab 2026-12-21:
+'                           +69 mm in X was out of reach, FAULT 4007)
+' 69 mm = distance between two neighbouring towers (centre to centre):
+' 99 mm plate - 2 x 15 mm (tower centre 15 mm from each edge,
+' block 24 x 20 mm fits with 3 mm margin) = 69 mm.
+' If the plate lies the other way round from A, write -69.0 instead of
+' 69.0 in the DX lines (towers toward -X) and/or the DY lines (toward -Y).
+' Check every corner with main1 after a change (reach: farthest lab
 ' point so far 556.9 mm from the robot axis).
-#define CORNER_A_DX -30.0
-#define CORNER_A_DY -30.0
-#define CORNER_B_DX 30.0
-#define CORNER_B_DY -30.0
-#define CORNER_C_DX 30.0
-#define CORNER_C_DY 30.0
-#define CORNER_D_DX -30.0
-#define CORNER_D_DY 30.0
+#define CORNER_A_DX 0.0
+#define CORNER_A_DY 0.0
+#define CORNER_B_DX -69.0
+#define CORNER_B_DY 0.0
+#define CORNER_C_DX -69.0
+#define CORNER_C_DY 69.0
+#define CORNER_D_DX 0.0
+#define CORNER_D_DY 69.0
 #define N_CORNERS 4
 
 ' ---- Towers (final Task 2 values)
@@ -95,7 +94,7 @@
 ' Release this far above the computed tower top (mm, Task 2: 1.5)
 #define RELEASE_GAP 3.0   ' was 1.5 (lab 2026-12-20: pressed too hard)
 ' Pick depth below the computed top of a tower part (mm, Task 1: -1)
-#define TOWER_PICK_DZ 0.0   ' was -1.0 (lab 2026-12-20: pressed too hard)
+#define TOWER_PICK_DZ 1.5   ' was -1.0, then 0.0 (lab 2026-12-20/21: pressed too hard)
 ' Maximum layers of one tower, and of all towers together. All parts
 ' come from the infeeds (10 T + 10 B) and go back to the infeeds, so
 ' 4 towers x 5 layers = 20 parts is the limit. The token / block limit
@@ -1147,12 +1146,7 @@ Fend
 Function PickToken(level As Integer)
 	RiseToTravel
 	Go Infeed_Token :Z(TravelZ)
-	' fast to STACK_APPROACH above the part, slow for the last part of the
-	' descent so the nozzle touches the token gently
-	Move Infeed_Token +Z(level * TOKEN_H + STACK_APPROACH)
-	SpeedS STACK_SPEEDS
-	Move Infeed_Token +Z(level * TOKEN_H + TOKEN_PICK_DZ)
-	RestoreSpeedS
+	Move Infeed_Token +Z(level * TOKEN_H + INFEED_PICK_DZ)
 	On VAC_OUT
 	Wait VAC_SETTLE
 	Move Infeed_Token +X(-1) :Z(TravelZ)
@@ -1161,10 +1155,7 @@ Fend
 Function PickBlock(level As Integer)
 	RiseToTravel
 	Go Infeed_Block :Z(TravelZ)
-	Move Infeed_Block +Z(level * BLOCK_H + STACK_APPROACH)
-	SpeedS STACK_SPEEDS
 	Move Infeed_Block +Z(level * BLOCK_H + INFEED_PICK_DZ)
-	RestoreSpeedS
 	On VAC_OUT
 	Wait VAC_SETTLE
 	Move Infeed_Block +X(-1) +Y(1) :Z(TravelZ)
