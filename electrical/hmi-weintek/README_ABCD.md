@@ -31,12 +31,12 @@ The Tower project and `TowerPanel.emtp` stay unchanged. The ABCD panel only talk
 
 ## Naming convention
 
-| Panel | Controller | Position (Local 4, from `Stack_Base`) | Build order | Disassembly order |
+| Panel | Controller | Position (Local 0, from `Stack_Base`, final lab values) | Build order | Disassembly order |
 |-------|-----------|----------------------------------------|-------------|-------------------|
-| TW1 | corner A | (-30, -30) mm | 1st | 4th |
-| TW2 | corner B | (+30, -30) mm | 2nd | 3rd |
-| TW3 | corner C | (+30, +30) mm | 3rd | 2nd |
-| TW4 | corner D | (-30, +30) mm | 4th | 1st |
+| TW1 | corner A | (0, 0) mm = `Stack_Base` | 1st | 4th |
+| TW2 | corner B | (-55, 0) mm | 2nd | 3rd |
+| TW3 | corner C | (-55, +55) mm | 3rd | 2nd |
+| TW4 | corner D | (0, +55) mm | 4th | 1st |
 
 A recipe is written bottom part first with `T` (token) and `B` (block), at most 5 parts per tower; all towers together at most 10 tokens and 10 blocks.
 

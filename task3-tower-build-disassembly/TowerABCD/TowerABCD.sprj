@@ -1,15 +1,15 @@
-ENVT0100,LM:2023/09/04 04:41:51:780,DS:0000002702,CS:32488,MA:04-D4-C4-73-31-2E,EI:           
+ENVT0100,LM:2026/12/22 02:41:09:648,DS:0000002694,CS:01418,MA:10-B6-76-1F-7F-0E,EI:           
 SystemProperties {
 	sRC50Version="5.4.7"
 	sGUID="12c5c843-1391-43e4-a9a5-3629a5d53f6b"
 	bSimple=False
 	sCreated="2019/8/13 ¤W¤È 11:47:18"
-	sLastModified="8/31/2023 2:55:02 PM"
-	bBuildComplete=False
-	bRebuildRequired=False
+	sLastModified="12/22/2026 10:41:08"
+	bBuildComplete=True
+	bRebuildRequired=True
 	bClearControllerProject=False
 	bClearGlobalPreserves=False
-	sComputerName="TARDIS"
+	sComputerName="CAFU"
 }
 UserProperties {
 	sVersion=""
@@ -30,19 +30,19 @@ ProgramFile1 {
 	sName="Main.prg"
 	bCompiled=True
 	bStoreInController=True
-	sTimeSavedInController="8/10/2023 6:25:04 AM"
+	sTimeSavedInController="12/22/2026 02:41:08"
 }
 ProgramFile2 {
 	sName="TCPIPdemo.prg"
 	bCompiled=True
 	bStoreInController=True
-	sTimeSavedInController="8/31/2023 6:45:18 AM"
+	sTimeSavedInController="12/20/2026 00:53:28"
 }
 nIncludeFileCount=0
 nPointFileCount=1
 PointFile1 {
 	sName="Points.pts"
-	sTimeSavedInController="8/31/2023 6:55:07 AM"
+	sTimeSavedInController="12/22/2026 02:21:36"
 }
 OperatorSettings {
 	OperatorWindow {

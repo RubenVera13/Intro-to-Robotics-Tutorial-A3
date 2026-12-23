@@ -77,6 +77,13 @@ The lab touch panel (W05 slide 19) is a Weintek HMI, which cannot run the Python
 - The two parts printed for the cell were added to `mechanical/printed/`.
 - Wiring diagram renamed `electrical/wiring/task3_wiring.*` (no vacuum sensor on the cell, buzzer unused) and `electrical/README.md` rewritten for the tower task.
 
+## 2026-12-21/22: TowerABCD tuned on the robot (final values)
+- **Infeed pick pressed too hard / missed parts.** Cause: points taught in Local 4 and with the wrong height reference, and part thickness. Fix: `Infeed_Token`, `Infeed_Block` and `Stack_Base` re-taught in **Local 0 with Tool 1**, Z = top of ONE part; measured parts are thinner than 6 mm, final `TOKEN_H` / `BLOCK_H` **5.55 mm**; `INFEED_PICK_DZ` 0, `TOWER_PICK_DZ` 1.0, `RELEASE_GAP` 3.0.
+- **New 99 × 99 mm base plate.** `Stack_Base` is now tower A (TW1); the other towers are at (-55, 0), (-55, +55) and (0, +55) mm. +X from `Stack_Base` was out of reach (FAULT 4007).
+- **RC+ gotcha:** a file copied into the project folder while `Main.prg` is open in the RC+ editor is overwritten by the editor's buffer at the next Rebuild. Close the editor tab first, or edit in RC+.
+- **Panel:** the ERROR lamp (LB-205) had *Invert signal* checked; fixed and downloaded.
+- Controller project, points and panel files committed as they are on the lab PC.
+
 ## Upcoming
 - **Tuesday 2026-12-22:** GitHub evaluation.
 - **W15:** Task 3 evaluation (TowerABCD with the Weintek panel), then the Task 3 simulation recording for Task 0.

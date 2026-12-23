@@ -7,7 +7,7 @@ This is the team's customized Task 3. The folder holds two RC+ 5 projects:
 | [`TowerABCD/`](TowerABCD/) (open `TowerABCD.sprj`) | **Final exam version** | Up to four towers (TW1 to TW4) at the corners of a square around `Stack_Base`, chosen on the Weintek touch panel (which towers, composition, height up to 5 parts, 10 tokens + 10 blocks in total), built and optionally disassembled back to the infeeds. Panel link over Modbus TCP. See [Variant ABCD](#variant-abcd-towers-at-the-four-corners-of-a-perimeter-v2) below and [`../electrical/hmi-weintek/README_ABCD.md`](../electrical/hmi-weintek/README_ABCD.md). |
 | [`Tower/`](Tower/) (open `Tower.sprj`) | First version, compiled on the lab RC180 on 2026-12-19 | One tower on `Stack_Base` from a recipe of up to 6 parts, disassembled into the tray. The sections below describe it; TowerABCD keeps the same motion, status memory and operator controls. |
 
-Both projects carry the points taught in the lab (`Points.pts`, `Stack_Base` = P9 in Local 4).
+Both projects carry the points taught in the lab (`Points.pts`). In `Tower/`, `Stack_Base` = P9 in Local 4; in `TowerABCD/` the final lab points (2026-12-22) `Infeed_Token`, `Infeed_Block` and `Stack_Base` are in Local 0, taught with Tool 1.
 
 ## Concept
 The operator types a **tower recipe** on the HMI, for example `BTBTBT` (block, token, block, ... bottom part first). One START then:
@@ -135,12 +135,13 @@ Record the results (and any changed values) in [`../docs/process-log.md`](../doc
 Project: [`TowerABCD/`](TowerABCD/) (open `TowerABCD.sprj`). Same cell, motion, status memory and operator controls as `Tower/`, which stays unchanged. Panel: [`../electrical/hmi-weintek/README_ABCD.md`](../electrical/hmi-weintek/README_ABCD.md) (second screen "TOWERS_ABCD", opened with the TOWER SETUP key, fully in English).
 
 ```
-        TW4 ----- TW3        Stack_Base = centre of the perimeter
-         |    +    |         tower position = Stack_Base + (DX, DY) in Local 4
-        TW1 ----- TW2        default square, 60 mm side (CORNER_x_DX/DY)
+   +Y   TW3 ----- TW4        Stack_Base = TW1 (tower A), outer corner of the
+    ^    |  base   |         99 x 99 mm base plate, far from the robot;
+    |   TW2 ----- TW1        tower position = Stack_Base + (DX, DY), Local 0
+ -X <---+                    square of 55 mm side (CORNER_x_DX/DY)
 ```
 
-**Naming.** The four towers are **TW1..TW4**, built in that order at corners A..D (TW1 = A at (-30, -30), TW2 = B at (+30, -30), TW3 = C at (+30, +30), TW4 = D at (-30, +30) mm from `Stack_Base` in Local 4). A recipe is written bottom part first with `T` (token) and `B` (block), e.g. `TBTBT`.
+**Naming.** The four towers are **TW1..TW4**, built in that order at corners A..D (TW1 = A = `Stack_Base` at (0, 0), TW2 = B at (-55, 0), TW3 = C at (-55, +55), TW4 = D at (0, +55) mm, in Local 0). The towers go toward -X because +X from `Stack_Base` was out of reach (FAULT 4007, 2026-12-21). A recipe is written bottom part first with `T` (token) and `B` (block), e.g. `TBTBT`.
 
 1. **Choose.** On screen 2 the operator switches each tower ON or OFF (TW1..TW4 toggles), picks its composition (ALT-T, ALT-B, ALL-T, ALL-B or CUSTOM) and its height (1..5 layers), or presses a preset (ALT x5, SOLID x5, ALT x3, TW1+TW3). The panel writes the recipes and SEND TOWERS sends `TOWERS TBTBT,BTBTB,TBTBT,BTBTB` (`-` = tower off). Limits: at most **5 parts per tower** and, all towers together, **10 tokens and 10 blocks** (20 parts).
 2. **Build.** START builds TW1, then TW2, TW3, TW4, each tower bottom up (final Task 2 infeed pick and tower place).
@@ -157,6 +158,18 @@ Project: [`TowerABCD/`](TowerABCD/) (open `TowerABCD.sprj`). Same cell, motion, 
 | HMI commands | | `TOWERS a,b,c,d`, `DISASM`, `AUTODIS 0/1`; `SEQ x` = TW1 only |
 | PANEL line | 42 characters | 65 characters, v2 ([ABCD_PROTOCOL.md](../electrical/hmi-weintek/ABCD_PROTOCOL.md)) |
 | `INIT_MARK` | 4242 | 4545: the first start re-initialises the preserved status |
+
+**Final lab values (TowerABCD, RC180, 2026-12-22).** Set on the robot and committed as they are in the controller project:
+
+| Setting | Value | Note |
+|---------|-------|------|
+| `TOKEN_H` / `BLOCK_H` | 5.55 mm | measured parts are thinner than the nominal 6 mm |
+| `INFEED_PICK_DZ` | 0 mm | pick at the computed top of the infeed stack |
+| `TOWER_PICK_DZ` | 1.0 mm | disassembly pick 1 mm above the computed tower top |
+| `RELEASE_GAP` | 3.0 mm | place 3 mm above the computed top |
+| Tower square | 55 mm, toward -X / +Y from `Stack_Base` | on the 99 x 99 mm base plate |
+| `Infeed_Token` / `Infeed_Block` / `Stack_Base` | Local 0, Tool 1; Z = top of ONE part | `Points.pts` |
+| HMI link | Modbus TCP, panel = EBPro MODBUS Server 192.168.50.2:502 | [`README_ABCD.md`](../electrical/hmi-weintek/README_ABCD.md) |
 
 **Lab steps.** Copy `TowerABCD/` to `C:\EpsonRC50\Projects\`, open, *Rebuild*. Run `main3` once, then `main1` (Power Low, no part): it visits the four positions at the travel plane and 15 mm above a 5-layer tower at each. Check that the nozzle holder clears the other towers; if not, enlarge the square (`CORNER_x_DX/DY`) or move `Stack_Base`. First full job in MANUAL with preset ALT x3 (6 T + 6 B), then ALT x5 (10 T + 10 B). Load 10 tokens and 10 blocks in the infeeds.
 

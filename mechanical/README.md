@@ -22,7 +22,7 @@ The tower task stacks the course's official parts (drawings in the course materi
 | Alignment-infeed fixture | 72 × 48 × 10 mm, M6 at (6, 40) and (66, 10) | Alignment-Infeed Fixture Drawing |
 | Part rack (tray) | 110 × 60 × 10 mm, 3 token + 3 block pockets, pitch 30 mm, 2 × M6 100 mm apart | Part Tray Drawing |
 
-A tower of 5 parts is 30 mm high; with 10 tokens and 10 blocks the robot builds at most four towers of 5 parts at the corners of a 60 mm square (see [`../task3-tower-build-disassembly/`](../task3-tower-build-disassembly/)).
+A tower of 5 parts is 30 mm high; with 10 tokens and 10 blocks the robot builds at most four towers of 5 parts at the corners of a 55 mm square on a 99 × 99 mm base plate (see [`../task3-tower-build-disassembly/`](../task3-tower-build-disassembly/)).
 
 ## Printing
 | Setting | Recommendation |
